@@ -35,7 +35,7 @@ func _init() -> void:
 	check("no rail along a road", c.plan("rail", Sim.at(33, 20), Sim.at(36, 20)).msg != ""); c.undo(); check("crossing undone", c.tile[Sim.at(30, 20)] == Sim.ROAD)
 	# water
 	var w := city(); put(w, "road", 10, 98, 30, 98); put(w, "gas", 12, 96); put(w, "pump", 20, 99); put(w, "pump", 25, 97); run(w, 1); w.tick(); w.tick(); w._power(); w._water()
-	check("pump at the river is stronger", w.water_supply(Sim.at(20, 99)) == 55 and w.water_supply(Sim.at(25, 97)) == 25, [w.water_supply(Sim.at(20, 99)), w.water_supply(Sim.at(25, 97))])
+	check("pump at the river is stronger", w.water_supply(Sim.at(20, 99)) == 165 and w.water_supply(Sim.at(25, 97)) == 75, [w.water_supply(Sim.at(20, 99)), w.water_supply(Sim.at(25, 97))])
 	put(w, "zone", 15, 97, 19, 97, {"zone": 1}); run(w, 12); check("houses get water", w.watered[Sim.at(17, 97)] == 1 and w.water_use > 0, w.water_use)
 	check("harbor needs a shore", w.plan("harbor", Sim.at(40, 60), Sim.at(40, 60)).msg != "" and w.plan("harbor", Sim.at(40, 98), Sim.at(40, 98)).msg == "")
 	# transit: two road nets that only the metro links

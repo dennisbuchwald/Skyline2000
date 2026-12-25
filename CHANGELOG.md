@@ -5,6 +5,26 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.9.0 - 25.12.2026: Dorf, Stadt, Skyline
+
+### Neu
+- Drei Dichten für Wohnen, Gewerbe und Industrie: Leicht baut ein Dorf, Mittel eine Altstadt, Dicht eine Skyline
+- 50 neue Gebäude, darunter Altbau-Blöcke mit Innenhof, Kaufhäuser, Glastürme und Bauernhöfe
+- Mittel kostet 7 $ je Feld. Eine dichtere Zone darüberziehen kostet nur den Unterschied
+- Leere Felder lassen sich kostenlos auf eine leichtere Zone zurückstellen
+- Jede Gruppe merkt sich die letzte Auswahl. Beim ersten Mal ist immer die leichteste gewählt
+- Beim Ziehen folgt ein weißer Rahmen genau der Maus
+
+### Besser
+- Kraftwerke liefern etwa dreimal so viel Strom, Pumpen und Wassertürme dreimal so viel Wasser
+- Hohe Häuser brauchen mehr Strom als kleine
+- Flüssiger: Das Spiel zeichnet nur noch kleine Stücke neu, wenn ein Haus wächst. Auch die kleine Karte rechnet in Häppchen
+- Bestehende dichte Gebiete bauen sich nach und nach zur Skyline um
+
+### Behoben
+- Die Linien in den Zonen lagen zwischen den Kacheln
+- Ein Klick auf manche Bäume führte zu einem Fehler im Infofenster
+
 ## 0.8.0 - 25.12.2026: Erste Testrunde
 
 ### Neu

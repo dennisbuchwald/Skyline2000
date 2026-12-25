@@ -17,16 +17,16 @@ const RAMP := 47 ## 47-50, climbs towards STEP[tile - RAMP]
 const ROUND := 51 ## 51-59, the 3 x 3 cells of a roundabout, 55 is the island
 const STEP := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 const THINGS := {
-	"coal": {"name": "Kohlekraftwerk", "tile": 207, "size": 4, "price": 4000, "power": 704, "dirt": 50, "note": "Viel Strom, sehr schmutzig"},
-	"oil": {"name": "Ölkraftwerk", "tile": 202, "size": 4, "price": 6600, "power": 768, "dirt": 25, "note": "Viel Strom, schmutzig"},
-	"gas": {"name": "Gaskraftwerk", "tile": 201, "size": 4, "price": 2000, "power": 176, "dirt": 10, "note": "Gut für den Anfang"},
-	"wind": {"name": "Windrad", "tile": 200, "size": 1, "price": 100, "power": 9, "dirt": 0, "note": "Sauber, auf Hügeln stärker"},
-	"solar": {"name": "Solarkraftwerk", "tile": 204, "size": 4, "price": 1300, "power": 136, "dirt": 0, "note": "Sauber und günstig"},
-	"atom": {"name": "Atomkraftwerk", "tile": 203, "size": 4, "price": 15000, "power": 1776, "dirt": 2, "note": "Sehr viel Strom, kleines Risiko"},
-	"micro": {"name": "Mikrowellen-Kraftwerk", "tile": 205, "size": 4, "price": 28000, "power": 5680, "dirt": 0, "note": "Strom aus dem All"},
-	"fusion": {"name": "Fusionskraftwerk", "tile": 206, "size": 4, "price": 40000, "power": 8880, "dirt": 2, "note": "Strom für eine Metropole"},
-	"pump": {"name": "Wasserpumpe", "tile": 220, "size": 1, "price": 100, "water": 25, "note": "Am Ufer viel stärker, braucht Strom"},
-	"tower": {"name": "Wasserturm", "tile": 235, "size": 2, "price": 250, "water": 100, "note": "100 Einheiten, überall, ohne Strom"},
+	"coal": {"name": "Kohlekraftwerk", "tile": 207, "size": 4, "price": 4000, "power": 2000, "dirt": 50, "note": "Viel Strom, sehr schmutzig"},
+	"oil": {"name": "Ölkraftwerk", "tile": 202, "size": 4, "price": 6600, "power": 2200, "dirt": 25, "note": "Viel Strom, schmutzig"},
+	"gas": {"name": "Gaskraftwerk", "tile": 201, "size": 4, "price": 2000, "power": 500, "dirt": 10, "note": "Gut für den Anfang"},
+	"wind": {"name": "Windrad", "tile": 200, "size": 1, "price": 100, "power": 27, "dirt": 0, "note": "Sauber, auf Hügeln stärker"},
+	"solar": {"name": "Solarkraftwerk", "tile": 204, "size": 4, "price": 1300, "power": 400, "dirt": 0, "note": "Sauber und günstig"},
+	"atom": {"name": "Atomkraftwerk", "tile": 203, "size": 4, "price": 15000, "power": 5300, "dirt": 2, "note": "Sehr viel Strom, kleines Risiko"},
+	"micro": {"name": "Mikrowellen-Kraftwerk", "tile": 205, "size": 4, "price": 28000, "power": 17000, "dirt": 0, "note": "Strom aus dem All"},
+	"fusion": {"name": "Fusionskraftwerk", "tile": 206, "size": 4, "price": 40000, "power": 26000, "dirt": 2, "note": "Strom für eine Metropole"},
+	"pump": {"name": "Wasserpumpe", "tile": 220, "size": 1, "price": 100, "water": 75, "note": "Am Ufer viel stärker, braucht Strom"},
+	"tower": {"name": "Wasserturm", "tile": 235, "size": 2, "price": 250, "water": 300, "note": "300 Einheiten, überall, ohne Strom"},
 	"clean": {"name": "Klärwerk", "tile": 244, "size": 2, "price": 500, "dirt": 10, "note": "Senkt den Schmutz der ganzen Stadt"},
 	"police": {"name": "Polizei", "tile": 210, "size": 3, "price": 500, "upkeep": 100, "fund": "police", "note": "Senkt die Kriminalität im Umkreis"},
 	"fire": {"name": "Feuerwehr", "tile": 211, "size": 3, "price": 500, "upkeep": 100, "fund": "fire", "note": "Löscht Brände im Umkreis"},
@@ -81,6 +81,8 @@ const TREATY_PRICE := 1000
 const TOWNS := ["Birkenau", "Seehausen", "Falkenried", "Neubruck", "Altweiler", "Kronstedt", "Lindhafen", "Moorbach", "Rosental", "Steinfurt am See", "Weidenau", "Hohenfels"]
 const EXTENDABLE := ["coal", "gas", "police"]
 static var by_tile := {}
+static var way_kind := PackedByteArray() ## per tile: 1 road, 2 rail
+static var way_cost := PackedByteArray() ## per tile: upkeep on land
 const UNLOCKS := {
 	"avenue": ["Allee", 1], "highway": ["Autobahn", 2], "bigpark": ["Großer Park", 1], "district": ["Stadtviertel", 1], "trade": ["Stromhandel", 1],
 	"solar": ["Solarkraftwerk", 1], "zoo": ["Zoo", 2], "stadium": ["Stadion", 2], "atom": ["Atomkraftwerk", 3],
@@ -89,18 +91,27 @@ const UNLOCKS := {
 const MILESTONES := [[100, "Siedlung"], [500, "Dorf"], [1500, "Kleinstadt"], [4000, "Stadt"], [10000, "Große Stadt"], [25000, "Großstadt"], [60000, "Metropole"], [120000, "Weltstadt"]]
 const UNITS := [0, 1, 8, 12, 36] ## people or jobs per stage, in tens
 const SIDE := [0, 1, 2, 2, 3]
-const TILES := { ## kind -> stage -> first and last tile
-	0: [null, [112, 123], [140, 144], [145, 147], [174, 177]],
-	1: [null, [124, 131], [148, 152], [153, 157], [178, 187]],
-	2: [null, [132, 135], [158, 161], [162, 165], [188, 193]],
-}
+const NEED := [1, 1, 1, 2, 3] ## power per cell and stage, tall houses want more
+const GRADES := ["leicht", "mittel", "dicht"]
+const ZONE_PRICE := [5, 7, 10]
+const TILES := [ ## kind -> density -> stage -> tiles. Village, old town, skyline
+	[[[], [112, 113, 114, 115, 116, 117, 118, 119, 122, 123]],
+	[[], [320, 321, 322, 323, 324, 120], [325, 326, 327, 328, 141, 143], [329, 330, 331, 325, 326]],
+	[[], [332, 333, 334, 335], [336, 337, 338, 145, 146, 147], [339, 340, 341, 337], [342, 343, 344, 175, 177]]],
+	[[[], [124, 125, 126, 127, 130]],
+	[[], [345, 346, 347, 348, 131], [349, 350, 351, 150, 152], [352, 349, 351, 153]],
+	[[], [353, 354, 355, 356, 129], [154, 155, 156, 157], [357, 358, 359], [360, 361, 362, 363, 364, 179, 183, 184, 187]]],
+	[[[], [365, 366, 367, 134, 135]],
+	[[], [132, 133, 368, 369], [158, 159, 160, 161], [162, 163, 164, 165]],
+	[[], [368, 369, 133], [158, 159, 160, 161], [162, 163, 164, 165], [188, 189, 190, 191, 192, 193]]],
+]
 const TAX_EFFECT := [200, 160, 120, 100, 75, 50, 25, 0, -25, -50, -100, -150, -200, -250, -300, -350, -400, -450, -500, -550, -600]
 const LV_GATE := [0, 0, 32, 96, 192]
 const KIND_NAME := ["Wohnen", "Gewerbe", "Industrie"]
 
 var rng := RandomNumberGenerator.new()
 var tile := PackedInt32Array()
-var zone := PackedInt32Array() ## 0 none, 1-2 homes, 3-4 shops, 5-6 industry; even = dense
+var zone := PackedInt32Array() ## 0 none, 1-2 homes, 3-4 shops, 5-6 industry, odd = light, even = dense; 7-9 the same three in medium
 var anchor := PackedInt32Array() ## top left cell of the building here, -1 = none
 var stage := PackedInt32Array()
 var state := PackedInt32Array()
@@ -203,6 +214,10 @@ func _init(map := {}, seed_ := 0) -> void:
 	for arr in [high, way_traffic, dirt, value, crime, dense, fire_cover, police_cover, mood]: arr.resize(M * M)
 	if by_tile.is_empty():
 		for k in THINGS: by_tile[THINGS[k].tile] = k
+		way_kind.resize(400); way_cost.resize(400)
+		for t in 400:
+			way_kind[t] = 1 if is_road(t) else 2 if is_rail(t) else 0
+			way_cost[t] = 4 if t == RAIL else 2 if t == AVENUE else 1 if way_kind[t] else 0
 	if map.has("corner"):
 		corner = map.corner.duplicate(); wet = map.wet.duplicate()
 		for i in N * N: tile[i] = map.tree[i] + 5 if map.tree[i] else 0
@@ -303,7 +318,12 @@ func deck(x: int, y: int) -> float:
 static func is_rail(t: int) -> bool: return t >= RAIL and t <= CROSS_B
 static func is_rubble(t: int) -> bool: return t >= 1 and t <= 4
 static func is_tree(t: int) -> bool: return t >= 6 and t <= 12
-func kind(i: int) -> int: return (zone[i] - 1) >> 1 if zone[i] else -1
+static func kind_of(z: int) -> int: return z - 7 if z > 6 else (z - 1) >> 1 if z else -1
+static func grade_of(z: int) -> int: return 1 if z > 6 else 0 if z % 2 else 2
+static func zone_for(k: int, grade: int) -> int: return [k * 2 + 1, k + 7, k * 2 + 2][grade]
+func kind(i: int) -> int: var z := zone[i]; return z - 7 if z > 6 else (z - 1) >> 1 if z else -1
+func grade(i: int) -> int: return mini(grade_of(zone[i]), 1) if district[i] and districts[district[i] - 1].quiet else grade_of(zone[i])
+func crowd(o: int) -> int: return 2 if stage[o] == 1 and grade_of(zone[o]) else UNITS[stage[o]] ## people or jobs in the building on o, in tens
 func has_building(i: int) -> bool: return anchor[i] >= 0
 func side(i: int) -> int:
 	if stage[i] > 0: return SIDE[stage[i]]
@@ -380,13 +400,14 @@ func forecast() -> Dictionary:
 	for f in FUNDS: services[f] = 0
 	for i in N * N:
 		var t := tile[i]
-		if is_road(t) or is_rail(t): roads += 5 if wet[i] else (4 if t == RAIL else (2 if t == AVENUE else 1))
-		elif anchor[i] == i and not stage[i]:
+		if not t: continue
+		if way_cost[t]: roads += 5 if wet[i] else way_cost[t]
+		elif not stage[i] and anchor[i] == i:
 			var th: Dictionary = THINGS.get(thing_at(i), {})
 			if th.has("upkeep"): services[th.fund] += th.upkeep * (1 + .5 * level[i])
 	for k in M * M:
 		if high[k]: roads += 8
-	var trade := int(-3.0 * power_trade if power_trade > 0 else -.5 * power_trade); var interest := 0
+	var trade := int(-1.0 * power_trade if power_trade > 0 else -.25 * power_trade); var interest := 0
 	for l in loans: interest += 100 * l
 	var out := {"tax": income, "laws": laws_sum, "roads": -roads / 10, "trade": trade, "goods": goods_money(), "loans": -interest}
 	for f in FUNDS: out[f] = -int(services[f] * fund(f))
@@ -412,7 +433,7 @@ func supply(i: int) -> int:
 	var k := thing_at(i)
 	if not k or not THINGS[k].has("power"): return 0
 	var p: int = THINGS[k].power
-	if k == "wind": p = clampi((rng.randi_range(0, 12) + land[i] * 2) / 2, 0, 18)
+	if k == "wind": p = clampi((rng.randi_range(0, 12) + land[i] * 2) * 3 / 2, 0, 54)
 	return (p + p / 2 * level[i]) * (13 if law("saving") else 12) / 12
 
 func _power() -> void:
@@ -433,7 +454,7 @@ func _power() -> void:
 		while head < queue.size():
 			var i := queue[head]; head += 1; var b := i % n; var o := anchor[i]
 			if o >= 0:
-				need += 1
+				need += NEED[stage[i]]
 				if o == i and stage[i] == 0: cap += supply(i)
 			if b == 0 or b == n - 1 or i < n or i >= size - n: outside = outside or _gate(i)
 			if i < size - n and open[i + n]: open[i + n] = 0; queue.append(i + n)
@@ -442,13 +463,13 @@ func _power() -> void:
 			if b and open[i - 1]: open[i - 1] = 0; queue.append(i - 1)
 		var limit := cap; outside = outside and has("trade")
 		if outside:
-			if need > cap: var buy := mini(need - cap, 400); power_trade += buy; limit += buy
+			if need > cap: var buy := mini(need - cap, 1200); power_trade += buy; limit += buy
 			else: power_trade -= mini(cap - need, 400)
 		power_max += cap; var used := 0
 		for i in queue:
 			if anchor[i] >= 0:
-				if used >= limit: continue
-				used += 1
+				if used + NEED[stage[i]] > limit: continue
+				used += NEED[stage[i]]
 			if used < limit or anchor[i] >= 0 or outside: powered[i] = 1
 		power_use += used
 		if need > limit: say("short", "Der Strom reicht nicht. Baue ein Kraftwerk oder baue eins aus.", s, 6)
@@ -462,13 +483,17 @@ func _wires(water: bool) -> PackedByteArray:
 	for i in out.size():
 		if anchor[i] >= 0 or zone[i]: out[i] = 1; continue
 		var t := tile[i]
-		if t >= ROAD and is_road(t) or t == LINE and not water or over(i) and t != LINE: out[i] = 1
+		if t and (way_kind[t] == 1 or t == LINE and not water): out[i] = 1
+	for k in M * M:
+		if high[k]:
+			for i in block_cells(k):
+				if tile[i] != LINE: out[i] = 1
 	return out
 
 ## Water runs below roads and buildings, so it needs no pipes of its own.
 func water_supply(i: int) -> int:
 	match tile[i]:
-		235: return 100
+		235: return 300
 		220:
 			if not powered[i]: return 0
 			var near := 0
@@ -476,7 +501,7 @@ func water_supply(i: int) -> int:
 				for y in range(-1, 2):
 					var j := at(i / N + x, i % N + y)
 					if j >= 0 and wet[j]: near += 1
-			return 25 + 10 * mini(near, 8)
+			return 75 + 30 * mini(near, 8)
 	return 0
 
 func _water() -> void:
@@ -550,8 +575,8 @@ func _scan(half: int) -> void:
 			var st := stage[s]
 			if st:
 				if state[s] == OK:
-					dn[c] += UNITS[st] * 8 / (SIDE[st] * SIDE[st])
-					if zone[i] > 4: raw[c] += int(st * 6 * (.75 if rel else 1.0))
+					dn[c] += crowd(s) * 8 / (SIDE[st] * SIDE[st])
+					if kind(i) == 2: raw[c] += int(st * 6 * (.75 if rel else 1.0))
 				elif state[s] == ABANDONED: ruin_[c] = 1
 			else:
 				raw[c] += THINGS[by_tile[t]].get("dirt", 0) if by_tile.has(t) else 0
@@ -902,10 +927,11 @@ func _develop(i: int) -> void:
 			if roll() < decay / st:
 				_put(i, st, ABANDONED); say("empty", "Hier zieht jemand aus. Klicke, um den Grund zu sehen.", i, 24)
 			elif st < 4 and fine and demand[k] > 0 and units[k] < caps[k] and roll() < push * 3 / (st + 1): _upgrade(i) # no overbuilding without demand
+			elif st == 1 and fine and roll() < 5000 and tile[i] not in TILES[k][grade(i)][1]: _put(i, 1, OK) # the zone has a new density
 
 func max_stage(i: int) -> int:
-	if zone[i] % 2: return 1
-	return 2 if district[i] and districts[district[i] - 1].quiet else 4
+	var g := grade_of(zone[i])
+	return 1 if not g else 2 if district[i] and districts[district[i] - 1].quiet else 3 if g == 1 else 4
 
 func _upgrade(i: int) -> void:
 	var st := stage[i] + 1
@@ -936,7 +962,9 @@ func _put(o: int, st: int, sta: int) -> void:
 	var s: int = SIDE[st]; var t := tile[o]
 	if sta == BUILDING: t = rng.randi_range(166, 169) if s == 2 else rng.randi_range(194, 195)
 	elif sta == ABANDONED: t = t if s == 1 else (rng.randi_range(170, 173) if s == 2 else rng.randi_range(196, 197))
-	elif not (s == 1 and stage[o] == 1 and anchor[o] == o): var r: Array = TILES[kind(o)][st]; t = rng.randi_range(r[0], r[1])
+	else:
+		var r: Array = TILES[kind(o)][grade(o)][1] if st == 1 else TILES[kind(o)][clampi(grade(o), 1, 2) if st == 2 else 1 if st == 3 and grade_of(zone[o]) == 1 else 2][st]
+		if not (s == 1 and stage[o] == 1 and anchor[o] == o and t in r): t = r[rng.randi_range(0, r.size() - 1)]
 	for x in s:
 		for y in s:
 			var j := o + x * N + y; tile[j] = t; anchor[j] = o; stage[j] = st; state[j] = sta; powered[j] = 1 if sta == BUILDING else powered[j]; changed[j] = true
@@ -952,9 +980,9 @@ func _census() -> void:
 		_count(i)
 		if stage[i]:
 			if state[i] == OK:
-				units[kind(i)] += UNITS[stage[i]]
-				if district[i] and districts[district[i] - 1].relief: units_relief[kind(i)] += UNITS[stage[i]]
-			elif state[i] == ABANDONED and kind(i) == 0: empty_homes += UNITS[stage[i]]
+				units[kind(i)] += crowd(i)
+				if district[i] and districts[district[i] - 1].relief: units_relief[kind(i)] += crowd(i)
+			elif state[i] == ABANDONED and kind(i) == 0: empty_homes += crowd(i)
 		else:
 			var k := thing_at(i)
 			if k:
@@ -1192,7 +1220,7 @@ func why(i: int) -> Array:
 	if units[k] >= caps[k]: out.append("Deckel erreicht: mehr Gewerbe oder Freizeit bauen" if k == 0 else "Deckel erreicht")
 	elif demand[k] < 0: out.append("Zu wenig Nachfrage: Es fehlen Arbeitsplätze" if k == 0 else "Zu wenig Nachfrage")
 	if stage[o] and stage[o] < max_stage(o) and k != 2 and coarse(value, o) < LV_GATE[stage[o] + 1]: out.append("Für größere Häuser: Landwert %d, hier %d" % [LV_GATE[stage[o] + 1], coarse(value, o)])
-	if zone[i] % 2 and stage[o] == 1 and demand[k] > 0: out.append("Leichte Zone: dichte Zone darüberziehen")
+	if stage[o] and stage[o] == max_stage(o) and grade_of(zone[i]) < 2 and demand[k] > 0: out.append("Voll ausgebaut: %s Zone darüberziehen" % ["mittlere", "dichte"][grade_of(zone[i])])
 	return out
 
 # --- building -----------------------------------------------------------
@@ -1555,11 +1583,13 @@ func _plan_area(p: Dictionary, i: int) -> void:
 		"zone":
 			var z: int = p.opt.zone
 			if wet[i] or is_road(t) or is_round(t) or is_rail(t) or t == LINE or t == PARK or zone[i] == z or anchor[i] >= 0 and not stage[i]: return
-			if zone[i] and (zone[i] + 1) >> 1 == (z + 1) >> 1:
-				if z % 2 == 0: p.cost += 5; p.cells.append(i)
-				return
+			var price: int = ZONE_PRICE[grade_of(z)]
+			if zone[i] and kind_of(zone[i]) == kind_of(z):
+				if price > ZONE_PRICE[grade_of(zone[i])]: p.cost += price - ZONE_PRICE[grade_of(zone[i])]
+				elif anchor[i] >= 0 and stage[anchor[i]] > 1: return # too tall for less density
+				p.cells.append(i); return
 			if anchor[i] >= 0: return
-			p.cost += 5 if z % 2 else 10; p.cells.append(i)
+			p.cost += price; p.cells.append(i)
 		"tree":
 			if not wet[i] and not zone[i] and anchor[i] < 0 and (t == 0 or is_tree(t) and t < 12): p.cost += 3; p.cells.append(i)
 		"park":

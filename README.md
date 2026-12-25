@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt.jpg)
 
-**Stand:** Version 0.8.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.9.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -27,7 +27,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 
 ## Was das Spiel kann
 
-- **Zonen:** Wohnen, Gewerbe und Industrie, leicht oder dicht
+- **Zonen:** Wohnen, Gewerbe und Industrie, je als Dorf (leicht), Altstadt (mittel) oder Skyline (dicht)
 - **Versorgung:** Strom und Wasser laufen über die Straßen mit
 - **Verkehr:** Straßen, Alleen, Kreisverkehre, Autobahnen, Bahn, Bus und U-Bahn
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit

@@ -10,7 +10,7 @@ func mouse(p: Vector2, down) -> void:
 	var f: float = root.content_scale_factor; var e
 	if down == null: e = InputEventMouseMotion.new(); e.button_mask = 1
 	else: e = InputEventMouseButton.new(); e.button_index = 1; e.pressed = down
-	e.position = p * f; e.global_position = p * f; Input.parse_input_event(e); await frames(2)
+	e.device = 77; e.position = p * f; e.global_position = p * f; Input.parse_input_event(e); await frames(2)
 func click(p: Vector2) -> void: await mouse(p, null); await mouse(p, true); await mouse(p, false)
 func screen(i: int) -> Vector2: return (m.pos_i(i) - m.cam.position) * m.cam.zoom + m.get_viewport_rect().size / 2
 func buttons(n: Node) -> Array:
@@ -25,7 +25,7 @@ func under(n: Node, p: Vector2) -> Array: # visible controls that catch the mous
 		if k is Control and k.is_visible_in_tree() and k.mouse_filter != Control.MOUSE_FILTER_IGNORE and k.get_global_rect().has_point(p): o.append([k.get_class(), k.get("text"), k.get_global_rect()])
 	return o
 func play() -> void:
-	out = OS.get_cmdline_user_args()[0]; change_scene_to_file("res://main.tscn"); await frames(8); m = current_scene; var ui = m.ui; ui.set_speed(0); var s: Sim = m.sim; s.disasters = false
+	out = OS.get_cmdline_user_args()[0]; root.mouse_passthrough = true; root.unfocusable = true; change_scene_to_file("res://main.tscn"); await frames(8); root.add_child(preload("res://tests/nur_test.gd").new()); m = current_scene; var ui = m.ui; ui.set_speed(0); var s: Sim = m.sim; s.disasters = false
 	var size: Vector2 = m.get_viewport_rect().size; var outside := []
 	for t in ui.TOOLS:
 		if t[0] in ["undo", "redo"]: continue
@@ -88,7 +88,7 @@ func play() -> void:
 	ui.choose("pick"); await click(screen(c)); check("pipette takes the roundabout", m.tool == "round"); ui.choose("pick"); await click(screen(c + 12 * n_ + 12)); check("nothing to copy", m.tool == "pick")
 	ui.found(); await frames(3)
 	for q in buttons(ui.founding): if q.text.begins_with("Groß"): await click(q.get_global_rect().get_center())
-	await frames(3); all = buttons(ui.founding); check("dialog still fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect()))); await click(all[-1].get_global_rect().get_center()); await frames(5); check("big city founded", Sim.N == 256 and m.N == 256 and m.fixed.size() == 511 and m.grounds.size() == 64)
+	await frames(3); all = buttons(ui.founding); check("dialog still fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect()))); await click(all[-1].get_global_rect().get_center()); await frames(5); check("big city founded", Sim.N == 256 and m.N == 256 and m.live.size() == 511 and m.grounds.size() == 64, [Sim.N, m.N, m.live.size(), m.grounds.size(), m.fixed.size()])
 	s = m.sim; miss = 0
 	for i in range(0, 65536, 29): if m.pick(m.pos_i(i) if not s.slope[i] else m.pos(i / 256, i % 256)) != i: miss += 1
 	check("mouse hits the right field on the big map", miss < 80, miss); m.set_tool("road"); c = s.start; ui.sub.hide(); m.cam.position = m.pos_i(c); await frames(2); await mouse(screen(c), null); await mouse(screen(c), true); await mouse(screen(c + 4), null); await mouse(screen(c + 4), false); check("street on the big map", Sim.is_road(s.tile[c + 4]))
