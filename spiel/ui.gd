@@ -17,6 +17,7 @@ const GROUPS := {
 }
 const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land"}
 const VIEWS := [["", "Normal"], ["power", "Strom"], ["water", "Wasser"], ["traffic", "Verkehr"], ["dirt", "Schmutz"], ["value", "Landwert"], ["crime", "Kriminalität"], ["fire_cover", "Brandschutz"], ["district", "Viertel"]]
+const LEVEL_NOTE := {"easy": "Leicht: hohe Steuern, das Land hilft zweimal, 8 Jahre kaum Katastrophen", "normal": "Mittel: gute Steuern, das Land hilft einmal, 5 Jahre kaum Katastrophen", "hard": "Schwer: Startgeld ist geliehen, wenig Steuern, keine Hilfe"}
 var main
 var root: Control
 var date_label: Label
@@ -42,6 +43,9 @@ var wait := 0.0
 var feed_mark := ""
 var info_month := 0
 var water_label: Label
+var sum_day := -1
+var sum_builds := -1
+var monthly := 0
 var guide_box: PanelContainer
 var guide_mark := ""
 var guide_off := false
@@ -141,13 +145,23 @@ func found() -> void:
 	var pic := TextureRect.new(); pic.custom_minimum_size = Vector2(560, 320); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; w.add_child(pic); founding.set_meta("pic", pic)
 	var r1 := HBoxContainer.new(); w.add_child(r1); _button(r1, "Andere Karte würfeln", func(): new_map.seed = randi() % 1000000; _preview())
 	var gap := Control.new(); gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(gap); var hard := ButtonGroup.new()
-	for k in Sim.LEVELS: var b := _button(r1, "%s, %s $" % [Sim.LEVELS[k][0], num(Sim.LEVELS[k][1])], func(): new_map.level = k, true); b.button_group = hard; b.set_pressed_no_signal(k == new_map.level)
+	var rules := Label.new(); rules.text = LEVEL_NOTE[new_map.level]
+	for k in Sim.LEVELS: var b := _button(r1, "%s, %s $" % [Sim.LEVELS[k][0], num(Sim.LEVELS[k][1])], func(): new_map.level = k; rules.text = LEVEL_NOTE[k], true); b.button_group = hard; b.set_pressed_no_signal(k == new_map.level)
+	w.add_child(rules)
 	_label(w, "Das Gelände kannst du kostenlos umformen, bis du das erste Mal baust.", 13, Color("a8bcc2"))
 	var r2 := HBoxContainer.new(); r2.alignment = BoxContainer.ALIGNMENT_END; w.add_child(r2)
 	var played: bool = main.sim.history.size() + main.sim.residents() > 0
 	_button(r2, "Abbrechen", close_founding)
 	var go := _button(r2, "Neu gründen, jetzige Stadt aufgeben" if played else "Stadt gründen", func(): main.new_city(new_map.level, draft); close_founding(); guide_off = false; guide_mark = ""; choose("look"); show_view(""); set_speed(1))
 	go.add_theme_stylebox_override("normal", box(Color("2f9e5b"), 7, 9)); go.add_theme_stylebox_override("hover", box(Color("38b86b"), 7, 9)); _preview()
+
+func _broke() -> void: # deep in debt: the player decides how to go on
+	var s: Sim = main.sim; open = ""; _side(); _old_speed = main.speed if main.speed else 1; set_speed(0)
+	founding = ColorRect.new(); founding.color = Color(.02, .07, .1, .55); root.add_child(founding); founding.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var mid := CenterContainer.new(); founding.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", box(DARK, 14, 22)); mid.add_child(card)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); card.add_child(v); _label(v, "Deine Stadt ist pleite", 20); _label(v, "Du hast über 20.000 $ Schulden.\nDu kannst die Schulden streichen und mit 5.000 $ weiterspielen.")
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h)
+	_button(h, "Schulden streichen", func(): s.fresh_start(); close_founding(); toast("Neuer Anfang mit 5.000 $")); _button(h, "Neue Stadt …", func(): s.broke = false; close_founding(); found())
 
 func close_founding() -> void:
 	if not founding: return
@@ -185,6 +199,7 @@ func _paint_map() -> void:
 			im.set_pixel(x, y, c)
 	mini_map.texture = ImageTexture.create_from_image(im)
 
+func signed(n: int) -> String: return ("+" if n > 0 else "") + num(n)
 func typing() -> bool: return get_viewport().gui_get_focus_owner() is LineEdit
 func set_speed(n: int) -> void:
 	main.speed = n
@@ -266,7 +281,7 @@ func _side() -> void:
 	for c in side_panel.get_children(): side_panel.remove_child(c); c.queue_free()
 	side_panel.visible = open != ""; feed_box.visible = open == ""
 	if not open: return
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 7); side_panel.add_child(v); side_panel.size = Vector2(290, 0); var s: Sim = main.sim
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 7); side_panel.add_child(v); side_panel.reset_size.call_deferred(); var s: Sim = main.sim
 	match open:
 		"menu":
 			_button(v, "Speichern", save_city)
@@ -301,23 +316,34 @@ func _side() -> void:
 		"laws":
 			_label(v, "Gesetze", 17)
 			for k in Sim.LAWS:
-				var l: Array = Sim.LAWS[k]; var yearly := 0.0
-				for n in 3: yearly += s.units[n] * 10.0 / 75.0 * l[2][n]
-				var b := _button(v, "%s, %+d $\n%s" % [l[0], int(yearly), l[1]], func(): s.laws[k] = not s.law(k), true); b.set_pressed_no_signal(s.law(k)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 12); b.add_theme_stylebox_override("normal", box(Color(1, 1, 1, .08), 7, 4)); b.add_theme_stylebox_override("pressed", box(Color("d9f0e2"), 7, 4))
+				var l: Array = Sim.LAWS[k]
+				var b := _button(v, "%s, %s $ im Jahr\n%s" % [l[0], signed(s.law_money(k)), l[1]], func(): s.laws[k] = not s.law(k), true); b.set_pressed_no_signal(s.law(k)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 12); b.add_theme_stylebox_override("normal", box(Color(1, 1, 1, .08), 7, 4)); b.add_theme_stylebox_override("pressed", box(Color("d9f0e2"), 7, 4))
 		"budget":
-			_label(v, "Haushalt", 17); var f := s.forecast()
+			_label(v, "Haushalt im Jahr", 17); var f := s.forecast(); var sums := {}
+			var tell := func():
+				var g := s.forecast()
+				for k in 3: sums[k].text = "%d %%   %s $" % [s.tax[k], num(s.tax_money(k))]
+				for k in sums: if k is String and k not in ["total", "hint"]: sums[k].text = "%s $" % num(g[k])
+				sums.total.text = "%s $" % signed(g.total); sums.total.add_theme_color_override("font_color", Color("ff9d8f") if g.total < 0 else Color("8fe0ae")); sum_day = -1
+				var left: int = s.money * 12 / -g.total if g.total < 0 else 0
+				sums.hint.text = "Dein Geld reicht noch %d Monate." % maxi(left, 0) if g.total < 0 else "Geld kommt jeden Monat."
+			_label(v, "Steuern", 13, Color("a8bcc2"))
 			for k in 3:
-				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.KIND_NAME[k]).custom_minimum_size.x = 80; var l: Label
-				var sl := HSlider.new(); sl.max_value = 20; sl.value = s.tax[k]; sl.custom_minimum_size = Vector2(130, 20); h.add_child(sl); l = _label(h, "%d %%" % s.tax[k])
-				sl.value_changed.connect(func(x): s.tax[k] = int(x); l.text = "%d %%" % int(x))
+				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.KIND_NAME[k]).custom_minimum_size.x = 80
+				var sl := HSlider.new(); sl.max_value = 20; sl.value = s.tax[k]; sl.custom_minimum_size = Vector2(100, 20); h.add_child(sl); sums[k] = _label(h, "")
+				sl.value_changed.connect(func(x): s.tax[k] = int(x); tell.call())
 			_label(v, "7 % ist neutral. Darunter wächst die Stadt schneller.", 12, Color("a8bcc2"))
+			_label(v, "Ausgaben", 13, Color("a8bcc2"))
 			for k in Sim.FUNDS:
 				if not f[k] and s.funds[k] == 100: continue
-				var h := HBoxContainer.new(); v.add_child(h); var a := _label(h, Sim.FUNDS[k], 13); a.custom_minimum_size.x = 112; var l: Label
-				var sl := HSlider.new(); sl.max_value = 120; sl.step = 10; sl.value = s.funds[k]; sl.custom_minimum_size = Vector2(96, 20); h.add_child(sl); l = _label(h, "%s $" % num(f[k]), 13)
-				sl.value_changed.connect(func(x): s.funds[k] = int(x); l.text = "%s $" % num(s.forecast()[k]))
-			for q in [["Steuern", f.tax], ["Gesetze", f.laws], ["Straßen, Schienen", f.roads], ["Stromhandel", f.trade], ["Zinsen", f.loans], ["Pro Jahr", f.total]]:
-				if q[1] or q[0] == "Pro Jahr": _row(v, q[0], "%s $" % num(q[1]))
+				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.FUNDS[k], 13).custom_minimum_size.x = 112
+				var sl := HSlider.new(); sl.max_value = 120; sl.step = 10; sl.value = s.funds[k]; sl.custom_minimum_size = Vector2(96, 20); h.add_child(sl); sums[k] = _label(h, "", 13)
+				sl.value_changed.connect(func(x): s.funds[k] = int(x); tell.call())
+			for q in [["Straßen, Schienen", "roads"], ["Gesetze", "laws"], ["Stromhandel", "trade"], ["Zinsen", "loans"], ["Ergebnis", "total"]]:
+				if f[q[1]] or q[1] == "total": var h := HBoxContainer.new(); v.add_child(h); _label(h, q[0], 14, Color("a8bcc2")).size_flags_horizontal = Control.SIZE_EXPAND_FILL; sums[q[1]] = _label(h, "", 14 if q[1] != "total" else 17)
+			sums["hint"] = _label(v, "", 12, Color("a8bcc2")); f["hint"] = ""
+			tell.call()
+			_label(v, "Kredit: %d %% Zinsen, das sind %s $ im Jahr" % [s.next_interest(), num(s.next_interest() * 100)], 12, Color("a8bcc2"))
 			var hl := HBoxContainer.new(); v.add_child(hl)
 			_button(hl, "10.000 $ leihen", func():
 				if s.borrow(): _side()
@@ -398,7 +424,10 @@ func refresh() -> void:
 	var s: Sim = main.sim; var d := s.day
 	date_label.text = "%s %d" % [MONTHS[s.month() % 12], 2000 + s.month() / 12]; pop_label.text = "%s Einwohner" % num(s.residents())
 	power_label.text = "Strom %d / %d" % [s.power_use, s.power_max]; power_label.add_theme_color_override("font_color", Color("ffc27a") if s.power_max and s.power_use > s.power_max * .9 else Color("eef3f2"))
-	money_button.text = "%s $" % num(s.money); star_button.text = "%d Punkte" % s.points
+	if s.day / 5 != sum_day or s.history.size() != sum_builds: sum_day = s.day / 5; sum_builds = s.history.size(); monthly = int(s.forecast().total / 12.0)
+	money_button.text = "%s $  %s im Monat" % [num(s.money), signed(monthly)]; money_button.add_theme_color_override("font_color", Color("ff9d8f") if s.money < 0 or monthly < 0 and s.money < -monthly * 12 else Color("eef3f2"))
+	if s.broke and not founding: _broke()
+	star_button.text = "%d Punkte" % s.points
 	water_label.text = "Wasser %d / %d" % [s.water_use, s.water_max]
 	_guide()
 	for b in bars: b.queue_redraw()

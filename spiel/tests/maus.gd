@@ -62,7 +62,7 @@ func play() -> void:
 		if q.text.begins_with("Andere"): await click(q.get_global_rect().get_center())
 	check("dice give a new preview", ui.founding.get_meta("pic").texture != pic and ui.new_map.kind == "islands"); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/maus-neu.png")
 	var want: PackedByteArray = ui.draft.corner; await click(all[-1].get_global_rect().get_center()); await frames(3); check("the city stands on the previewed map", m.sim.corner == want and ui.founding == null and m.speed == 1)
-	m.new_city("hard"); check("new city, hard", m.sim.money == 5000)
+	m.new_city("hard"); check("new city, hard", m.sim.money == 10000 and m.sim.loans.size() == 1)
 	m.new_city("easy", MapMaker.make("plain", 5, .2, .2, .2)); s = m.sim; s.all_unlocked = true; s.money = 90000; ui.choose("terrain"); ui.sub.hide(); c = s.start / 256 * 256 + s.start % 128 / 2 * 2; s.apply(s.plan("level", c - 10 * 129, c + 10 * 129)); m.redraw_all(); m.cam.position = m.pos_i(c); await frames(3)
 	m.set_tool("highway"); await mouse(screen(c - 8 * 128), null); await mouse(screen(c - 8 * 128), true); await mouse(screen(c + 8 * 128), null); await frames(3); await RenderingServer.frame_post_draw; await mouse(screen(c + 8 * 128), false); check("motorway by mouse", s.high.count(1) == 9, s.high.count(1))
 	s.apply(s.plan("road", c - 6 * 128 - 4, c + 6 * 128 - 4)); m.set_tool("ramp"); await click(screen(c - 1)); check("no ramp far from a road", s.tile[c - 1] == 0)

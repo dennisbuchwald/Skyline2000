@@ -43,7 +43,7 @@ func _init() -> void:
 	put(m, "metro", 20, 19); put(m, "metro", 45, 19); run(m, 36); check("metro links both parts", without == 0 and m.units[2] > 0 and m.riders > 0, [without, m.units[2], m.riders])
 	var r := city(); put(r, "road", 10, 20, 25, 20); put(r, "road", 40, 20, 55, 20); put(r, "gas", 10, 23); put(r, "gas", 55, 23); put(r, "zone", 14, 21, 24, 23, {"zone": 1}); put(r, "zone", 41, 21, 52, 23, {"zone": 5}); put(r, "rail", 18, 16, 48, 16); put(r, "station", 21, 18); put(r, "station", 46, 18); run(r, 48); check("railway carries people", r.riders > 0 and r.residents() > 100, [r.residents(), r.riders])
 	# money
-	var f := city(); f.money = 0; check("loan", f.borrow() and f.money == 10000 and f.forecast().loans == -400); check("repay", f.repay() and f.money == 0 and f.loans.is_empty()); f.borrow(); f.borrow(); check("bank stops lending", not f.borrow())
+	var f := city(); f.money = 0; check("loan", f.borrow() and f.money == 10000 and f.forecast().loans == -100 * Sim.LEVELS.easy[6]); check("repay", f.repay() and f.money == 0 and f.loans.is_empty()); f.borrow(); f.borrow(); check("bank stops lending", not f.borrow())
 	f.units = [500, 200, 300]; f.laws.sales = true; check("law earns money", f.forecast().laws > 0, f.forecast().laws); f.laws.green = true; check("law costs money", f.forecast().laws < 0, f.forecast().laws)
 	f.money = 9000; put(f, "police", 30, 30); f.funds.police = 50; check("half budget", f.forecast().police == -50)
 	# gifts

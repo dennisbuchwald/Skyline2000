@@ -64,7 +64,9 @@ const LAWS := {
 	"promo": ["Wirtschaftswerbung", "Industrie wächst schneller", [0, 0, -1]], "saving": ["Energiesparen", "Strom reicht 8 % weiter", [-.3, -.3, -.3]],
 	"green": ["Umweltauflagen", "Weniger Schmutz, bremst Industrie", [0, 0, -1]],
 }
-const LEVELS := {"easy": ["Leicht", 20000, 100], "normal": ["Mittel", 10000, 60], "hard": ["Schwer", 5000, 30]}
+## name, start money, quiet months, tax yield, wish for industry, milestone money, interest of the first loan, times the state helps out
+const LEVELS := {"easy": ["Leicht", 20000, 100, 3.0, 1.2, 1000, 3, 2], "normal": ["Mittel", 10000, 60, 2.4, 1.15, 750, 4, 1], "hard": ["Schwer", 10000, 30, 2.0, 1.1, 500, 5, 0]}
+const BROKE := -20000
 const DISASTERS := {"fire": "Feuer", "tornado": "Tornado", "quake": "Erdbeben", "flood": "Hochwasser", "ufo": "Ufo"}
 const EXTENDABLE := ["coal", "gas", "police"]
 static var by_tile := {}
@@ -137,6 +139,10 @@ var water_use := 0
 var water_max := 0
 var laws := {}
 var funds := {"police": 100, "fire": 100, "health": 100, "school": 100, "transit": 100}
+var purse := 0.0 ## cents that did not make a full dollar yet
+var year_sum := 0
+var aid := 0 ## how often the state has helped
+var broke := false
 var loans := [] ## interest of every open 10,000 loan
 var eq := 60.0
 var health := 60.0
@@ -302,19 +308,32 @@ func tick() -> void:
 	if storm: _storm_step()
 	day += 1
 
+func rule(n: int) -> float: return LEVELS[game_level][n]
+func begin(l: String) -> void:
+	game_level = l; money = LEVELS[l][1]; loans = [3] if l == "hard" else [] # hard starts with borrowed money
+
+## The town is paid every month, a twelfth of the yearly sum.
 func _month_start() -> void:
-	if day > 0 and month() % 12 == 0:
-		var f := forecast(); money += f.total
-		say("year", "Jahresabschluss: %+d $." % f.total, -1, 1)
-		if money < 0: say("debt", "Die Stadtkasse ist leer. Erhöhe Steuern oder spare.", -1, 6)
+	if day == 0: return
+	purse += forecast().total / 12.0; var whole := int(purse); purse -= whole; money += whole; year_sum += whole
+	if month() % 12 == 0: say("year", "Jahresabschluss: %+d $." % year_sum, -1, 1); year_sum = 0
+	var stuck := money < 0 or power_max == 0 and money < 2000 and residents() > 0
+	if stuck and month() > 6 and aid < rule(7): aid += 1; money = maxi(money, 0) + 6000; say("aid", "Das Land hilft dir mit 6.000 $.%s" % (" Mehr Hilfe gibt es nicht." if aid >= rule(7) else ""), -1, 0)
+	elif money < 0: say("debt", "Die Stadtkasse ist leer. Erhöhe Steuern, spare oder leihe Geld.", -1, 6)
+	broke = broke or money < BROKE
+
+func fresh_start() -> void: money = 5000; loans.clear(); broke = false; purse = 0.0
+func law_money(k: String) -> int:
+	var sum := 0.0
+	for n in 3: sum += units[n] * 10.0 / 75.0 * LAWS[k][2][n]
+	return int(sum * rule(3))
+func tax_money(k: int) -> int: return int((units[k] - units_relief[k] * .5 + (arc_people / 30.0 if k == 0 else 0.0)) * 10.0 / 75.0 * tax[k] * rule(3))
 
 func forecast() -> Dictionary:
-	var income := 0.0; var laws_sum := 0.0
-	for k in 3:
-		var base: float = (units[k] - units_relief[k] * .5) * 10.0 / 75.0; income += base * tax[k]
-		for l in laws:
-			if laws[l]: laws_sum += units[k] * 10.0 / 75.0 * LAWS[l][2][k]
-	income += arc_people / 3.0 * tax[0] / 75.0
+	var income := 0; var laws_sum := 0
+	for k in 3: income += tax_money(k)
+	for l in laws:
+		if laws[l]: laws_sum += law_money(l)
 	var roads := 0; var services := {}
 	for f in FUNDS: services[f] = 0
 	for i in N * N:
@@ -327,7 +346,7 @@ func forecast() -> Dictionary:
 		if high[k]: roads += 8
 	var trade := int(-3.0 * power_trade if power_trade > 0 else -.5 * power_trade); var interest := 0
 	for l in loans: interest += 100 * l
-	var out := {"tax": int(income), "laws": int(laws_sum), "roads": -roads / 10, "trade": trade, "loans": -interest}
+	var out := {"tax": income, "laws": laws_sum, "roads": -roads / 10, "trade": trade, "loans": -interest}
 	for f in FUNDS: out[f] = -int(services[f] * fund(f))
 	var total := 0
 	for k in out: total += out[k]
@@ -335,9 +354,10 @@ func forecast() -> Dictionary:
 	return out
 
 func can_borrow() -> bool: return loans.size() < mini(20, 2 + residents() / 2000)
+func next_interest() -> int: return int(rule(6)) + loans.size() / 2
 func borrow() -> bool:
 	if not can_borrow(): return false
-	loans.append(4 + loans.size() / 2); money += 10000; return true
+	loans.append(next_interest()); money += 10000; return true
 func repay() -> bool:
 	if loans.is_empty() or money < 10000: return false
 	loans.pop_front(); money -= 10000; return true
@@ -741,7 +761,7 @@ func _census() -> void:
 				if THINGS[k].has("people"): arc_people += THINGS[k].people / (1 if powered[i] and watered[i] else 2)
 	var r: int = units[0]; var c: int = units[1]; var ind: int = units[2]; var jobs := c + ind
 	var work := old / (1.0 + jobs); var size := (old * 10 + 50000) / 150000.0
-	var goal := [(old / 50.0 + jobs) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf(ind * work * size, old * .15) * (1.1 if eq > 100 else 1.0), maxf(15, ind * work * 1.2)]
+	var goal := [(old / 50.0 + jobs) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf(ind * work * size, old * .15) * (1.1 if eq > 100 else 1.0), maxf(15, ind * work * rule(4))]
 	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0)]
 	for k in 3: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
 	_count_links()
@@ -750,8 +770,8 @@ func _census() -> void:
 
 func _milestones() -> void:
 	while reached < MILESTONES.size() and residents() >= MILESTONES[reached][0]:
-		reached += 1; points += 3; money += 250 * reached
-		say("m%d" % reached, "Meilenstein: %s. 3 Punkte und %d $." % [MILESTONES[reached - 1][1], 250 * reached], -1, 1)
+		reached += 1; points += 3; money += int(rule(5)) * reached
+		say("m%d" % reached, "Meilenstein: %s. 3 Punkte und %d $." % [MILESTONES[reached - 1][1], int(rule(5)) * reached], -1, 1)
 
 ## Education and health drift slowly towards what the services can carry.
 func _people() -> void:
@@ -1223,7 +1243,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "founded", "start", "high", "way_traffic", "way_links"]
+const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false

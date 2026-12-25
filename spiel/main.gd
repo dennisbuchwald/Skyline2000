@@ -77,7 +77,7 @@ func _notification(what: int) -> void:
 
 func new_city(level := "easy", map := {}) -> void:
 	sim = Sim.new(map if map else JSON.parse_string(FileAccess.get_file_as_string("res://daten/karte.json")))
-	sim.game_level = level; sim.money = Sim.LEVELS[level][1]; trains.clear(); saved_year = 0
+	sim.begin(level); trains.clear(); saved_year = 0
 	if sound: sound.forget(); sound.play("neu")
 	picked = -1; cars.clear(); racers.clear(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55; redraw_all()
 
