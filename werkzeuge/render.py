@@ -1,6 +1,6 @@
 """blender -b --python render.py -- SHARD SHARDS [ids]: renders sprites with soft contact shadows into assets/roh."""
 import sys, os, json
-sys.path.insert(0, os.path.dirname(__file__)); from kit import *; import kit, gebaeude as g
+sys.path.insert(0, os.path.dirname(__file__)); from kit import *; import kit, gebaeude as g, dichte
 a = sys.argv[sys.argv.index('--')+1:]; k, n = int(a[0]), int(a[1]); root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = root+'/assets/roh'; os.makedirs(out, exist_ok=True)
 def road(mask, rail=False):
@@ -31,6 +31,7 @@ jobs = [('b%d' % i, g.size(i), (lambda i=i: g.build(i))) for i in [13]+list(rang
 def trees(c, v):
     R.seed(c*31+v)
     for _ in range(c): tree(u(.12,.88), u(.12,.88), u(1.15,1.7))
+jobs += [('b%d' % i, dichte.size(i), (lambda i=i: dichte.build(i))) for i in range(320, 370)]
 jobs += [('t%d_%d' % (c, v), 1, (lambda c=c, v=v: trees(c, v))) for c in range(1, 8) for v in range(4)]
 jobs += [('r%d' % m, 1, (lambda m=m: road(m))) for m in range(16)]+[('s%d' % m, 1, (lambda m=m: road(m, True))) for m in range(16)]
 def pole(ax):
