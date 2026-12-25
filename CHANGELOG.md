@@ -5,6 +5,15 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.10.1 - 25.12.2026: Überbauen und direkter ziehen
+
+### Neu
+- Schulen, Kraftwerke und andere Gebäude lassen sich direkt auf Häuser setzen. Die Vorschau zeigt, wie viele Häuser weichen und was der Abriss kostet
+- Eigene Gebäude und Straßen bleiben dabei geschützt, ⌘Z holt die Häuser zurück
+
+### Besser
+- Beim Ziehen einer Straße folgt die Vorschau der Maus sofort, auch wenn du auf einer vorhandenen Straße anfängst
+
 ## 0.10.0 - 25.12.2026: Startmenü und neue Oberfläche
 
 ### Neu

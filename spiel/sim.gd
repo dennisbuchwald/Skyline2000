@@ -1299,10 +1299,12 @@ func _plan_thing(p: Dictionary, k: String, o: int, own: int) -> void:
 			if wet[j]: p.msg = "Geht nicht im Wasser"
 			elif over(j): p.msg = "Autobahn im Weg"
 			elif j == own or anchor[j] >= 0 and anchor[j] == own: pass
+			elif anchor[j] >= 0 and stage[anchor[j]]: p.get_or_add("raze", {})[anchor[j]] = true # houses make room
 			elif anchor[j] >= 0 or is_road(tile[j]) or is_rail(tile[j]) or is_round(tile[j]) or own >= 0 and tile[j] in [PARK, LINE]: p.msg = "Schon bebaut"
 	var g := ground(o, s)
 	if g.y - g.x > 2 and not p.msg: p.msg = "Zu steil: höchstens 2 Stufen Unterschied"
 	p.cost += (g.y - g.x) * s * s * 10 # the plinth
+	for q in p.get("raze", {}): p.cost += side(q) ** 2 # as much as the bulldozer
 	if k == "harbor" and not p.msg:
 		var shore := false
 		for e in s:
@@ -1330,7 +1332,7 @@ func _plan_row(p: Dictionary, a: int, b: int, c: int, d: int, gap: int) -> void:
 		var i := at(a + roundi((c - a) * k / float(maxi(n, 1))), b + roundi((d - b) * k / float(maxi(n, 1))))
 		if not THINGS.has(p.tool) or p.tool == "park": _plan_area(p, i); continue
 		var one := {"cells": PackedInt32Array(), "cost": THINGS[p.tool].price, "msg": ""}; _plan_thing(one, p.tool, i, -1)
-		if not one.msg: p.cells.append(i); p.cost += one.cost
+		if not one.msg and not one.has("raze"): p.cells.append(i); p.cost += one.cost
 	if p.cells.is_empty(): p.msg = "Hier nicht möglich"
 
 ## Streets around square blocks. The drag snaps to whole blocks; water, rails and buildings are left alone.
@@ -1633,11 +1635,19 @@ func apply(p: Dictionary) -> bool:
 		for x in side(p.old):
 			for y in side(p.old): touched[p.old + x * N + y] = true
 	for i in p.get("touched", {}): touched[i] = true
+	var rest := {} # what is left of houses that stood partly in the way
+	for q in p.get("raze", {}):
+		for x in side(q):
+			for y in side(q):
+				var j: int = q + x * N + y
+				if j not in p.cells: rest[j] = true
+				touched[j] = true
 	var before := _snap(touched.keys())
 	if p.has("touched"): _earthwork(p)
 	if p.has("smooth"): money -= p.cost; _log(before, touched.keys(), p.cost); history.back().ground = p.ground; return true
+	for i in rest: _clear(i, true)
 	if p.tool == "move": _carry(p); money -= p.cost; _log(before, touched.keys(), p.cost); return true
-	for i in p.cells if p.has("touched") else touched:
+	for i in p.cells if p.has("touched") or rest else touched:
 		match p.tool:
 			"grid": _clear(i, false); tile[i] = ROAD
 			"round": _clear(i, true)

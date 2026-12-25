@@ -529,10 +529,12 @@ func _draw_top(l: Layer) -> void:
 	if plan.has("mood"):
 		_reach(l, plan.mood_of, plan.mood_at)
 		for q in _some(plan.mood): _face(l, _over(q[0]), q[1], 1.0 / maxf(cam.zoom.x, .35))
-	var c: Color = Color("ff5a47") if plan.msg else (ZONE_COLOR[Sim.kind_of(plan.opt.zone)] if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
+	var c: Color = Color("ff5a47") if plan.msg and plan.msg != "Liegt schon" else (ZONE_COLOR[Sim.kind_of(plan.opt.zone)] if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
 	if plan.has("origin") and not plan.msg: var th: Dictionary = Sim.THINGS[plan.get("thing", plan.tool)]; sprite(l, ("u%d" if plan.has("old") and sim.level[plan.old] else "b%d") % th.tile, pos_i(plan.origin, th.size), Color(1, 1, 1, .75))
 	if plan.has("row") and Sim.THINGS.has(plan.tool):
 		for i in plan.cells: sprite(l, "b%d" % Sim.THINGS[plan.tool].tile, pos_i(i), Color(1, 1, 1, .75))
+	if plan.has("raze") and not plan.msg: # houses that will go
+		for i in plan.raze: var d := diamond(i, sim.side(i)); l.draw_colored_polygon(d, Color(1, .6, .42, .35)); d.append(d[0]); l.draw_polyline(d, Color("ff9a6b"), 2)
 	for i in plan.cells:
 		if plan.has("ring") and not plan.msg and Sim.at(plan.ring / N + 1, plan.ring % N + 1) >= 0 and i / N - plan.ring / N in [0, 1, 2] and i % N - plan.ring % N in [0, 1, 2]: continue
 		var d := _outline(i) if plan.tool == "doze" and sim.over(i) else diamond(i, sim.side(i) if plan.tool == "doze" and sim.anchor[i] == i else 1); l.draw_colored_polygon(d, Color(c, .4)); d.append(d[0]); l.draw_polyline(d, c, 2)
@@ -853,7 +855,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom(1.1, e.position)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom(1 / 1.1, e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT and tool != "look":
-			if e.pressed: drag_from = _aim(e.position); _replan(e.position)
+			if e.pressed: drag_from = _aim(e.position); _press = _floor(_world(e.position)); _replan(e.position)
 			elif drag_from >= 0: _replan(e.position); _build()
 		elif e.pressed:
 			panning = true
@@ -887,6 +889,7 @@ func _unhandled_input(e: InputEvent) -> void:
 var _moved := false
 
 var _mark := []
+var _press := Vector2.ZERO ## where the button went down
 var _tip := Vector2.ZERO ## exact place of the pointer on the map while dragging, in cells
 func _floor(p: Vector2) -> Vector2:
 	var i := pick(p); var h := 4.0 if i < 0 else float(sim.land[i])
@@ -900,13 +903,18 @@ func _band(l: Layer, from: Vector2, to: Vector2) -> void: # a rectangle lying on
 	for n in 4:
 		var a: Vector2 = c[n]; var b: Vector2 = c[(n + 1) % 4]; var steps := clampi(ceili(a.distance_to(b)), 1, 40)
 		for s in steps: var e := a.lerp(b, s / float(steps)); q.append(Vector2((e.x - e.y) * TW, (e.x + e.y) * TH - height(clampf(e.x, 0, N - .01), clampf(e.y, 0, N - .01)) * LV))
+	if from.x < to.x - .02 and from.y < to.y - .02: l.draw_colored_polygon(q, Color(1, 1, 1, .22))
 	q.append(q[0]); l.draw_polyline(q, Color(1, 1, 1, .85), 2.5 / maxf(cam.zoom.x, .4), true)
 func _draw_drag(l: Layer) -> void:
 	if drag_from < 0 or tool in ["move", "pick", "round", "ramp", "grid", "highway"] or Sim.THINGS.has(tool) and tool != "park" or shift and tool in Sim.FILLS: return
 	var o := Vector2(drag_from / N, drag_from % N); var one := Vector2.ONE
 	if tool not in WAYS: _band(l, o.min(_tip), (o + one).max(_tip)); return
-	var d := _tip - o - one / 2; var x := Vector2(1, 0) if absf(d.x) >= absf(d.y) else Vector2(0, 1); var tip := o * (one - x) + _tip * x # the first leg of the street
-	_band(l, o.min(tip), (o + one).max(tip + (one - x)))
+	# the street follows the pointer from the first pixel, also on top of a street that is there already
+	var h := Vector2(hover / N, hover % N) if hover >= 0 else o; var d := _tip - _press; var e := h - o if h != o else d; var x := Vector2(1, 0) if absf(e.x) >= absf(e.y) else Vector2(0, 1); var y := one - x
+	var back := o if d.dot(x) >= 0 else o + one; var tip := o * y + _tip * x; var from := o * y + back * x
+	_band(l, tip.min(from), tip.max(from) + y); var c := diamond(drag_from); l.draw_colored_polygon(c, Color(1, 1, 1, .3))
+	var bend := h * x + o * y # the second leg
+	if absf((h - o).dot(y)) >= 1: _band(l, bend.min(h), bend.max(h) + one)
 func _aim(p: Vector2) -> int: return pick_top(_world(p)) if tool in ["doze", "pick"] else pick(_world(p))
 func _replan(p: Vector2) -> void:
 	var now := _aim(p); var mark := [now, drag_from, sim.day, sim.history.size(), shift, tool, opt]
@@ -917,7 +925,7 @@ func _replan(p: Vector2) -> void:
 	if shift and tool in Sim.FILLS and not opt.has("row"): o = opt.duplicate(); o.fill = true
 	plan = sim.plan(tool, from, hover, o) if hover >= 0 and tool != "pick" else {}
 	var k: String = plan.get("thing", tool); var at_: int = plan.get("origin", plan.cells[0] if tool == "park" and plan and plan.cells.size() == 1 else -1)
-	if at_ >= 0 and not plan.msg and Sim.MOOD.has(k) and not plan.has("hint"): plan.mood = sim.opinions(k, at_, plan.get("old", -1)); plan.mood_of = k; plan.mood_at = at_
+	if at_ >= 0 and not plan.msg and Sim.MOOD.has(k) and not plan.has("hint"): plan.mood = sim.opinions(k, at_, plan.get("old", -1)).filter(func(q): return not plan.get("raze", {}).has(q[0])); plan.mood_of = k; plan.mood_at = at_
 	ui.show_cost(p, plan); top.queue_redraw()
 
 func _build() -> void:

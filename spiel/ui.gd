@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "fire", "wr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["homes", "Wohnen", "homes"], ["shops", "Gewerbe", "shops"], ["work", "Industrie", "work"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.10.0"
+const VERSION := "0.10.1"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -543,11 +543,12 @@ func _districts(v: VBoxContainer) -> void:
 	_button(v, "Viertel löschen", func(): main.set_tool("district", {"id": 0}), true).button_group = group
 
 func show_cost(p: Vector2, plan: Dictionary) -> void:
-	cost.visible = not plan.is_empty()
+	cost.visible = not plan.is_empty() and not (main.drag_from >= 0 and plan.msg == "Liegt schon") # starting on a street is fine
 	if not plan: return
 	cost.text = plan.msg if plan.msg else ("Kostenlos bis zum ersten Bau" if plan.has("free") else plan.hint if plan.has("hint") else "%d × %d Blöcke, %s $" % [plan.grid.x, plan.grid.y, num(plan.cost)] if plan.has("grid") else "%d Stück, %s $" % [plan.cells.size(), num(plan.cost)] if plan.has("row") else "%s $" % num(plan.cost) if plan.cost else "%d Felder" % plan.cells.size()); cost.add_theme_color_override("font_color", Color("ff9d8f") if plan.msg else Color.WHITE)
 	if plan.get("block") and not plan.msg: cost.text = "Ganzer Block, " + cost.text
 	if plan.has("smooth") and not plan.msg: cost.text = "Hang glätten, " + cost.text
+	if plan.has("raze") and not plan.msg: cost.text += "\n%d %s abgerissen" % [plan.raze.size(), "Haus wird" if plan.raze.size() == 1 else "Häuser werden"]
 	if plan.get("mood"):
 		var n: int = plan.mood.filter(func(q): return q[1]).size()
 		cost.text += "\n%d Häuser %s" % [n, "freuen sich" if Sim.MOOD[plan.mood_of][1] > 0 else "ärgern sich"] if n else "\nHaben das hier schon"

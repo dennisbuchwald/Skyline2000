@@ -29,6 +29,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Block füllen:** Shift + Klick füllt alles bis zur nächsten Straße. *(0.8.0)*
 - **Letzte Auswahl:** Jede Gruppe merkt sich, was du zuletzt gebaut hast. *(0.9.0)*
 - **Auto-Abriss:** Ruinen und Schutt verschwinden von selbst, abschaltbar. *(0.7.0)*
+- **Überbauen:** Neue Gebäude dürfen auf Häuser gesetzt werden. Du siehst vorher, wie viele weichen. *(0.10.1)*
 - **Gebäude erweitern:** Kohlekraftwerk, Gaskraftwerk und Polizei lassen sich einmal ausbauen. *(0.2.0)*
 - **Umbauen durch Drüberziehen:** Zieh eine dichtere Zone über die alte. Du zahlst nur den Unterschied. *(0.2.0)*
 
