@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "f
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser, Müll", "tap"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.13.2"
+const VERSION := "0.13.3"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -797,11 +797,12 @@ func _side() -> void:
 func _roll(v: VBoxContainer) -> void: # long panels scroll instead of leaving the screen
 	var m := v.get_parent(); m.remove_child(v); var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; m.add_child(r); r.add_child(v); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE; v.custom_minimum_size.x = 288 # the bar must not change the line breaks: text and bar would chase each other until the engine runs out of memory
-	var now := {"due": false, "frame": -1, "times": 0}
+	var now := {"due": false, "frame": -1, "times": 0}; var id := r.get_instance_id() # the panel may be gone when the turn comes
 	var fit_ := func():
-		now.due = false; if not is_instance_valid(r) or not r.is_inside_tree(): return
-		var high := minf(v.get_combined_minimum_size().y, root.size.y - 122 - 58 - 62)
-		if absf(r.custom_minimum_size.y - high) > .5: r.custom_minimum_size.y = high; side_panel.reset_size()
+		now.due = false; var box_: ScrollContainer = instance_from_id(id)
+		if not box_ or not box_.is_inside_tree(): return
+		var high := minf(box_.get_child(0).get_combined_minimum_size().y, root.size.y - 122 - 58 - 62)
+		if absf(box_.custom_minimum_size.y - high) > .5: box_.custom_minimum_size.y = high; side_panel.reset_size()
 	var ask := func(): # at most three times per frame, the rest waits for the next one
 		if now.due: return
 		if now.frame != Engine.get_process_frames(): now.frame = Engine.get_process_frames(); now.times = 0

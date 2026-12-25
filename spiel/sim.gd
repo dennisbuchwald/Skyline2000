@@ -163,7 +163,7 @@ var all_unlocked := false
 var districts := [] ## {name, quiet, relief}
 var feed := [] ## {text, cell, day}
 var said := {}
-var changed := {} ## cells the view has to redraw
+var changed := {} ## cells to draw again: true when the player or a disaster did it, false when only a house came, went or lost power
 var goals_dirty := true
 var watered := PackedByteArray()
 var fire_cover := PackedInt32Array()
@@ -392,7 +392,16 @@ func say(key: String, text: String, cell := -1, pause := 12) -> void:
 # --- time ---------------------------------------------------------------
 
 func tick() -> void:
-	var d := day % 25
+	while not tick_some(): pass
+
+## A whole day on small maps. On the biggest one growing takes long, so such a day comes in five parts. True when it is over.
+var _part := 0
+func tick_some() -> bool:
+	var d := day % 25; var grows := d >= 3 and d <= 18; var cut := grows and N > 128
+	if cut and _part:
+		_grow(d - 3, _part - 1, 4); _part += 1
+		if _part < 5: return false
+		_part = 0; _evening(d); return true
 	match d:
 		0: _month_start(); flow.weigh(self)
 		1: _power()
@@ -410,7 +419,11 @@ func tick() -> void:
 		22: _milestones(); _echo(); Life.month(self)
 		23: _chance(); _tidy(); Life.print_paper(self)
 		24: _voices()
-	if d >= 3 and d <= 18: _grow(d - 3); flow.commute(self); flow.deliver(self, d)
+	if cut: _part = 1; return false
+	if grows: _grow(d - 3)
+	_evening(d); return true
+func _evening(d: int) -> void:
+	if d >= 3 and d <= 18: flow.commute(self); flow.deliver(self, d)
 	if fires: _burn()
 	if storm: _storm_step()
 	day += 1
@@ -524,7 +537,7 @@ func _power() -> void:
 		if need > limit: say("short", "Der Strom reicht nicht. Baue ein Kraftwerk oder baue eins aus.", s, 6)
 		elif cap > 0 and need > cap * .9 and not outside: say("tight", "Kraftwerke zu 90 % ausgelastet.", s, 12)
 	for i in N * N:
-		if before[i] != powered[i] and anchor[i] >= 0: changed[i] = true
+		if before[i] != powered[i] and anchor[i] >= 0: changed.get_or_add(i, false)
 
 ## Cells that carry power, or water.
 func _wires(water: bool) -> PackedByteArray:
@@ -615,7 +628,7 @@ func _environment() -> void: _scan(0); _scan(1); _smooth()
 
 ## Collects what the coarse maps need, half of the city at a time.
 func _scan(half: int) -> void:
-	if half == 0: _scan_start()
+	if half == 0 or _w.is_empty(): _scan_start()
 	var raw: PackedInt32Array = _w.raw; var base: PackedInt32Array = _w.base; var dn: PackedInt32Array = _w.dn; var kinds: PackedInt32Array = _w.kinds; var ruin_: PackedInt32Array = _w.ruin; var police: PackedInt32Array = _w.police; var guard: PackedInt32Array = _w.guard; var feel: PackedInt32Array = _w.mood; var loud: PackedInt32Array = _w.loud; var soft: PackedInt32Array = _w.soft; var mute: PackedInt32Array = _w.mute; var filth: PackedInt32Array = _w.filth
 	var sx: float = _w.sx; var sy: float = _w.sy; var cnt: int = _w.cnt; var jail := 1.0 + .25 * mini(counts.get("prison", 0), 4); var n := N; var m := M; var rel := eq > 100
 	for i in range(half * n * n / 2, (half + 1) * n * n / 2):
@@ -972,8 +985,8 @@ func _count_links() -> void:
 
 # --- growth -------------------------------------------------------------
 
-func _grow(phase: int) -> void:
-	for a in range(phase / 4, N, 4):
+func _grow(phase: int, part := 0, parts := 1) -> void:
+	for a in range(part * N / parts + phase / 4, (part + 1) * N / parts, 4):
 		for b in range(phase % 4, N, 4):
 			var i := a * N + b
 			if zone[i]:
@@ -1069,7 +1082,7 @@ func _put(o: int, st: int, sta: int) -> void:
 		if not (s == 1 and stage[o] == 1 and anchor[o] == o and t in r): t = r[rng.randi_range(0, r.size() - 1)]
 	for x in s:
 		for y in s:
-			var j := o + x * N + y; tile[j] = t; anchor[j] = o; stage[j] = st; state[j] = sta; powered[j] = 1 if sta == BUILDING else powered[j]; changed[j] = true
+			var j := o + x * N + y; tile[j] = t; anchor[j] = o; stage[j] = st; state[j] = sta; powered[j] = 1 if sta == BUILDING else powered[j]; changed.get_or_add(j, false)
 
 # --- demand -------------------------------------------------------------
 
@@ -1289,8 +1302,8 @@ func _tidy() -> void:
 				var s := side(i); now.erase(i)
 				var was := Vector2i(i, stage[i])
 				for x in s:
-					for y in s: var j := i + x * N + y; _clear(j, true); lots[j] = was; changed[j] = true
-		elif tidy and tile[i] and tile[i] < 5 and not wrecks.has(i): tile[i] = 0; changed[i] = true
+					for y in s: var j := i + x * N + y; _clear(j, true); lots[j] = was; changed.get_or_add(j, false)
+		elif tidy and tile[i] and tile[i] < 5 and not wrecks.has(i): tile[i] = 0; changed.get_or_add(i, false)
 	vacant = now
 
 func unlock(k: String) -> bool:
@@ -1642,7 +1655,7 @@ func _plan_way(p: Dictionary, path: Array, n: int) -> void:
 	if is_rail(t) if rail else (t == CROSS_A or t == CROSS_B): return
 	if is_road(t) if rail else t == RAIL: # crossing at a right angle only
 		var step: int = path[mini(n + 1, path.size() - 1)] - path[maxi(n - 1, 0)]; var along_a := absi(step) >= N
-		var side_ := N if along_a else 1; var f := i - side_; var g := i + side_; var own := func(j: int) -> bool: return is_road(tile[j]) if rail else is_rail(tile[j])
+		var side_ := N if along_a else 1; var f := step(i, 1 if along_a else 2); var g := step(i, 0 if along_a else 3); var own := func(j: int) -> bool: return j >= 0 and (is_road(tile[j]) if rail else is_rail(tile[j]))
 		if wet[i] or n > 0 and n < path.size() - 1 and step != 2 * side_ and step != -2 * side_ or own.call(f) or own.call(g): p.msg = "Kreuzung nur im rechten Winkel"; return
 		p.over[i] = (CROSS_B if along_a else CROSS_A) if rail else (CROSS_A if along_a else CROSS_B); p.cost += 50; p.cells.append(i); return
 	if wet[i]:
@@ -1927,7 +1940,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album"]
+const SAVED := ["title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -1940,6 +1953,7 @@ func restore(path: String) -> bool:
 	var d = f.get_var()
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
+	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
 	lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])

@@ -313,7 +313,8 @@ func _grow(dt: float) -> void:
 		if growing[o] >= RISE and growing[o] - dt < RISE: puff(m.pos_i(o, s), s); m.sound.play("klack", .35, .12)
 		by_k.get_or_add(o / Sim.N + o % Sim.N + s - 1, []).append(o)
 	for o in _late.keys(): # stay until the layer below has drawn the house
-		_late[o] -= 1; if _late[o] <= 0 or m.sim.anchor[o] != o: _late.erase(o)
+		if not m.stale.has(m._piece_of(o)): _late[o] -= 1
+		if _late[o] <= 0 or m.sim.anchor[o] != o: _late.erase(o)
 		else: by_k.get_or_add(o / Sim.N + o % Sim.N + m.sim.side(o) - 1, []).append(o)
 	for k in by_k: m.live[k].queue_redraw()
 var _late := {}

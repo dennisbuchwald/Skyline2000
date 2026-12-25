@@ -5,6 +5,20 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.13.3 - 25.12.2026: Härtetest
+
+Automatische Spieler haben Städte über Jahrzehnte gebaut und wild auf alles geklickt.
+
+### Behoben
+- Ohne Läden, Fabriken oder Arbeitsplätze lief die Berechnung der Fahrten ins Leere
+- Wer eine Stadt mit anderer Kartengröße lud, hatte kurz falsche Lärmwerte. Reste der alten Stadt bleiben jetzt nicht mehr hängen
+- Straßen und Schienen am Kartenrand kreuzen sich jetzt auch dort nur, wo es erlaubt ist
+- Kleine Zeichenfehler bei Stimmungswellen und beim Schließen langer Fenster
+
+### Besser
+- Die größte Karte stockt in vollen Städten viel weniger: Ein Spieltag hält das Bild etwa 35 statt 120 Millisekunden auf
+- Fahrgäste und Anteil der Berufstätigen bleiben beim Speichern erhalten
+
 ## 0.13.2 - 25.12.2026: Kein Absturz mehr bei langen Fenstern
 
 ### Behoben

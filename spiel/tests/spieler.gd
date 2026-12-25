@@ -80,4 +80,7 @@ func _init() -> void:
 		for d in 25: s.tick()
 		think(); low = mini(low, s.money); red += 1 if s.money < 0 else 0
 		if (m + 1) in [12, 24, 36, 60, 120, 180, 240, 360]: out += "\n   J%d  %d Einw. %d Jobs  Kasse %d  Jahr %+d  Zufr. %d  Kredite %d  Stufe %d" % [(m + 1) / 12, s.residents(), s.jobs() * 10, s.money, s.forecast().total, s.approval, s.loans.size(), s.reached]
+	var jam := 0; var ways := 0
+	for i in Sim.N * Sim.N: if s.tile[i] >= Sim.ROAD and Sim.is_road(s.tile[i]): ways += 1; jam += 1 if s.traffic[i] > 80 else 0
+	print("Aufgaben geschafft ", s.wins, " offen ", s.quests.size(), " Stau % ", 100 * jam / maxi(ways, 1), " Laeden ohne Ware ", s.bare.size(), " Klagen ", s.complaints, " Stimmung ", s.joy)
 	print(out, "\n   tiefster Stand ", low, "  Monate im Minus ", red, "  ausgegeben ", spent, "  Haushalt ", s.forecast(), " Hilfe ", s.aid, " Nachfrage ", s.demand.map(func(d): return int(d)), " Strom ", s.power_use, "/", s.power_max, " leer ", Sim.ZONES.keys().map(func(z): return empty(z)), " Bereiche ", s.units, " Wohnen ", s.homes, " Wunsch ", s.wish.map(func(d): return int(d)), " Bildung ", int(s.eq), " Deckel ", s.caps, " Bauplatz ", spots.size() - next, " Gründe ", reasons()); quit()

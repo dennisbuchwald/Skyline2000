@@ -2,7 +2,7 @@ extends Node2D
 ## World view: terrain, sprites, cars, camera and mouse input. Rules live in sim.gd, panels in ui.gd.
 
 var N := Sim.N ## follows the size of the city
-const CHUNK := 32 ## cells per side of one piece of overlay
+const CHUNK := 16 ## cells per side of one piece of overlay
 const TW := 64.0
 const TH := 32.0
 const LV := 48.0
@@ -40,6 +40,9 @@ var fixed: Array[Layer] = [] ## all pieces of the diagonals, from back to front
 const PARTS := 8 ## a diagonal is cut into this many pieces, so one new house redraws little
 var pieces := [] ## piece or null at diagonal * PARTS + part
 var stale := {} ## pieces that wait for their redraw
+var stale_ground := {} ## the same for the overlay
+var hung := PackedInt32Array() ## the piece every cell was drawn in
+var empty_lot := PackedByteArray() ## cells whose zone colour is visible
 var live: Array[Layer] = []
 var live_used := {}
 var decks: Array[Layer] = [] ## motorway pieces and the cars on them, above everything on their diagonal
@@ -581,20 +584,26 @@ func _draw_top(l: Layer) -> void:
 		var d := _outline(i) if plan.tool == "doze" and sim.over(i) else diamond(i, sim.side(i) if plan.tool == "doze" and sim.anchor[i] == i else 1); l.draw_colored_polygon(d, Color(c, .4)); d.append(d[0]); l.draw_polyline(d, c, 2)
 	if plan.cells.is_empty() and hover >= 0: var d := diamond(hover); d.append(d[0]); l.draw_polyline(d, c, 2)
 
+var _dark_part := 0
+var _dark_new := []
 var _dark_wait := 0.0
-func _find_dark() -> void:
-	dark_old = false; _dark_wait = 0; dark.clear(); dry.clear(); var seen_ := {}; var seen_dry := {}
-	for i in N * N:
+func _find_dark() -> void: # an eighth of the map per frame
+	var size := N * N / 8; var from := _dark_part * size
+	if not _dark_part: dark_old = false; _dark_wait = 0; _dark_new = [[], [], {}, {}]
+	var dark_: Array = _dark_new[0]; var dry_: Array = _dark_new[1]; var seen_: Dictionary = _dark_new[2]; var seen_dry: Dictionary = _dark_new[3]
+	_dark_part = (_dark_part + 1) % 8
+	for i in range(from, from + size):
 		if sim.powered[i]:
 			if sim.anchor[i] == i and not sim.watered[i] and sim.state[i] == Sim.OK and sim.tile[i] not in Sim.DRY:
 				var g := i / N / 4 * N + i % N / 4
-				if not seen_dry.has(g): seen_dry[g] = true; dry.append(i)
+				if not seen_dry.has(g): seen_dry[g] = true; dry_.append(i)
 			continue
 		if sim.anchor[i] == i:
-			if sim.state[i] != Sim.BUILDING and sim.tile[i] not in [Sim.PARK, 213, 218, 219, 235, 304]: dark.append(i)
+			if sim.state[i] != Sim.BUILDING and sim.tile[i] not in [Sim.PARK, 213, 218, 219, 235, 304]: dark_.append(i)
 		elif sim.zone[i] and sim.anchor[i] < 0: # one sign per 4 x 4 empty cells
 			var k := i / N / 4 * N + i % N / 4
-			if not seen_.has(k): seen_[k] = true; dark.append(i)
+			if not seen_.has(k): seen_[k] = true; dark_.append(i)
+	if not _dark_part: dark = PackedInt32Array(dark_); dry = PackedInt32Array(dry_); top.queue_redraw()
 
 func _outline(i: int) -> PackedVector2Array: var a := i / N; var b := i % N; return PackedVector2Array([deck_pos(a, b), deck_pos(a + 1, b), deck_pos(a + 1, b + 1), deck_pos(a, b + 1)])
 func _bolt(l: Layer, p: Vector2, z: float) -> void:
@@ -620,6 +629,7 @@ var sign_ := [Color("23744a"), Color("4d5a63")].map(func(c): var b := StyleBoxFl
 const GLAD := Color("37b765")
 const CROSS := Color("dc4a3c")
 func _ring(l: Layer, p: Vector2, r: float, c: Color, width: float) -> void: # a circle on the ground, r in cells
+	if r < .05: return
 	var q := PackedVector2Array()
 	for k in 65: var w := k * TAU / 64; q.append(p + Vector2(cos(w) * r * TW * sqrt(2), sin(w) * r * TH * sqrt(2)))
 	if width < 0: l.draw_colored_polygon(q.slice(0, 64), c)
@@ -659,24 +669,31 @@ func _draw_fx(l: Layer) -> void:
 
 func redraw_all() -> void:
 	if N != Sim.N or not earth: _stack()
-	sim.changed.clear(); stale.clear(); sim.find_exits(); earth.show_city(sim); _find_decks(); _paint(); top.queue_redraw()
+	sim.changed.clear(); stale.clear(); stale_ground.clear(); _dark_part = 0; hung.resize(N * N); empty_lot.resize(N * N); sim.find_exits(); earth.show_city(sim); _find_decks(); _paint(); top.queue_redraw()
 	for l in fixed + decks: l.queue_redraw()
+	for i in N * N: hung[i] = _piece_of(i); empty_lot[i] = 1 if sim.zone[i] and sim.anchor[i] < 0 else 0
 
 func _redraw_changed() -> void:
 	if sim.terrain_dirty:
 		earth.show_city(sim); _find_decks()
 		if sim.high.has(1):
 			for l in fixed + decks: l.queue_redraw()
-	if stale: _redraw_stale()
+	if stale or stale_ground: _redraw_stale()
 	if sim.changed.is_empty(): return
 	var ks := {}; var parts := {}; dark_old = true; sim.find_exits()
 	for i in sim.changed.keys(): # the shape of a bridge depends on its length
-		if sim.wet[i]:
+		if sim.changed[i] and sim.wet[i]:
 			for d in 4:
 				var j := Sim.step(i, d)
 				while j >= 0 and sim.wet[j] and sim.tile[j] and not sim.changed.has(j): sim.changed[j] = true; j = Sim.step(j, d)
 	for i in sim.changed:
-		parts[i / N / CHUNK * (N / CHUNK) + i % N / CHUNK] = true
+		var part: int = i / N / CHUNK * (N / CHUNK) + i % N / CHUNK; var bare := 1 if sim.zone[i] and sim.anchor[i] < 0 else 0; var was := hung[i]; hung[i] = _piece_of(i)
+		if not sim.changed[i]: # one house: only the pieces it left and came to
+			if empty_lot[i] != bare: stale_ground[part] = true
+			empty_lot[i] = bare
+			for q in [was, hung[i]]: if pieces[q]: stale[q] = true
+			continue
+		parts[part] = true; empty_lot[i] = bare
 		var a: int = i / N; var last := mini(N - 1, a + 2) * PARTS / N
 		for d in range(-3, 7):
 			var k: int = a + i % N + d
@@ -686,11 +703,14 @@ func _redraw_changed() -> void:
 				if pieces[k * PARTS + e]: stale[k * PARTS + e] = true
 	for k in ks:
 		decks[k].queue_redraw()
-	for c in parts: grounds[c].queue_redraw()
+	for c in parts: grounds[c].queue_redraw(); stale_ground.erase(c)
 	sim.changed.clear(); top.queue_redraw(); _redraw_stale()
 
 ## Some pieces per frame, those on the screen first, so nothing stutters while the city grows.
+func _piece_of(i: int) -> int: # where _draw_fixed puts what stands on this cell
+	var o := sim.anchor[i] if sim.anchor[i] >= 0 else i; return (o / N + o % N + (sim.side(o) - 1 if sim.anchor[i] >= 0 else 0)) * PARTS + o / N * PARTS / N
 func _redraw_stale() -> void:
+	for c in stale_ground.keys().slice(0, 4): grounds[c].queue_redraw(); stale_ground.erase(c)
 	var left := 12; var r := seen().grow(300); var later := []
 	for q in stale.keys():
 		var k: int = q / PARTS; var w := _span(k, q % PARTS)
@@ -858,7 +878,10 @@ func _process(dt: float) -> void:
 	var budget := 4
 	var began := Time.get_ticks_usec()
 	while speed and clock >= DAY[speed] and budget and (budget == 4 or Time.get_ticks_usec() - began < 4000):
-		clock -= DAY[speed]; budget -= 1; sim.tick()
+		var over := sim.tick_some() # a day of the biggest map takes several frames
+		while not over and Time.get_ticks_usec() - began < (9000 if speed == 3 else 4000): over = sim.tick_some()
+		if not over: break
+		clock -= DAY[speed]; budget -= 1
 		var d := sim.day % 25 # power is known on day 2, the maps on 5, water on 6
 		if view and d in [2, 5, 6] or view == "noise" and d == 23: _paint(); top.queue_redraw()
 		elif d == 2 or d == 6: dark_old = true
@@ -877,9 +900,10 @@ func _process(dt: float) -> void:
 		if pull: zoom(pow(3.0, pull * dt), get_viewport_rect().size / 2)
 		if plan: _replan(get_viewport().get_mouse_position())
 	more.frame(dt)
-	if dark_old: # the signs may come a moment later than the houses
+	if _dark_part: _find_dark()
+	elif dark_old: # the signs may come a moment later than the houses
 		_dark_wait += dt
-		if stale.is_empty() or _dark_wait > .3: _find_dark(); top.queue_redraw()
+		if stale.is_empty() or _dark_wait > .3: _find_dark()
 	if waves:
 		for w in waves: w.t += dt
 		waves = waves.filter(func(w): return w.t < 3); fx.queue_redraw()

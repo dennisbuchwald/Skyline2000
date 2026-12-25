@@ -68,6 +68,7 @@ static func front(s: Sim, o: int) -> int: # the street a building stands on
 	var h: int = s.side(o) / 2; return s.road_near(Sim.at(o / Sim.N + h, o % Sim.N + h), 3 if s.side(o) < 3 else 4)
 func _nearest(s: Sim, from: int, list: PackedInt32Array, tries: int) -> int: # people take one of the closer places
 	var best := -1; var far := INF
+	if list.is_empty(): return -1
 	for n in tries:
 		var j := list[s.rng.randi_range(0, list.size() - 1)]; var e := absf(j / Sim.N - from / Sim.N) + absf(j % Sim.N - from % Sim.N)
 		if e < far and e > 2: far = e; best = j
