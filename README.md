@@ -41,6 +41,8 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 
 ![Das Startmenü](docs/start.jpg)
 
+![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt.jpg)
+
 ![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys.jpg)
 
 ## Tasten
