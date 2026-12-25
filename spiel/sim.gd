@@ -86,7 +86,7 @@ const MOOD := {
 const FILLS := ["zone", "park", "tree", "district"] ## tools that can fill a whole block
 const TREATIES := {"goods": ["Waren", "Bringt Geld, mehr mit Industrie und Gewerbe"], "people": ["Pendler", "Mehr Leute wollen bei dir wohnen"], "guests": ["Besucher", "Dein Gewerbe wächst schneller"]}
 const TREATY_PRICE := 1000
-const TOWNS := ["Birkenau", "Seehausen", "Falkenried", "Neubruck", "Altweiler", "Kronstedt", "Lindhafen", "Moorbach", "Rosental", "Steinfurt am See", "Weidenau", "Hohenfels"]
+const TOWNS := ["Birkenau", "Seehausen", "Falkenried", "Neubruck", "Altweiler", "Kronstedt", "Lindhafen", "Moorbach", "Rosental", "Steinfurt am See", "Weidenau", "Hohenfels", "Eichstetten", "Mühlbrunn", "Ahrensdorf", "Tannwald", "Silberbach", "Grünhaven", "Obersee", "Wiesental", "Burgstein", "Heidefeld", "Marienau", "Fuchsbrück", "Kaltenborn", "Sonnhalde", "Erlenbach", "Rabenau"]
 const EXTENDABLE := { ## what the extension is called
 	"school": "Sporthalle", "hospital": "Notaufnahme", "fire": "Leitstelle mit Hubschrauber", "police": "Funkzentrale mit Hubschrauber", "college": "Hörsaal", "library": "Lesesaal", "museum": "Neuer Flügel", "prison": "Neuer Zellenblock",
 	"clean": "Faultürme", "dump": "Sortierhalle", "burn": "Zweiter Ofen", "bus": "Zweites Stockwerk", "station": "Uhrturm mit Wartehalle", "coal": "Dritter Block", "gas": "Dritter Block", "oil": "Dritter Block"}
@@ -217,8 +217,10 @@ var way_traffic := PackedInt32Array() ## the same for its traffic
 var ramps := {} ## block -> ramp cells
 var way_links := 0 ## map sides the motorway reaches
 var towns := [] ## names of the neighbours, one per map side in the order of STEP
-var treaties := {} ## map side -> key of TREATIES
-var doors := {} ## map side -> first cell that leaves the map there
+var treaties := {} ## number of a connection -> key of TREATIES; its map side is number % 4
+var doors := {} ## number of a connection -> its first cell, for all that are open now
+var door_of := {} ## cell on the edge -> number of its connection
+var spots := {} ## number -> where it was last seen, so that it keeps its name
 var joined := [false, false, false, false] ## a road, rail or motorway leaves the map on this side
 var mood := PackedInt32Array() ## what the buildings around do to the land value, per 2 x 2 block
 var history := []
@@ -609,29 +611,54 @@ func _water() -> void:
 ## Map side a cell lies on, in the order of STEP, -1 inside the map.
 static func border(i: int) -> int: return 0 if i / N == N - 1 else 1 if i / N == 0 else 2 if i % N == 0 else 3 if i % N == N - 1 else -1
 func exit_at(i: int) -> bool: return is_road(tile[i]) or is_rail(tile[i]) or over(i)
-func deal_at(i: int) -> bool: var d := border(i); return d >= 0 and treaties.has(d) and joined[d]
+func deal_at(i: int) -> bool: return treaties.has(door_of.get(i, -1))
 ## First cell of a plan that opens a new way to a neighbour without a treaty, or -1.
 func new_exit(p: Dictionary) -> int:
 	if not STREETS.has(p.tool) and p.tool not in ["rail", "highway", "grid"]: return -1
 	for i in p.cells:
-		var d := border(i)
-		if d >= 0 and exit_at(i) and not treaties.has(d): return i
+		if border(i) < 0 or not exit_at(i): continue
+		if not door_of.has(i): find_exits()
+		if not treaties.has(door_of[i]): return i
 	return -1
+## Every road, rail or motorway that leaves the map is a connection of its own, as many per side as you like.
 func find_exits() -> void:
-	joined = [false, false, false, false]; doors = {}
-	for e in N:
-		for q in [[0, (N - 1) * N + e], [1, e], [2, e * N], [3, e * N + N - 1]]:
-			if exit_at(q[1]) and not joined[q[0]]: joined[q[0]] = true; doors[q[0]] = q[1]
+	joined = [false, false, false, false]; doors = {}; door_of = {}
+	for d in 4:
+		var groups := []; var end := -9
+		for e in N:
+			var i: int = [(N - 1) * N + e, e, e * N, e * N + N - 1][d]
+			if not exit_at(i): continue
+			if e - end > 1: groups.append(PackedInt32Array())
+			groups[-1].append(i); end = e
+		if groups.is_empty(): continue
+		joined[d] = true; var known := treaties.keys().filter(func(q): return q % 4 == d)
+		for q in spots: if q % 4 == d and q not in known: known.append(q)
+		var left := []
+		for g in groups: # the ones we know stay what they are
+			var found := -1
+			for q in known: if not doors.has(q) and spots.get(q, -1) in g: found = q; break
+			if found >= 0: _open_door(found, g)
+			else: left.append(g)
+		for g in left: # a treaty whose road is gone moves to the next new road, else a new neighbour
+			var q := d
+			for k in known: if treaties.has(k) and not doors.has(k): q = k; break
+			while doors.has(q): q += 4
+			_open_door(q, g)
+func _open_door(q: int, g: PackedInt32Array) -> void:
+	doors[q] = spots[q] if spots.get(q, -1) in g else g[0]; spots[q] = doors[q]
+	for i in g: door_of[i] = q
+	while towns.size() <= q: # names for further neighbours
+		var free := TOWNS.filter(func(n): return n not in towns); towns.append(free[(towns.size() * 7) % free.size()] if free else "Neu-" + TOWNS[towns.size() % TOWNS.size()])
 func sign_treaty(d: int, k: String) -> bool:
 	if not treaties.has(d):
 		if money < TREATY_PRICE: return false
 		money -= TREATY_PRICE; say("deal%d" % d, "%s ist jetzt dein Partner: %s." % [towns[d], TREATIES[k][0]], -1, 0)
 	treaties[d] = k; find_exits(); return true
-func deals(k: String) -> int: # treaties of this kind with an open road
-	var n := 0
-	for d in treaties: n += 1 if joined[d] and (not k or treaties[d] == k) else 0
-	return n
-func goods_money() -> int: return deals("goods") * (100 + mini((units[1] + units[2]) * 3 / 10, 2000))
+func deals(k: String) -> float: # treaties of this kind with an open road; from the fifth on each one brings a little less
+	var n := 0; var all := 0
+	for d in treaties: if doors.has(d): all += 1; n += 1 if not k or treaties[d] == k else 0
+	return n if all < 5 else n * (4 + 4 * (1 - pow(.85, all - 4))) / all
+func goods_money() -> int: return int(deals("goods") * (100 + mini((units[1] + units[2]) * 3 / 10, 2000)))
 
 func _on_edge(i: int) -> bool: return i / N == 0 or i / N == N - 1 or i % N == 0 or i % N == N - 1
 
@@ -1222,10 +1249,10 @@ func _census() -> void:
 	for k in 4: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
 	if not off and not zone_open(10): demand[3] = 0.0
 	_wishes()
-	_count_links(); find_exits(); var near := 500 * deals("")
+	_count_links(); find_exits(); var near := int(500 * deals(""))
 	for d in treaties:
-		if not joined[d]: say("cut%d" % d, "Der Weg nach %s ist unterbrochen. Der Vertrag ruht." % towns[d], -1, 12)
-	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + 1000 * deals("guests"), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near, 1000 + 1500 * counts.get("college", 0) + near]
+		if not doors.has(d): say("cut%d" % d, "Der Weg nach %s ist unterbrochen. Der Vertrag ruht." % towns[d], -1, 12)
+	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + int(1000 * deals("guests")), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near, 1000 + 1500 * counts.get("college", 0) + near]
 	if r >= 1500 + extra: say("cap", "Die Leute wollen Freizeit. Baue Park, Zoo oder Stadion.", -1, 12)
 
 ## Offices need people who learned something.
@@ -2060,7 +2087,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -2072,7 +2099,7 @@ func restore(path: String) -> bool:
 	if not f: return false
 	var d = f.get_var()
 	if not d is Dictionary or d.get("version") != 1: return false
-	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
+	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
 	lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
@@ -2085,9 +2112,11 @@ func restore(path: String) -> bool:
 	terrain_dirty = true; history.clear(); redo_stack.clear(); goals_dirty = true
 	var recount: bool = not d.has("homes")
 	if recount: units = [0, 0, 0, 0]; homes = [0, 0, 0]
+	var where := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()] # so people have somewhere to go before the first census
 	for i in N * N:
 		changed[i] = true
+		if anchor[i] == i and stage[i] and state[i] == OK: where[kind(i)].append(i)
 		if recount and anchor[i] == i and stage[i] and state[i] == OK:
 			units[kind(i)] += crowd(i)
 			if kind(i) == 0: homes[grade_of(zone[i])] += crowd(i)
-	_wishes(); return true
+	flow.homes = where[0]; flow.shops = where[1]; flow.plants = where[2]; flow.works = where[1] + where[2] + where[3]; _wishes(); find_exits(); return true

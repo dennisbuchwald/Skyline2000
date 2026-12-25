@@ -59,6 +59,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Einbahnstraßen und Busspuren:** Über die Straße ziehen, nochmal ziehen nimmt sie weg. *(0.13.0)*
 - **Linien:** Halte anklicken, dann fahren Bus, Straßenbahn oder U-Bahn. *(0.13.0)*
 - **Lieferungen:** Läden brauchen Waren. Kommt der Lieferwagen nicht durch, bleiben die Regale leer. *(0.13.0)*
+- **Echtes Fahren:** Autos halten Abstand, bremsen und warten an Kreuzungen. Bei Dauerstau steht ein Ampelzeichen darüber. *(0.15.0)*
 
 ## Leben in der Stadt
 
@@ -67,6 +68,14 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Besucher:** Wahrzeichen locken Gäste an, Hotels und Läden verdienen daran. *(0.13.0)*
 - **Lärm und Boden:** Eigene Ansichten. Bäume und Läden schirmen Wohnhäuser ab. *(0.13.0)*
 - **Zeitraffer:** Ein Film zeigt, wie deine Stadt gewachsen ist. *(0.13.0)*
+- **Verfolgen:** Klick auf ein Auto oder einen Menschen zeigt Name und Ziel, die Kamera geht mit. *(0.15.0)*
+- **Fußgänger:** Leute gehen von Tür zu Tür, zum Laden, in den Park oder mit dem Hund. *(0.15.0)*
+- **Jahreszeiten:** Schnee, Blüten und buntes Laub wechseln mit dem Kalender. *(0.15.0)*
+- **Tag und Nacht:** Fenster, Laternen und Scheinwerfer gehen abends an, abschaltbar. *(0.15.0)*
+- **Wetter:** Regen, Schneefall, Nebel und Wolkenschatten, nur fürs Auge. *(0.15.0)*
+- **Einsätze:** Feuerwehr, Rettungswagen und Polizei fahren sichtbar mit Blaulicht. *(0.15.0)*
+- **Kleine Szenen:** Umzugswagen, parkende Autos, Vögel, Heißluftballons und Feuerwerk bei jeder neuen Stufe. *(0.15.0)*
+- **Stadtgeräusche:** Kinder am Spielplatz, Möwen am Wasser, Grillen in der Nacht. *(0.15.0)*
 
 ## Stadt und Umland
 
@@ -81,6 +90,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Neustart nach der Pleite:** Du kannst Schulden streichen und weiterspielen. *(0.6.0)*
 - **Müllabfuhr:** Ab 1.500 Einwohnern braucht die Stadt eine Deponie oder eine Müllverbrennung. Die Ansicht Müll zeigt in Rot und Grün, wo er liegen bleibt. *(0.14.0)*
 - **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
+- **Beliebig viele Nachbarn:** Jede Straße über den Kartenrand führt zu einer eigenen Nachbarstadt mit eigenem Vertrag. *(0.15.0)*
 
 ## Karte und Bedienung
 

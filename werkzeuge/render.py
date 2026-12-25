@@ -2,7 +2,7 @@
 import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__)); from kit import *; import kit, gebaeude as g, dichte
 MAIN = __name__ == '__main__'; a = sys.argv[sys.argv.index('--')+1:] if MAIN else ['0', '1']; k, n = int(a[0]), int(a[1]); root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out = root+'/assets/roh'; os.makedirs(out, exist_ok=True)
+out = os.environ.get('ROH', root+'/assets/roh'); os.makedirs(out, exist_ok=True)
 def road(mask, rail=False):
     """mask bits: 1=+x 2=-x 4=+y 8=-y"""
     arms = [q for q in range(4) if mask >> q & 1]; box('sand' if rail else 'walk', 0, 0, -.01, 1, 1, .02)
@@ -122,13 +122,14 @@ jobs += [('h%d' % m, 2, (lambda m=m: deck(m))) for m in range(16)]+[('hi', 2, la
 if len(a) > 2: jobs = [j for j in jobs if j[0] in a[2].split(',')]
 if MAIN:
 	jobs = jobs[k::n]; sc = scene(36); meta = {}; sc.render.film_transparent = True
-	bpy.ops.mesh.primitive_plane_add(size=60); cat = bpy.context.object; cat.is_shadow_catcher = True; cat.location.z = -.012
+	import licht
 	for name, s, f in jobs:
 		kit.EM.clear(); f(); zs = max([p[2] for v, _ in B.values() for p in v] or [0]); obs = flush(sc)
 		w = int(s*128+zs*150+60)//2*2; hh = int(s*64+zs*(PX*.867)+zs*40+60)//2*2
 		aim(sc, (s/2+zs*.0, s/2, 0), w, hh); cx, cy = w/2, hh-s*32-20		  # screen pos of footprint center
 		r = max(w, hh); sc.camera.data.shift_x = 0; sc.camera.data.shift_y = (cy-hh/2)/r
-		sc.render.filepath = f'{out}/{name}.png'; bpy.ops.render.render(write_still=True)
+		sc.render.filepath = f'{out}/{name}.png'; os.environ.get('DATEN') or bpy.ops.render.render(write_still=True)
+		os.environ.get('BILD') or licht.extra(sc, obs, f'{out}/{name}', s)
 		dw = lambda p: [round(((p[0]-s/2)+(p[1]-s/2))*64, 1), round(((p[0]-s/2)-(p[1]-s/2))*32-p[2]*PX*.866, 1)]
 		meta[name] = dict(s=s, w=w, h=hh, cx=cx, cy=cy, e=[dw(p) for p in kit.EM])
 		for o in obs: bpy.data.objects.remove(o)

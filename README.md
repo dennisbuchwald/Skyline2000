@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.11.1.jpg)
 
-**Stand:** Version 0.14.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.15.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -34,9 +34,11 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 - **Eigene Linien:** Bus, Straßenbahn und U-Bahn, Halt für Halt angeklickt
 - **Hilfe beim Platzieren:** Grün und Rot zeigen, wo eine Schule oder Feuerwehr fehlt
 - **Stadtleben:** Feste, Aufgaben der Bürger, Besucher, eine Zeitung und ein Zeitraffer der Stadt
+- **Lebendige Straßen:** Autos halten Abstand, Leute gehen von Tür zu Tür, die Feuerwehr kommt mit Blaulicht. Klick auf jemanden und geh mit
+- **Stimmung:** Jahreszeiten, Tag und Nacht und Wetter, einzeln abschaltbar
 - **Stadtviertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
-- **Nachbarstädte:** Straße zum Kartenrand bauen, Vertrag wählen
+- **Nachbarstädte:** beliebig viele Straßen zum Kartenrand, jede mit eigenem Vertrag
 - **Geld:** Steuern, Kredite, Gesetze, drei Schwierigkeitsgrade
 - **Gelände:** eigene Karten, Berge formen, Seen anlegen, zwei Kartengrößen
 - **Spielstände:** beliebig viele Städte, jede mit Name und Bild

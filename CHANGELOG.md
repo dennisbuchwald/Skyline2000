@@ -5,6 +5,29 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.15.0 - 26.12.2026: Lebendige Stadt
+
+### Neu
+- Neue Autos: 18 Modelle, dazu Taxi, Post, Eiswagen, Lastwagen und Müllauto. Sie halten Abstand, bremsen, fahren Kurven und warten an Kreuzungen
+- Fußgänger: Leute gehen über Gehwege und Zebrastreifen von Tür zu Tür, manche mit Hund, bei Regen mit Schirm
+- Verfolgen: Klick auf ein Auto oder einen Menschen zeigt Name und Ziel, die Kamera geht mit
+- Jahreszeiten: Schnee im Winter, Blüten im Frühling, buntes Laub im Herbst
+- Tag und Nacht: Abends gehen Laternen, Fenster und Scheinwerfer an. Häuser ohne Strom bleiben dunkel
+- Wetter: Regen, Schneefall, Nebel und ziehende Wolkenschatten, nur fürs Auge
+- Tag und Nacht, Jahreszeiten und Wetter lassen sich in den Einstellungen einzeln abschalten
+- Einsätze: Die Feuerwehr fährt mit Blaulicht zum Brand, Rettungswagen zum Krankenhaus, die Polizei auf Streife
+- Beliebig viele Straßen, Schienen und Autobahnen je Kartenrand. Jede führt zu einer eigenen Nachbarstadt mit eigenem Vertrag
+- Kleine Szenen: Umzugswagen beim Einzug, parkende Autos, Vogelschwärme, Heißluftballons im Sommer, Feuerwerk bei jeder neuen Stufe
+- Ampelzeichen über Straßen, auf denen es lange staut
+- Geräusche: spielende Kinder, Möwen am Wasser, Grillen in der Nacht und Regen
+
+### Besser
+- Weiche, gemeinsame Schatten für die ganze Stadt. Häuser werfen sie jetzt auch auf Straßen, Nachbarn und Autos
+- Viel mehr Verkehr auf den Straßen, dafür viel weniger Müllautos
+
+### Behoben
+- Nach dem Laden kennt die Stadt sofort alle Häuser und Läden. Vorher fuhr im ersten Monat kaum jemand los
+
 ## 0.14.0 - 25.12.2026: Müllabfuhr und neue Straßen
 
 ### Neu

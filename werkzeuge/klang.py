@@ -105,8 +105,27 @@ def schleifen():
     for _ in range(170): y = band(noise(.03, r.integers(9999)), 900, 7000)*np.exp(-T(.03)/.006)*r.uniform(.4, 2.2); q = (r.integers(n)+np.arange(len(y))) % n; x[r.integers(2)][q] += y
     o.append(save('feuer', x, .7, .09)); d = 12; n = d*SR; x = loop2(d, 60, 480, (3, 5, 8), .9, 90); x += loop2(d, 500, 1100, (2, 5, 7), 1., 95)*.35; o.append(save('sturm', x, .8, .13))
     d = 8; t = np.arange(d*SR)/SR; w = 2*np.pi*(220*t)+14*np.sin(2*np.pi*2*t); o.append(save('ufo', room(np.sin(w)+.5*np.sin(w*1.5)+.3*np.sin(2*np.pi*110*t), .4, 1.5, 6, True), .5, .08)); return o
-def run(k): return effekte() if k == 0 else schleifen() if k == 1 else mehr() if k == 5 else [musik(k-2)]
+def leben(): # children at play, gulls, crickets, rain
+    o = []; d = 18; n = d*SR; r = np.random.default_rng(11); put = lambda x, a, y, pan: [x[c].__setitem__(q, x[c][q]+y*g) for q in [(int(a*SR)+np.arange(len(y))) % n] for c, g in ((0, 1-pan), (1, pan))]
+    x = loop2(d, 300, 1400, (2, 3, 5), .6, 110)*.05
+    for _ in range(30): # a voice is a gliding buzz seen through two vowels
+        a = r.uniform(0, d); pan = r.uniform(.15, .85); f0 = r.uniform(330, 560); v = r.uniform(.15, .6); vow = [(850, 1500), (500, 2400), (420, 1100), (650, 1900)][r.integers(4)]
+        for k in range(r.integers(1, 5)):
+            t = T(r.uniform(.1, .34)); u = t/t[-1]; f = f0*(1+r.uniform(-.1, .22)+r.uniform(-.12, .3)*np.sin(np.pi*u)); p = 2*np.pi*np.cumsum(f)/SR; y = sum(np.sin(p*h)/h**.7 for h in range(1, 9)); y = sum(band(y, q*.82, q*1.2) for q in vow)*np.sin(np.pi*u)**.7*v; put(x, a, y, pan); a += t[-1]+r.uniform(.03, .16)
+    o.append(save('kinder', room(x, .5, 1.5, 12, True), .5, .045)); d = 20; n = d*SR; r = np.random.default_rng(13); x = np.zeros((2, n))
+    for _ in range(7): # gulls: a falling cry, repeated
+        a = r.uniform(0, d); pan = r.uniform(.1, .9); f0 = r.uniform(1050, 1450); v = r.uniform(.25, .8); m = r.integers(3, 8)
+        for k in range(m): t = T(r.uniform(.2, .34)); u = t/t[-1]; f = f0*(1.05+.35*np.sin(np.pi*u**.6)-.3*u)*(1-.02*k); p = 2*np.pi*np.cumsum(f)/SR; y = (np.sin(p)+.6*np.sin(2*p)+.35*np.sin(3*p))*np.sin(np.pi*u)**.6*v*(1-.09*k); put(x, a, y, pan); a += t[-1]+r.uniform(.05, .12)
+    o.append(save('moewen', room(x, .6, 2.2, 14, True), .5, .035)); d = 12; n = d*SR; r = np.random.default_rng(17); x = np.zeros((2, n))
+    for k in range(6): # crickets, each with its own beat that fits the loop
+        f = r.uniform(3700, 4700); beat = d/r.integers(9, 17); pan = r.uniform(.1, .9); v = r.uniform(.2, .7)
+        for j in range(round(d/beat)):
+            for q in range(3): t = T(.03); put(x, j*beat+q*.045+k*.37, np.sin(2*np.pi*f*t)*np.sin(np.pi*t/t[-1])*v, pan)
+    o.append(save('grillen', room(x, .25, 1.2, 18, True), .4, .03)); d = 14; n = d*SR; r = np.random.default_rng(19); x = loop2(d, 500, 6500, (1, 2, 3), .25, 120)*.5
+    for _ in range(900): y = band(noise(.012, r.integers(9999)), 1500, 8000)*np.exp(-T(.012)/.002)*r.uniform(.3, 1.4); put(x, r.uniform(0, d), y, r.random())
+    o.append(save('regen', x, .5, .05)); return o
+def run(k): return effekte() if k == 0 else schleifen() if k == 1 else mehr() if k == 5 else leben() if k == 6 else [musik(k-2)]
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     with ProcessPoolExecutor(5) as p:
-        for l in p.map(run, [int(q) for q in sys.argv[2:]] or range(6)): [print('%-14s %5.1f s' % q) for q in l]
+        for l in p.map(run, [int(q) for q in sys.argv[2:]] or range(7)): [print('%-14s %5.1f s' % q) for q in l]

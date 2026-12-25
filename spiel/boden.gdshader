@@ -1,11 +1,10 @@
 shader_type canvas_item;
+#include "res://licht.gdshaderinc"
 // Terrain straight from the height data: colours measured on the Blender renders.
 uniform sampler2D heights : filter_linear, repeat_disable; // 129 x 129 corners, x = b, y = a
 uniform sampler2D wet : filter_linear, repeat_disable; // 128 x 128 cells
 uniform sampler2D deep : filter_linear, repeat_disable; // 32 x 32, blurred
-uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float clock = 0.0;
-uniform float size = 128.0; // cells per side
 instance uniform vec2 chunk;
 varying vec2 pos;
 
@@ -30,6 +29,8 @@ void fragment() {
 	float light = 1.0 + .17 * g.x - .19 * g.y;
 	float rock = smoothstep(.62, .98, length(g) + (grain - .5) * .9 + (fine - .5) * .5);
 	c = mix(c * mix(1.0, light, .55), mix(vec3(.42, .29, .20), vec3(.69, .52, .40), smoothstep(.2, .85, grain)) * light, rock);
+	c = mix(c, vec3(dot(c, vec3(.3, .6, .1))) * vec3(1.35, 1.05, .55), autumn * .32 * (1.0 - rock) * smoothstep(.3, .6, fine)); c = mix(c, c * vec3(.96, 1.1, .95), spring * .5);
+	float bed = smoothstep(.70 - snow * .75, .98 - snow * .78, fine * .55 + grain * .45); c = mix(c, vec3(.845, .90, .975) * mix(1.0, light, .7) * (.93 + .1 * fine), bed * snow * .95 * (1.0 - .55 * rock) * (1.0 - smoothstep(.12, .3, near)));
 	c = mix(c, vec3(.775, .705, .605) * (.93 + .14 * fine), smoothstep(.05, .2, near));
 	float line = near + (fine - .5) * .05 + .012 * sin(clock * .8 + blob * 30.0);
 	if (line > .38) {
@@ -39,5 +40,5 @@ void fragment() {
 		w = mix(w, vec3(.93, .98, .98), .8 * smoothstep(.38, .395, line) * (1.0 - smoothstep(.41, .43, line)) + .35 * smoothstep(.5, .515, line) * (1.0 - smoothstep(.525, .54, line)));
 		c = mix(c, w, smoothstep(.38, .39, line));
 	}
-	COLOR = vec4(c, 1.0);
+	COLOR = vec4(daylight(c * (1.0 - .1 * wetness), pos, 0.0, 1.0), 1.0);
 }

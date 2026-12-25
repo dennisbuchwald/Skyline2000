@@ -11,14 +11,14 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "f
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.14.0"
+const VERSION := "0.15.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
 	"roads": [["road", "Straße, 10 $", {}, "r3"], ["quiet", "Wohnstraße, 15 $", {}, "wo3"], ["avenue", "Allee, 40 $", {}, "a3"], ["main", "Hauptstraße, 60 $", {}, "ha3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"], ["grid", "Raster 6 × 6", {"gap": 6}, "i_raster"], ["grid", "Raster 4 × 4", {"gap": 4}, "i_raster"], ["round", "Kreisverkehr, 200 $", {}, "i_kreis"], ["tunnel", "Tunnel, 150 $", {}, "tu1"], ["oneway", "Einbahnstraße, 5 $", {}, "@oneway"], ["buslane", "Busspur, 5 $", {}, "@buslane"]],
 	"tree": [["tree", "Wald, 3 $", {}, "@wood", "Rechteck ziehen"], ["tree", "Reihe", {"row": 1}, "@row"], ["tree", "Reihe mit Abstand", {"row": 2}, "@gaps"]],
-	"transit": [["lines", "Buslinie, 50 $ je Halt", {"kind": "bus"}, "bu0", "Klicke Halte auf der Straße an. Letzten Halt nochmal klicken: fertig."], ["lines", "Straßenbahn, 150 $ je Halt", {"kind": "tram"}, "tr0", "Fährt am Stau vorbei. Halte anklicken, letzten Halt nochmal klicken."], ["lines", "U-Bahn-Linie, 600 $ je Halt", {"kind": "metro"}, "metro", "Fährt unter allem durch. Halte anklicken, letzten Halt nochmal klicken."], ["rail", "Schiene, 25 $", {}, "s3"], ["station"], ["bus"], ["metro"], ["harbor"], ["airport"]],
+	"transit": [["lines", "Buslinie, 50 $ je Halt", {"kind": "bus"}, "bu_0", "Klicke Halte auf der Straße an. Letzten Halt nochmal klicken: fertig."], ["lines", "Straßenbahn, 150 $ je Halt", {"kind": "tram"}, "tr_0", "Fährt am Stau vorbei. Halte anklicken, letzten Halt nochmal klicken."], ["lines", "U-Bahn-Linie, 600 $ je Halt", {"kind": "metro"}, "metro", "Fährt unter allem durch. Halte anklicken, letzten Halt nochmal klicken."], ["rail", "Schiene, 25 $", {}, "s3"], ["station"], ["bus"], ["metro"], ["harbor"], ["airport"]],
 	"energy": [["gas"], ["coal"], ["oil"], ["wind"], ["solar"], ["atom"], ["micro"], ["fusion"], ["line", "Leitung, 2 $", {}, "p1"]],
 	"waters": [["pump"], ["tower"], ["clean"]],
 	"waste": [["dump"], ["burn"]],
@@ -38,7 +38,7 @@ var hud: Control ## everything that belongs to the running city
 var menu: Control
 var photo := false
 var strong: SystemFont ## for titles and numbers
-var settings := {"size": 1, "map": false, "full": false, "fine": true}
+var settings := {"size": 1, "map": false, "full": false, "fine": true, "night": true, "seasons": true, "weather": true}
 var date_label: Label
 var pop_label: Label
 var power_label: Label
@@ -352,8 +352,10 @@ func options(v: Node, in_city: bool) -> void:
 	for b in Sound.NAMES: _slide(v, Sound.NAMES[b], so.volume[b], .05, func(x): so.set_volume(b, x))
 	if so.has_classic(): _switch(v, "Klang von früher", so.classic, func(x): so.set_classic(x)).tooltip_text = "Die alten Töne von deinem Mac"
 	_label(v, "Größe der Anzeige", 13, SOFT); _pickone(v, [[0, "Klein"], [1, "Normal"], [2, "Groß"]], settings.size, func(x): keep("size", x); main.fit())
-	if ResourceLoader.exists("res://grafik/atlas_neu.webp"): _label(v, "Grafik", 13, SOFT); _pickone(v, [[true, "Neu"], [false, "Klassisch"]], main.fine, set_art)
+	if ResourceLoader.exists("res://grafik/atlas_neu_d.webp"): _label(v, "Grafik", 13, SOFT); _pickone(v, [[true, "Neu"], [false, "Klassisch"]], main.fine, set_art)
 	_switch(v, "Vollbild", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, func(x): keep("full", x); DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if x else DisplayServer.WINDOW_MODE_WINDOWED))
+	_label(v, "Stimmung", 13, SOFT)
+	for e in [["night", "Tag und Nacht", "Abends gehen Laternen und Fenster an"], ["seasons", "Jahreszeiten", "Schnee, Blüten und buntes Laub"], ["weather", "Wetter", "Regen, Nebel und Wolken. Nur fürs Auge."]]: _switch(v, e[1], settings[e[0]], func(x): keep(e[0], x)).tooltip_text = e[2]
 	if not in_city: return
 	_label(v, "Diese Stadt", 13, SOFT); _switch(v, "Zufällige Katastrophen", s.disasters, func(x): s.disasters = x); _switch(v, "Auto-Abriss", s.tidy, func(x): s.tidy = x).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
 	var h := HBoxContainer.new(); v.add_child(h); _button(h, "Nächstes Lied", so.skip); _button(h, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("options"))
@@ -470,7 +472,24 @@ func choose(t: String) -> void:
 	sub.reset_size.call_deferred(); _chip()
 	if t != "district" and main.view == "district": show_view("")
 
+# --- going along with a car or a person -------------------------------------
+
+var _along: PanelContainer
+var _who: Label
+var _where: Label
+func go_along(q) -> void: # null: let them go
+	main.street.follow = q
+	if not _along:
+		_along = PanelContainer.new(); _along.add_theme_stylebox_override("panel", glass(12, 12)); hud.add_child(_along); _along.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); _along.grow_horizontal = Control.GROW_DIRECTION_BOTH; _along.grow_vertical = Control.GROW_DIRECTION_BEGIN; _along.offset_bottom = -118; _along.offset_top = -118
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); _along.add_child(h); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); h.add_child(v)
+		_who = _label(v, "", 16); _where = _label(v, "", 13, SOFT); _button(h, "Loslassen", func(): go_along(null))
+	_along.visible = q != null
+	if q: var t: Array = main.street.words(q); _who.text = t[0]; _where.text = t[1]; _along.offset_left = 0; _along.offset_right = 0; _along.reset_size()
+func arrived() -> void:
+	if _along and _along.visible: _along.hide(); toast("Angekommen", true)
+	main.street.follow = null
 func let_go() -> void: # tool, selection and side panel
+	if main.street.follow: go_along(null); return
 	choose("look"); main.select(-1)
 	if open: open = ""; _side()
 func tool_key(k: String) -> void:
@@ -744,12 +763,16 @@ func _side() -> void:
 			_label(v, "Zeig mit der Maus auf ein Werkzeug, dann siehst du seine Taste.", 12, SOFT)
 		"towns":
 			_title(v, "Nachbarstädte")
-			for d in 4:
+			var list := range(4); for d in s.doors.keys() + s.treaties.keys(): if d not in list: list.append(d)
+			list.sort_custom(func(x, y): return x % 4 * 1000 + x < y % 4 * 1000 + y)
+			_label(v, "Jede Straße zum Kartenrand verbindet dich mit einer eigenen Stadt. Ab der fünften bringt jede etwas weniger.", 12, SOFT).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			for d in list:
+				if not s.doors.has(d) and not s.treaties.has(d) and s.joined[d % 4]: continue
 				_label(v, s.towns[d], 15)
 				if s.treaties.has(d):
-					if not s.joined[d]: _label(v, "Der Weg ist unterbrochen.", 13, Color("ffc27a"))
-					elif s.treaties[d] == "goods": _label(v, "Bringt %s $ im Jahr" % num(s.goods_money() / maxi(s.deals("goods"), 1)), 13, Color("8fe0ae"))
-				if s.joined[d]: _treaties(v, d, _side)
+					if not s.doors.has(d): _label(v, "Der Weg ist unterbrochen.", 13, Color("ffc27a"))
+					elif s.treaties[d] == "goods": _label(v, "Bringt %s $ im Jahr" % num(int(s.goods_money() / maxf(s.treaties.keys().filter(func(q): return s.doors.has(q) and s.treaties[q] == "goods").size(), 1))), 13, Color("8fe0ae"))
+				if s.doors.has(d): _treaties(v, d, _side)
 				elif not s.treaties.has(d): _label(v, "Baue eine Straße zum Kartenrand.", 13, SOFT)
 		"laws":
 			_title(v, "Gesetze")
@@ -861,7 +884,7 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 		var low: Array = needs[0]; _label(v, "Das stört hier am meisten:\n%s" % low[2] if low[1] < 60 else "Den Leuten hier geht es gut", 15, tone(low[1]))
 		for q in needs: _bar(v, q[0], q[1])
 	for q in [["Landwert", s.value]] if needs else [["Landwert", s.value], ["Schmutz", s.dirt], ["Kriminalität", s.crime]]: _row(v, q[0], str(s.coarse(q[1], i)))
-	var side_ := Sim.border(i)
+	var side_: int = s.door_of.get(i, -1)
 	if side_ >= 0 and s.exit_at(i): _label(v, "Weg nach %s" % s.towns[side_], 15); _treaties(v, side_, _side)
 	for w in s.why(i).filter(func(q): return not needs or not q.begins_with("Kein Strom") and not q.begins_with("Kein Wasser")): _label(v, "• " + w, 14, Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if k or s.stage[i]: _button(v, "Nochmal bauen (P)", pipette.bind(i))

@@ -29,6 +29,6 @@ func play() -> void:
 	run(9); print("after ", s.litter, " ", s.approval, " room ", s.waste_room(), " burn ", s.sites("burn").map(func(o): return s.supply(o)), " waste routes ", s.flow.routes.filter(func(q): return q.k == "waste").size())
 	m.redraw_all(); m._spawn(); m.ui.set_speed(1); await frames(30); if s.sites("burn"): var o: int = s.sites("burn")[0]; m.picked = o; m.ui.toggle("info", true); await shot("m6-ofen" + v, m.pos_i(o, 3), 1.4); m.ui.let_go()
 	m.ui.choose("waste"); await shot("m7-gruen" + v, at_, .4); m.ui.choose("look"); await frames(20)
-	for t in m.more.trips: if t.k == "waste": t.f = .5
-	var q: Array = m.more.trips.filter(func(t): return t.k == "waste" and t.p[t.j] < N * N); print("trucks ", q.size()); if q: await shot("m8-auto" + v, m.pos_i(q[0].p[q[0].j]), 2.0)
+	var N2 := N
+	var q: Array = m.street.cars.filter(func(t): return t.id == "mu"); print("trucks ", q.size()); if q: await shot("m8-auto" + v, m.pos_i(q[0].p[q[0].j]), 2.0)
 	m.ui.toggle("budget", true); await shot("m9-geld" + v, at_, .8); print("done"); quit()

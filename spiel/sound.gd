@@ -4,7 +4,9 @@ class_name Sound extends Node
 const FILE := "user://klang.cfg"
 const MODERN_SONGS := ["musik_morgen", "musik_stadt", "musik_abend"]
 const CLASSIC_SONGS := ["10001", "10003", "10004", "10007", "10008", "10011", "10012", "10013", "10018"]
-const LOOPS := ["natur", "verkehr", "fabrik", "wasser", "feuer", "sturm", "ufo"]
+const LOOPS := ["natur", "verkehr", "fabrik", "wasser", "feuer", "sturm", "ufo", "kinder", "moewen", "grillen", "regen"]
+const MILD := ["natur", "verkehr", "fabrik", "wasser", "kinder", "moewen", "grillen", "regen"]
+const PLAY := ["park", "bigpark", "school", "zoo"] ## where children play
 ## our name -> original number; what is missing here stays silent in classic mode
 const CLASSIC := {"klick": "505", "strasse": "503", "zone": "503", "bauen": "500", "abriss": "508", "fehler": "501", "zurueck": "503", "meilenstein": "513", "buh": "512", "sirene": "520", "zug": "524", "beben": "504", "flut": "511", "feuer": "507", "sturm": "502", "ufo": "527",
 	"strom": "514", "police": "506", "fire": "509", "school": "523", "college": "523", "prison": "522", "harbor": "517", "airport": "518", "arc": "526", "stau": "521", "neu": "529"}
@@ -37,7 +39,7 @@ func _ready() -> void:
 	for b in volume: set_volume(b, volume[b], false)
 	music = _player("music"); music.finished.connect(func(): pause = randf_range(6, 16))
 	for n in 10: voices.append(_player("effects"))
-	for n in LOOPS: loops[n] = _player("ambience" if n in ["natur", "verkehr", "fabrik", "wasser"] else "effects"); loops[n].volume_db = -80.0; mix[n] = 0.0
+	for n in LOOPS: loops[n] = _player("ambience" if n in MILD else "effects"); loops[n].volume_db = -80.0; mix[n] = 0.0
 
 func _player(bus: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new(); p.bus = bus; add_child(p); return p
@@ -124,7 +126,7 @@ func _news() -> void:
 
 ## Looks at what is on screen and sets the ambience to match.
 func _listen() -> void:
-	var s: Sim = main.sim; var size: Vector2 = main.get_viewport_rect().size; var near := clampf((main.cam.zoom.x - .1) / .7, 0, 1); var c := {"natur": 0.0, "verkehr": 0.0, "fabrik": 0.0, "wasser": 0.0}; var seen := 0
+	var s: Sim = main.sim; var size: Vector2 = main.get_viewport_rect().size; var near := clampf((main.cam.zoom.x - .1) / .7, 0, 1); var c := {"natur": 0.0, "verkehr": 0.0, "fabrik": 0.0, "wasser": 0.0}; var seen := 0; var kids := 0
 	for x in 14:
 		for y in 9:
 			var i: int = main.pick(main._world(Vector2((x + .5) / 14, (y + .5) / 9) * size))
@@ -134,8 +136,14 @@ func _listen() -> void:
 			elif s.wet[i]: c.wasser += 1.0
 			elif Sim.is_road(s.tile[i]): c.verkehr += .5 + minf(s.traffic[i] / 40.0, 2)
 			elif s.anchor[i] >= 0 and s.kind(i) == 2 and s.state[i] == Sim.OK: c.fabrik += 1.0
+			elif s.tile[i] == Sim.PARK: kids += 1; c.natur += 1.0
 			elif s.anchor[i] < 0: c.natur += 1.0
+			elif s.thing_at(i) in PLAY: kids += 1; c.natur += .6
 	for n in c: mix[n] = 0.0 if classic or not seen else clampf(sqrt(c[n] / seen) * {"natur": .9, "verkehr": 1.2, "fabrik": .8, "wasser": .9}[n], 0, 1) * (.15 + .85 * near) * (1.0 if n in ["natur", "wasser"] or main.speed else .25)
+	var night: float = main.light.night; var rain: float = main.light.rain; var cold: float = main.light.season.y; var calm: float = 0.0 if classic or not seen else 1.0
+	mix.natur *= 1 - .75 * night; mix.kinder = calm * clampf(sqrt(kids / maxf(seen, 1)) * 1.4, 0, .8) * smoothstep(.4, .9, near) * (1 - night) * (1 - rain) * (1.0 if main.speed else 0.0)
+	mix.moewen = calm * clampf(mix.wasser * 1.1 - .25, 0, .6) * (1 - night) * (1 - rain); mix.grillen = calm * clampf(sqrt(c.natur / maxf(seen, 1)), 0, 1) * night * (1 - cold) * (1 - rain) * .7
+	mix.regen = calm * rain * (1 - smoothstep(.2, .5, cold)) * .8
 	var fire := 0.0
 	var view: Rect2 = main.seen().grow(200)
 	for i in s.fires: if view.has_point(main.pos_i(i)): fire += .35

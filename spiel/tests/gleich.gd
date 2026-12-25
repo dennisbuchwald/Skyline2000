@@ -14,7 +14,7 @@ func play() -> void:
 		m.sim.money = 500000
 		for k in ["doze", "zone", "road"]:
 			var c := road + randi() % 9; m.sim.apply(m.sim.plan(k, c, mini(c + 4 * Sim.N + 4, Sim.N * Sim.N - 1) if k != "road" else c + 5, {"zone": 1 + randi() % 3}))
-		m.speed = 3; await frames(150); m.speed = 0; m.cars.clear(); m.racers.clear(); m.trains.clear()
+		m.speed = 3; await frames(150); m.speed = 0; m.street.forget(); m.racers.clear(); m.trains.clear()
 		for i in 300:
 			await process_frame
 			if m.stale.is_empty() and m.stale_ground.is_empty() and m.more.growing.is_empty() and m.more._late.is_empty() and not m.dark_old and not m._dark_part: break

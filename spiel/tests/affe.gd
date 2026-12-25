@@ -83,7 +83,8 @@ func _init() -> void:
 			last = "treaty"; s.sign_treaty(r.randi() % 4, s.TREATIES.keys()[r.randi() % s.TREATIES.size()])
 			for q in s.quests: if r.randf() < .5: Life.accept(s, q)
 		elif w < .82:
-			last = "save"; var f := "user://affe%s.sav" % a[0]; var before := picture(); s.save(f); var b := Sim.new({}, 1); if not b.restore(f): fail("cannot load")
+			last = "save"; s.find_exits() # counted once a month, loading does it at once
+			var f := "user://affe%s.sav" % a[0]; var before := picture(); s.save(f); var b := Sim.new({}, 1); if not b.restore(f): fail("cannot load")
 			var old := s; s = b; if differ(before, picture()): fail("loaded city differs", differ(before, picture()))
 			for k in Sim.SAVED: if old.get(k) != s.get(k): fail("lost while loading: " + k)
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))

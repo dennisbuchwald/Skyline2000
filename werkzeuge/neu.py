@@ -163,18 +163,20 @@ from wege import WEGE, plane
 def jobs():
     J = [('b%d' % i, (dichte.size(i) if i >= 320 else g.size(i)), (lambda i=i: make(i))) for i in (13, *range(112,256), *range(320,370))]; have = {j[0] for j in J} | {w[0] for w in WEGE}
     return J+WEGE+[j for j in render.jobs if j[0] not in have]
+def soft(sc): # a little less contrast than up to 0.14: the shade is lit by the sky
+    s = bpy.data.objects['sun'].data; s.energy = 4.4; s.angle = .09; next(q for q in sc.world.node_tree.nodes if q.type == 'BACKGROUND').inputs[1].default_value = 1.12
 def main(jobs):
     a = sys.argv[sys.argv.index('--')+1:]; out = a[0]; os.makedirs(out, exist_ok=True); J = jobs(); k, n = (int(a[3]), int(a[4])) if len(a) > 4 else (0, 1)
     if a[1] != 'all': want = a[1].split(','); J = [j for j in J if j[0] in want or any(w.endswith('*') and j[0].startswith(w[:-1]) for w in want)]
     if len(a) > 5: J = [j for j in J if not os.path.exists(f'{out}/{j[0]}.json')]
-    sc = scene2(int(a[2]) if len(a) > 2 else 64); materials2(); bpy.ops.mesh.primitive_plane_add(size=60); cat = bpy.context.object; cat.is_shadow_catcher = True; cat.location.z = -.012
-    import time
+    sc = scene2(int(a[2]) if len(a) > 2 else 64); materials2(); soft(sc); cat = None
+    import time, licht
     for name, s, f in J[k::n]:
         t = time.time(); kit.EM.clear(); SPOT.clear(); R.seed(sum(map(ord, name))*7)
         try: f()
         except Exception as e: import traceback; traceback.print_exc(); print('FAILED', name, e); B.clear(); continue
         zs = max([p[2] for v, _ in B.values() for p in v] or [0]); obs = flush2(sc); w = int(s*128+zs*150+60)//2*2; hh = int(s*64+zs*(PX*.867)+zs*40+60)//2*2; aim(sc, (s/2, s/2, 0), w, hh); cx, cy = w/2, hh-s*32-20; sc.camera.data.shift_x = 0; sc.camera.data.shift_y = (cy-hh/2)/max(w, hh)
-        sc.render.filepath = f'{out}/{name}.png'; bpy.ops.render.render(write_still=True); dw = lambda p: [round(((p[0]-s/2)+(p[1]-s/2))*64, 1), round(((p[0]-s/2)-(p[1]-s/2))*32-p[2]*PX*.866, 1)]
+        sc.render.filepath = f'{out}/{name}.png'; os.environ.get('DATEN') or bpy.ops.render.render(write_still=True); os.environ.get('BILD') or licht.extra(sc, obs, f'{out}/{name}', s); dw = lambda p: [round(((p[0]-s/2)+(p[1]-s/2))*64, 1), round(((p[0]-s/2)-(p[1]-s/2))*32-p[2]*PX*.866, 1)]
         json.dump(dict(s=s, w=w, h=hh, cx=cx, cy=cy, e=[dw(p) for p in kit.EM]), open(f'{out}/{name}.json', 'w')); print('DONE', name, round(time.time()-t, 1), 's', flush=True)
         for o in obs: bpy.data.objects.remove(o)
         for m in list(bpy.data.meshes):

@@ -6,7 +6,7 @@ const DEEP := Color("7f2219")
 const TOP := 139.0 ## height of a pylon in pixels
 var m ## main.gd
 func _init(main_) -> void: m = main_
-func forget() -> void: trips.clear(); growing.clear(); by_k.clear(); bits.clear(); flashes.clear(); stops = []; ends = -1; m.sim.fresh.clear(); _late.clear(); rides.clear(); tracks = {}; _seen_net = null; _party = {}
+func forget() -> void: growing.clear(); by_k.clear(); bits.clear(); flashes.clear(); stops = []; ends = -1; m.sim.fresh.clear(); _late.clear(); rides.clear(); tracks = {}; _seen_net = null; _party = {}; _rank = -1; _salute = 0.0; _van = 6.0
 
 # --- bridges --------------------------------------------------------------
 
@@ -88,63 +88,6 @@ func track(l: Node2D, i: int) -> void:
 			for w in [-.2, -.13, .13, .2]: var p: Vector2 = c + s * w; var q := p + e * .5; l.draw_line(ground(p.x, p.y), ground(q.x, q.y), Color("3b4148"), 1.8, true)
 func ground(a: float, b: float) -> Vector2: return Vector2((a - b) * 64, (a + b) * 32 - m.way_height(clampf(a, 0, Sim.N - .01), clampf(b, 0, Sim.N - .01)) * 48)
 
-# --- trips: cars, lorries, bikes and coaches from door to door ------------------------
-
-var trips := [] ## {p, j, f, v, k, n}
-func spawn() -> void:
-	var list: Array = m.sim.flow.routes; var want := mini(280, list.size() * 3)
-	while trips.size() < want: trips.append(_trip(list.pick_random(), true))
-	if trips.size() > want: trips.resize(want)
-func _trip(q: Dictionary, middle := false) -> Dictionary: return {"p": q.p, "k": q.k, "n": randi() % (5 if q.k == "car" else 3), "j": randi() % maxi(1, q.p.size() - 1) if middle else 0, "f": 0.0, "v": randf_range(.85, 1.25) * (.5 if q.k == "bike" else 1.0)}
-func _run(dt: float, r: Rect2, small: bool) -> void:
-	var s: Sim = m.sim; var size := Sim.N * Sim.N
-	for q in trips:
-		var i: int = q.p[q.j]
-		if i < size and not Sim.is_road(s.tile[i]): q.dead = true; continue
-		q.f += dt * q.v * (1.3 if i >= size or q.f < 0 else clampf(1.25 - s.traffic[i] / 170.0, .22, 1.1))
-		if q.f >= 1:
-			q.f -= 1; q.j += 1
-			if q.j >= q.p.size() - 1: q.dead = true; continue
-			var u: int = q.p[q.j - 1]; var v: int = q.p[q.j]
-			if u < size and v < size and Sim.is_tunnel(s.tile[u]) and s.tunnels.get(u) == v: q.f = -.6 * (absi(u / Sim.N - v / Sim.N) + absi(u % Sim.N - v % Sim.N))
-			i = v
-		if small or i >= size or q.f < 0: continue
-		var w := spot(q.p, q.j, q.f, .27 if q.k == "bike" else .17)
-		if w and r.has_point(w[0]): m.live_used.get_or_add(w[2], []).append([_name(q.k, w[1], q.n), w[0]])
-	trips = trips.filter(func(q): return not q.has("dead"))
-	if trips.size() < s.flow.routes.size() * 2 and s.flow.routes: trips.append(_trip(s.flow.routes.pick_random()))
-func _name(k: String, d: int, n: int) -> String:
-	var a := 0 if d < 2 else 1; var back := "_b" if d in m.BACK else ""
-	match k:
-		"car": return m._car(d, n)
-		"van": return "lk%d_%d%s" % [a, n, back]
-		"waste": return "mu%d%s" % [a, back]
-		"bike": return "bk%d_%d%s" % [a, n, back]
-		"schule": return "sb_%d" % a
-		"tram": return "tr%d" % a
-	return "bu%d" % a
-## Where a wheel is: along path p at cell j, f of the way through it. Gives [place, direction, diagonal].
-func spot(p: PackedInt32Array, j: int, f: float, o: float) -> Array:
-	var n := Sim.N; var size := n * n; var i := p[j]; var c := Vector2(i / n + .5, i % n + .5); var e := Vector2.ZERO; var d := Vector2.ZERO; var hole := Sim.is_tunnel(m.sim.tile[i])
-	if j + 1 < p.size() and p[j + 1] < size: e = Vector2(p[j + 1] / n + .5, p[j + 1] % n + .5) - c
-	if j and p[j - 1] < size: d = c - Vector2(p[j - 1] / n + .5, p[j - 1] % n + .5)
-	if hole:
-		var into := Vector2(Sim.STEP[m.sim.heading(i)])
-		if e.length() > 1.1 or e == into: e = into; if f > .35: return []
-		elif f < .65: return []
-		else: d = e
-	if e.length() > 1.1 or not e: e = d if d.length() < 1.1 else Vector2.ZERO
-	if d.length() > 1.1 or not d: d = e
-	if not e: return []
-	var nd := Vector2(-d.y, d.x) * o; var ne := Vector2(-e.y, e.x) * o; var from := c - d / 2 + nd; var to := c + e / 2 + ne
-	var at_ := from.lerp(to, f) if d == e else from.lerp(c + nd + ne, f).lerp((c + nd + ne).lerp(to, f), f)
-	var way := Sim.STEP.find(Vector2i(d if f < .5 else e)); i = Sim.at(int(at_.x), int(at_.y))
-	if i < 0 or way < 0: return []
-	if Sim.is_round(m.sim.tile[i]): at_ = m._ring_pos(at_.x, at_.y, i)
-	var h: float = m.way_height(at_.x, at_.y)
-	if Sim.is_ramp(m.sim.tile[i]): var k: int = m.sim.tile[i] - Sim.RAMP; var u := at_.x - int(at_.x); var v := at_.y - int(at_.y); var q: Array = m.sim.ramp_top(i, k); h = lerpf(h, (q[0] + q[1]) / 2, [u, 1 - u, 1 - v, v][k])
-	return [Vector2((at_.x - at_.y) * 64, (at_.x + at_.y) * 32 - h * 48), way, int(at_.x) + int(at_.y)]
-
 # --- transit lines ----------------------------------------------------------
 
 var stops := [] ## of the line that is being drawn
@@ -185,8 +128,11 @@ func _ride(dt: float, r: Rect2, small: bool) -> void:
 				var old := int(q.s); q.s = fposmod(q.s + dt * (2.4 if l.kind == "metro" else 1.0 if l.get("free") or l.kind == "tram" else clampf(1.1 - m.sim.traffic[p[mini(old, p.size() - 1)]] / 220.0, .3, 1.0)), p.size() - 1.0)
 				if int(q.s) != old and p[int(q.s)] in l.stops: q.wait = .9
 			if small or l.kind == "metro": continue
-			var w := spot(p, int(q.s), q.s - int(q.s), .17)
-			if w and r.has_point(w[0]): m.live_used.get_or_add(w[2], []).append([_name(l.kind, w[1], 0), w[0], Color.WHITE.lerp(Color(l.color), .45)])
+			var j := int(q.s); var i := p[j]; var e := Traffic._dir(i, p[j + 1]) if j + 1 < p.size() else -1; var d := Traffic._dir(p[j - 1], i) if j else e
+			if d < 0 or i >= Sim.N * Sim.N: continue
+			if e < 0: e = d
+			var w: Array = m.street.place(i, d, e, q.s - j, .15)
+			if r.has_point(w[0]): m.street._show(w[2], "%s_%d" % ["tr" if l.kind == "tram" else "bu", w[1]], w[0], Color.WHITE.lerp(Color(l.color), .35))
 func stop_sign(l: Node2D, i: int) -> void: # called for cells that have a stop
 	for q in m.sim.lines:
 		if i in q.stops: m.sprite(l, Flow.KINDS[q.kind].sign, m.pos_i(i)); return
@@ -293,11 +239,15 @@ var by_k := {} ## diagonal -> anchors
 var bits := [] ## dust, splinters and sparks {p, v, t, life, r, c, g}
 var flashes := {} ## cell -> seconds, negative while waiting
 const RISE := .75
+var _van := 6.0 ## seconds until the next removal van may come
+var _rank := -1 ## milestones seen, the next one gets fireworks
+var _salute := 0.0
 func watch() -> void: # new buildings on the screen
 	var s: Sim = m.sim
 	if s.fresh.is_empty(): return
 	var r: Rect2 = m.seen().grow(80); var near: bool = m.lens() > .24 and not m.view
 	for o in s.fresh: if near and s.anchor[o] == o and growing.size() < 26 and r.has_point(m.pos_i(o, s.side(o))) and m.art.has(name_of(o)): growing[o] = 0.0
+	if _van < 0 and near and not m.view: for o in s.fresh: if s.anchor[o] == o and s.stage[o] and s.kind(o) == 0: _van = randf_range(9, 20); m.street.moving_van(o); break
 	s.fresh.clear()
 func name_of(o: int) -> String: return ("u%d" if m.sim.level[o] else "b%d") % m.sim.tile[o]
 func _grow(dt: float) -> void:
@@ -327,7 +277,7 @@ func draw_growing(l: Node2D, k: int) -> void:
 		if t > RISE: var u := minf((t - RISE) / .3, 1); l.draw_set_transform(p, 0, Vector2(1 - .03 * sin(u * PI), 1 + .07 * sin(u * PI))); m.sprite(l, n, Vector2.ZERO); l.draw_set_transform(Vector2.ZERO); continue
 		var q: Dictionary = m.art[n]; var d: float = m.dense(q); var f := clampf(t / RISE, .02, 1); f = f * f * (3 - 2 * f); var h: float = q.r[3]; var part := h * lerpf(.18, 1, f)
 		l.draw_colored_polygon(m.diamond(o, s), Color("9c8a6d"))
-		l.draw_texture_rect_region(m.sheet(q), Rect2(p.x + q.o[0], p.y + q.o[1] + (h - part) / d, q.r[2] / d, part / d), Rect2(q.r[0], q.r[1] + h - part, q.r[2], part))
+		l.draw_texture_rect_region(m.coat(q), Rect2(p.x + q.o[0], p.y + q.o[1] + (h - part) / d, q.r[2] / d, part / d), Rect2(q.r[0], q.r[1] + h - part, q.r[2], part))
 		var up := minf(part / d - 14 * s, 60 * s + 60); var c := Color("e0a63c", 1 - smoothstep(.75, 1, t / RISE)); var w := .8 * s # scaffold
 		var feet := [Vector2(-64, 0) * w, Vector2(0, 32) * w, Vector2(64, 0) * w]
 		for e in 2:
@@ -381,9 +331,7 @@ func _celebrate(dt: float) -> void:
 		if now and m.seen().has_point(m.pos_i(now.cell)): m.sound.play({"schiff": "horn", "schule": "hupe"}.get(now.kind, "jubel"), .6, 3)
 		if now and now.kind == "schule" and m.sim.flow.homes:
 			var s: Sim = m.sim
-			for t in 6:
-				var p := s.flow.way(s, Flow.front(s, now.cell), Flow.front(s, s.flow.homes[randi() % s.flow.homes.size()]))
-				if p.size() > 8: for n in 5: trips.append({"p": p, "k": "schule", "n": 0, "j": 0, "f": -1.15 * n, "v": .9}); break
+			for t in 6: if m.street.send("sb", now.cell, s.flow.homes[randi() % s.flow.homes.size()]): break
 	if _party and _party.kind == "fest" and m.speed:
 		_bang -= dt; m.fx.queue_redraw()
 		if _bang < 0: _bang = randf_range(.5, 1.5); if m.seen().has_point(m.pos_i(_party.cell)) and m.lens() > .2 and bits.size() < 200: rocket(m.pos_i(_party.cell, 2))
@@ -398,9 +346,14 @@ func draw_party(l: Node2D, k: int) -> void:
 # --- once per frame ------------------------------------------------------------
 
 func step(dt: float, r: Rect2, small: bool) -> void: # fills live_used, called while the cars drive
-	_sync(); _run(dt, r, small); _ride(dt, r, small); _celebrate(dt)
+	_sync(); _ride(dt, r, small); _celebrate(dt)
 func frame(dt: float) -> void:
-	watch(); _grow(dt)
+	_van -= dt; watch(); _grow(dt)
+	if m.sim.reached > _rank and _rank >= 0: _salute = 9.0; _bang = .3
+	_rank = m.sim.reached
+	if _salute > 0:
+		_salute -= dt; _bang -= dt; m.fx.queue_redraw()
+		if _bang < 0 and not m.view and bits.size() < 220: _bang = randf_range(.25, .7); var r: Rect2 = m.seen(); rocket(r.position + r.size * Vector2(randf_range(.25, .75), randf_range(.5, .85)))
 	if bits or flashes:
 		for b in bits: b.t += dt; b.p += b.v * dt; b.v.y += b.g * dt; if b.g == 0: b.v *= 1 - 1.8 * dt
 		bits = bits.filter(func(b): return b.t < b.life)

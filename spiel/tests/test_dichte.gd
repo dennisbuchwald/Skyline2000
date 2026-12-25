@@ -10,7 +10,7 @@ func city() -> Sim:
 func _init() -> void:
 	for z in Sim.ZONES: var k := Sim.kind_of(z); check("code %d" % z, Sim.zone_for(k, Sim.grade_of(z) if k == 0 else 0) == z and k == [0, 0, 0, 1, 2, 3][Sim.ZONES.keys().find(z)])
 	check("old saves keep their meaning", [Sim.grade_of(1), Sim.grade_of(2), Sim.kind_of(5), Sim.kind_of(6), Sim.kind_of(0)] == [0, 2, 2, 2, -1])
-	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://daten/atlas.json")); var missing := []; var twice := []
+	var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://daten/atlas_alt.json")); var missing := []; var twice := []
 	for k in 4:
 		for g in Sim.TILES[k].size():
 			for st in Sim.TILES[k][g].size():
