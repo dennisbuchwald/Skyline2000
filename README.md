@@ -1,10 +1,14 @@
 # Skyline 2000
 
-**Stell dir vor, Cities: Skylines und SimCity 2000 hätten ein gemeinsames Kind.**
+### Nur noch eine Straße. Und plötzlich ist es drei Uhr nachts.
 
-Die Tiefe und der Spielspaß von Cities: Skylines, so einfach zu spielen wie SimCity 2000. Straße ziehen, Zone malen, zusehen, wie die Stadt lebt. Wer eins von beiden kennt, findet sich sofort zurecht.
+Du kennst das Gefühl aus SimCity 2000: Straße ziehen, Zone malen, und die ersten Häuser wachsen. Du kennst auch das Gefühl aus Cities: Skylines: Die Stadt lebt, und jede Entscheidung hat Folgen.
 
-Skyline 2000 ist ein eigenes Städtebauspiel für den Mac, von Grund auf neu gebaut.
+**Skyline 2000 ist beides. So leicht wie damals, so lebendig wie heute.**
+
+Deine Bürger ziehen ein, werden älter und sagen dir ehrlich, was sie stört. Stell ihnen eine Schule hin, und sie strahlen. Stell ihnen ein Kraftwerk vor die Tür, und du siehst es in ihren Gesichtern.
+
+Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und die Frage: Was baust du zuerst?
 
 ![Eine Stadt in Skyline 2000](docs/stadt.jpg)
 
