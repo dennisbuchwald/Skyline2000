@@ -1,7 +1,7 @@
 class_name Ground extends Node2D
 ## Draws the terrain of a city from its height data, so it can change at any time.
 
-const N := Sim.N
+var N := Sim.N
 const PART := 16
 const FINE := 4 ## mesh steps per cell
 var look := ShaderMaterial.new()
@@ -11,7 +11,7 @@ var low := 4
 var high := 9
 
 func _init() -> void:
-	look.shader = preload("res://boden.gdshader"); look.set_shader_parameter("noise", preload("res://grafik/rauschen.png"))
+	look.shader = preload("res://boden.gdshader"); look.set_shader_parameter("size", float(N)); look.set_shader_parameter("noise", preload("res://grafik/rauschen.png"))
 	var n := PART * FINE; var v := PackedVector2Array(); var ix := PackedInt32Array()
 	for a in n + 1:
 		for b in n + 1: v.append(Vector2(a, b) / FINE)

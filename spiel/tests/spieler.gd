@@ -38,7 +38,7 @@ func place(tool: String) -> bool:
 func empty(k: int) -> int:
 	var n := 0
 	for i in Sim.N * Sim.N:
-		if s.zone[i] and s.kind(i) == k and s.anchor[i] < 0: n += 1
+		if s.zone[i] and s.kind(i) == k and s.anchor[i] < 0 and not s.lots.has(i): n += 1 # cleared lots refill like ruins
 	return n
 func reasons() -> Dictionary: # why zones stay empty
 	var d := {}
@@ -47,7 +47,8 @@ func reasons() -> Dictionary: # why zones stay empty
 	return d
 func think() -> void:
 	var p := s.residents(); var reserve := 1500 if style == "sparsam" else 200; var f: int = s.forecast().total
-	if s.power_use > s.power_max * .85: place("coal" if s.money > 6000 else "gas"); return
+	if s.power_max == 0 and s.money < 2300: s.borrow() # a storm took the last plant
+	if s.power_use >= s.power_max * .85: place("coal" if s.money > 6000 else "gas"); return
 	if style == "spendabel" and f < 0 and s.money < 1000: s.borrow()
 	if style == "sparsam" and f < 0 and s.money < 3000: s.tax = [9, 9, 9]
 	elif s.money > 6000: s.tax = [7, 7, 7]
@@ -68,6 +69,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args(); style = a[1]; var years := int(a[2]); var nr := int(a[3]); s = Sim.new(MapMaker.make("plain", nr, .3, .3, .3), nr); seed(nr)
 	if s.has_method("begin"): s.call("begin", a[0])
 	else: s.game_level = a[0]; s.money = Sim.LEVELS[a[0]][1]
+	if a.size() > 4 and "ruinen" in a[4]: s.tidy = false
 	for x in range(-5, 6):
 		for y in range(-9, 10): spots.append(Vector2i(s.start / 128 + x * W, s.start % 128 + y * H))
 	spots.sort_custom(func(p, q): return Vector2(p - Vector2i(s.start / 128, s.start % 128)).length() < Vector2(q - Vector2i(s.start / 128, s.start % 128)).length())

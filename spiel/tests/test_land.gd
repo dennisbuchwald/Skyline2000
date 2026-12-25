@@ -1,7 +1,7 @@
 extends SceneTree
 ## New maps and terrain tools: rules that must hold after every step.
-const N := Sim.N
-const W := N + 1
+static var N := Sim.N
+static var W := N + 1
 var bad := 0
 func check(n: String, ok: bool, info = "") -> void:
 	print("%s %s %s" % ["PASS" if ok else "FAIL", n, info]); if not ok: bad += 1

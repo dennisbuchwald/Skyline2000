@@ -71,7 +71,7 @@ func built(tool: String) -> void:
 		if tool in ["police", "fire", "school", "college", "prison", "harbor", "airport"]: play(tool); return
 		if tool.begins_with("arc"): play("arc"); return
 		if tool == "line" or Sim.THINGS.get(tool, {}).has("power"): play("strom"); return
-	play({"doze": "abriss", "road": "strasse", "avenue": "strasse", "highway": "strasse", "ramp": "strasse", "raise": "abriss", "lower": "abriss", "level": "abriss", "water": "strasse", "dry": "strasse", "rail": "strasse", "line": "strasse", "zone": "zone", "district": "zone", "tree": "zone", "park": "zone"}.get(tool, "bauen"))
+	play({"doze": "abriss", "grid": "strasse", "round": "strasse", "road": "strasse", "avenue": "strasse", "highway": "strasse", "ramp": "strasse", "raise": "abriss", "lower": "abriss", "level": "abriss", "water": "strasse", "dry": "strasse", "rail": "strasse", "line": "strasse", "zone": "zone", "district": "zone", "tree": "zone", "park": "zone"}.get(tool, "bauen"))
 
 func set_volume(b: String, v: float, keep := true) -> void:
 	volume[b] = v; var i := AudioServer.get_bus_index(b); AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v * v, .0001))); AudioServer.set_bus_mute(i, v < .01)

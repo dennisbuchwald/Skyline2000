@@ -5,10 +5,11 @@ uniform sampler2D wet : filter_linear, repeat_disable; // 128 x 128 cells
 uniform sampler2D deep : filter_linear, repeat_disable; // 32 x 32, blurred
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform float clock = 0.0;
+uniform float size = 128.0; // cells per side
 instance uniform vec2 chunk;
 varying vec2 pos;
 
-float height(vec2 p) { return textureLod(heights, (p.yx + .5) / 129.0, 0.0).r * 255.0; }
+float height(vec2 p) { return textureLod(heights, (p.yx + .5) / (size + 1.0), 0.0).r * 255.0; }
 float smooth_at(sampler2D t, vec2 uv, float n) { // cubic B-spline from four linear taps
 	vec2 p = uv * n - .5; vec2 f = fract(p); p -= f; vec2 g = 1.0 - f;
 	vec2 w0 = g * g * g / 6.0; vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0; vec2 w3 = f * f * f / 6.0; vec2 w2 = 1.0 - w0 - w1 - w3;
@@ -17,11 +18,11 @@ float smooth_at(sampler2D t, vec2 uv, float n) { // cubic B-spline from four lin
 }
 void vertex() {
 	pos = VERTEX + chunk;
-	float bank = smoothstep(.34, .6, smooth_at(wet, pos.yx / 128.0, 128.0));
+	float bank = smoothstep(.34, .6, smooth_at(wet, pos.yx / size, size));
 	VERTEX = vec2((pos.x - pos.y) * 64.0, (pos.x + pos.y) * 32.0 - (height(pos) - .13 * bank) * 48.0);
 }
 void fragment() {
-	float near = smooth_at(wet, pos.yx / 128.0, 128.0);
+	float near = smooth_at(wet, pos.yx / size, size);
 	float blob = texture(noise, pos / 88.0).r; float fine = texture(noise, pos / 13.0).g; float grain = texture(noise, pos.yx / 11.0).b;
 	vec3 c = mix(vec3(.352, .578, .235), vec3(.556, .574, .325), smoothstep(.36, .66, blob)) * (.86 + .28 * fine);
 	vec2 e = vec2(.3, 0.0);
@@ -32,7 +33,7 @@ void fragment() {
 	c = mix(c, vec3(.775, .705, .605) * (.93 + .14 * fine), smoothstep(.05, .2, near));
 	float line = near + (fine - .5) * .05 + .012 * sin(clock * .8 + blob * 30.0);
 	if (line > .38) {
-		float far = smooth_at(deep, pos.yx / 128.0, 32.0);
+		float far = smooth_at(deep, pos.yx / size, size / 4.0);
 		vec3 w = mix(vec3(.52, .74, .80), vec3(.38, .62, .78), smoothstep(.2, .5, far)); w = mix(w, vec3(.245, .512, .737), smoothstep(.45, .85, far));
 		w += (texture(noise, pos / 9.0 + vec2(clock * .006, clock * .004)).g - texture(noise, pos.yx / 8.0 - vec2(clock * .005, 0.0)).g) * .07;
 		w = mix(w, vec3(.93, .98, .98), .8 * smoothstep(.38, .395, line) * (1.0 - smoothstep(.41, .43, line)) + .35 * smoothstep(.5, .515, line) * (1.0 - smoothstep(.525, .54, line)));

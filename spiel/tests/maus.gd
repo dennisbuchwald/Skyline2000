@@ -18,6 +18,12 @@ func buttons(n: Node) -> Array:
 	for c in n.get_children(): o.append_array(buttons(c))
 	if n is Button and n.is_visible_in_tree(): o.append(n)
 	return o
+func under(n: Node, p: Vector2) -> Array: # visible controls that catch the mouse there
+	var o := []
+	for k in n.get_children():
+		o.append_array(under(k, p))
+		if k is Control and k.is_visible_in_tree() and k.mouse_filter != Control.MOUSE_FILTER_IGNORE and k.get_global_rect().has_point(p): o.append([k.get_class(), k.get("text"), k.get_global_rect()])
+	return o
 func play() -> void:
 	out = OS.get_cmdline_user_args()[0]; change_scene_to_file("res://main.tscn"); await frames(8); m = current_scene; var ui = m.ui; ui.set_speed(0); var s: Sim = m.sim; s.disasters = false
 	var size: Vector2 = m.get_viewport_rect().size; var outside := []
@@ -69,4 +75,22 @@ func play() -> void:
 	s.apply(s.plan("road", c - 3, c - 3)); m.set_tool("ramp"); await click(screen(c - 1)); check("ramp once the road is near", Sim.is_ramp(s.tile[c - 1]), s.tile[c - 1])
 	var spot: Vector2 = (m.deck_pos(c / 128 + .5, c % 128 + .5) - m.cam.position) * m.cam.zoom + m.get_viewport_rect().size / 2
 	m.set_tool("look"); await click(spot); check("click finds the motorway itself", m.picked == c and s.over(m.picked), [m.picked, c]); m.set_tool("doze"); await click(spot); check("bulldozer hits it too", not s.over(c) and s.high.count(1) == 8)
+	# comfort tools by mouse
+	m.new_city("easy", MapMaker.make("plain", 5, 0, 0, 0)); s = m.sim; s.money = 90000; s.disasters = false; ui.set_speed(0); c = s.start; m.cam.zoom = Vector2.ONE * .5; m.cam.position = m.pos_i(c); await frames(3); var n_ := Sim.N
+	ui.guide_off = true; ui.refresh() if ui.has_method("refresh") else null; ui.choose("roads"); await frames(3); var all_: Array = buttons(ui.sub); for q in all_: if q.text.begins_with("Raster 6"): await click(q.get_global_rect().get_center())
+	check("grid button", m.tool == "grid"); ui.sub.hide(); await frames(3); print("in the way: ", under(ui.root, screen(c - 7 * n_ - 7))); await mouse(screen(c - 7 * n_ - 7), null); await mouse(screen(c - 7 * n_ - 7), true); await mouse(screen(c + 6 * n_ + 8), null); check("size is shown", ui.cost.text.begins_with("2 × 2 Blöcke"), [ui.cost.text, m.tool, m.opt, m.drag_from - c, m.hover - c, m.plan.get("msg"), m.plan.get("grid"), screen(c - 7 * n_ - 7), m.panning, m._aim(screen(c - 7 * n_ - 7)) - c, buttons(root).filter(func(q): return q.get_global_rect().has_point(screen(c - 7 * n_ - 7))).map(func(q): return q.text), ui.founding, m.cam.position - m.pos_i(c)]); await mouse(screen(c + 6 * n_ + 8), false); check("grid by mouse", Sim.is_road(s.tile[c]) and Sim.is_road(s.tile[c + 7 * n_ + 7]) and s.tile[c + 3 * n_ + 3] == 0)
+	m.set_tool("round"); await click(screen(c)); check("roundabout by mouse", s.tile[c] == Sim.ROUND + 4)
+	m.set_tool("gas"); await click(screen(c + 4 * n_ + 4)); var g := s.anchor[c + 4 * n_ + 4]; check("plant stands", g >= 0)
+	ui.choose("move"); await click(screen(c + 4 * n_ + 4)); check("a click explains moving", s.anchor[c + 4 * n_ + 4] == g and ui.toast_label.text.contains("festhalten"), ui.toast_label.text)
+	await mouse(screen(c + 4 * n_ + 4), null); await mouse(screen(c + 4 * n_ + 4), true); await mouse(screen(c + 4 * n_ - 3), null); await mouse(screen(c + 4 * n_ - 3), false); check("plant moved by mouse", s.anchor[c + 4 * n_ + 4] < 0 and s.anchor[c + 4 * n_ - 3] >= 0, m.plan)
+	await click(ui.tool_buttons.pick.get_global_rect().get_center()); await click(screen(c + 4 * n_ - 3)); check("pipette takes the plant", m.tool == "gas" and ui.current == "energy", [m.tool, ui.current])
+	s.apply(s.plan("zone", c + n_ * 4 + 3, c + n_ * 5 + 4, {"zone": 4})); ui.choose("pick"); await click(screen(c + n_ * 5 + 4)); check("pipette takes the zone", m.tool == "zone" and m.opt == {"zone": 4} and ui.current == "shops", [m.tool, m.opt])
+	ui.choose("pick"); await click(screen(c)); check("pipette takes the roundabout", m.tool == "round"); ui.choose("pick"); await click(screen(c + 12 * n_ + 12)); check("nothing to copy", m.tool == "pick")
+	ui.found(); await frames(3)
+	for q in buttons(ui.founding): if q.text.begins_with("Groß"): await click(q.get_global_rect().get_center())
+	await frames(3); all = buttons(ui.founding); check("dialog still fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect()))); await click(all[-1].get_global_rect().get_center()); await frames(5); check("big city founded", Sim.N == 256 and m.N == 256 and m.fixed.size() == 511 and m.grounds.size() == 64)
+	s = m.sim; miss = 0
+	for i in range(0, 65536, 29): if m.pick(m.pos_i(i) if not s.slope[i] else m.pos(i / 256, i % 256)) != i: miss += 1
+	check("mouse hits the right field on the big map", miss < 80, miss); m.set_tool("road"); c = s.start; ui.sub.hide(); m.cam.position = m.pos_i(c); await frames(2); await mouse(screen(c), null); await mouse(screen(c), true); await mouse(screen(c + 4), null); await mouse(screen(c + 4), false); check("street on the big map", Sim.is_road(s.tile[c + 4]))
+	var mm: Rect2 = ui.mini_map.get_global_rect(); await click(mm.position + mm.size * Vector2(.5, .25)); check("small map leads there", m.cam.position.distance_to(Vector2(0, 256 * 16 - 190)) < 200, m.cam.position)
 	print("FAILED %d" % bad if bad else "ALL PASSED"); quit()
