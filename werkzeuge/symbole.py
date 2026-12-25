@@ -74,7 +74,7 @@ def i_shops(s): shop(s)
 def i_shop2(s):
     s.oy = 50; s.plate(BLUE); s.cast(1.4, 1.4, 7, 7); s.box(1.4, 1.4, 0, 7, 7, 2.4, tone(BLUE, .9)); s.windows(1.4, 1.4, 0, 7, 7, 2.4, 4, 4, 1, LIT, .4); s.box(1.4, 1.4, 2.4, 7, 7, 4.6, tone(BLUE, 1.55)); s.windows(1.4, 1.4, 2.4, 7, 7, 4.6, 5, 5, 2, tone(BLUE, .5)); s.box(1.1, 1.1, 7, 7.6, 7.6, .6, tone(BLUE, .85)); s.box(3, 3, 7.6, 3.6, 3.6, 1.2, tone(BLUE, 1.4))
 @icon
-def i_shop3(s): s.k = .78; s.oy = 55; s.plate(BLUE); glass(s, BLUE, .9, .9, 4, 4, 13); glass(s, BLUE, 5.3, 4.4, 3.8, 4, 8.4)
+def i_shop3(s): s.k = .78; s.oy = 55; s.plate('#a56bea'); glass(s, '#a56bea', .9, .9, 4, 4, 13); glass(s, '#a56bea', 5.3, 4.4, 3.8, 4, 8.4)
 def glass(s, c, x, y, w, d, h):
     s.cast(x, y, w, d); s.box(x, y, 0, w, d, h, c)
     for a in range(1, int(h/1.3)+1): z = a*1.3-.5; s.left(y+d, x+.3, z, x+w-.3, z+.5, tone(c, 1.6)); s.right(x+w, y+.3, z, y+d-.3, z+.5, tone(c, 1.1))
@@ -173,6 +173,7 @@ def i_crime(s): # a burglar
 @icon
 def i_flame(s): s.p('M54 4C58 24 84 36 84 62A34 33 0 0 1 16 62C16 46 27 38 30 25C38 30 42 36 43 43C52 33 56 20 54 4Z', s.grad('#ff8a3c', '#e8342a')); s.p('M51 47C54 58 68 62 68 76A18 17.5 0 0 1 32 76C32 64 47 60 51 47Z', s.grad('#fff0a0', '#ffb52e'))
 @icon
+def i_zones(s): s.k = .92; s.oy = 50; [s.box(x, y, -1, 4.7, 4.7, 1, c, 1.0) for x, y, c in ((0,0,'#b06cf0'), (5.3,0,BLUE), (0,5.3,GOLD), (5.3,5.3,GREEN))]; [s.box(x, y, 0, 2.7, 2.7, h, c) for x, y, h, c in ((1,1,9,'#8f7be8'), (6.3,1,4.5,'#5fb2f7'), (1,6.3,3,'#e8b84a'))]; s.box(6.3, 6.3, 0, 2.7, 2.7, 1.8, WHITE); s.box(6.1, 6.1, 1.8, 3.1, 3.1, .9, RED)
 def i_town(s): s.k = .82; s.oy = 55; glass(s, '#5b8fc0', 0, .5, 3.6, 3.6, 11); block(s, '#d9853f', 5.6, 0, 3.8, 3.8, 7, 3, 3, 4); block(s, '#8fa3b1', 2, 5.4, 6.6, 3.8, 4, 5, 3, 2)
 @icon
 def i_law(s): s.p('M20 6H62L82 26V94H20Z', s.grad('#ffffff', '#d5dfe6'), 3); s.p('M62 6V26H82Z', '#a9bac6', 2); [s.l(f'M32 {y}H{x}', '#8fa3b1', 5) for y, x in ((28,52), (42,70), (56,70))]; s.p('M56 78L52 98L61 92L70 98L66 78Z', '#b92f22'); s.c(61, 74, 13, RED); s.c(61, 74, 7.5, '#ff8b7a')

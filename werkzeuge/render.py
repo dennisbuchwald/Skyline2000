@@ -1,7 +1,7 @@
 """blender -b --python render.py -- SHARD SHARDS [ids]: renders sprites with soft contact shadows into assets/roh."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(__file__)); from kit import *; import kit, gebaeude as g, dichte
-a = sys.argv[sys.argv.index('--')+1:]; k, n = int(a[0]), int(a[1]); root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAIN = __name__ == '__main__'; a = sys.argv[sys.argv.index('--')+1:] if MAIN else ['0', '1']; k, n = int(a[0]), int(a[1]); root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 out = root+'/assets/roh'; os.makedirs(out, exist_ok=True)
 def road(mask, rail=False):
     """mask bits: 1=+x 2=-x 4=+y 8=-y"""
@@ -120,20 +120,21 @@ def bridge_icon(ramp):
     for x in (.35, 1.45): box('conc', x, .15, 0, .2, .2, .42); box('conc', x, 1.6, 0, .2, .2, .42)
 jobs += [('h%d' % m, 2, (lambda m=m: deck(m))) for m in range(16)]+[('hi', 2, lambda: bridge_icon(False)), ('hr', 2, lambda: bridge_icon(True))]
 if len(a) > 2: jobs = [j for j in jobs if j[0] in a[2].split(',')]
-jobs = jobs[k::n]; sc = scene(36); meta = {}; sc.render.film_transparent = True
-bpy.ops.mesh.primitive_plane_add(size=60); cat = bpy.context.object; cat.is_shadow_catcher = True; cat.location.z = -.012
-for name, s, f in jobs:
-    kit.EM.clear(); f(); zs = max([p[2] for v, _ in B.values() for p in v] or [0]); obs = flush(sc)
-    w = int(s*128+zs*150+60)//2*2; hh = int(s*64+zs*(PX*.867)+zs*40+60)//2*2
-    aim(sc, (s/2+zs*.0, s/2, 0), w, hh); cx, cy = w/2, hh-s*32-20          # screen pos of footprint center
-    r = max(w, hh); sc.camera.data.shift_x = 0; sc.camera.data.shift_y = (cy-hh/2)/r
-    sc.render.filepath = f'{out}/{name}.png'; bpy.ops.render.render(write_still=True)
-    dw = lambda p: [round(((p[0]-s/2)+(p[1]-s/2))*64, 1), round(((p[0]-s/2)-(p[1]-s/2))*32-p[2]*PX*.866, 1)]
-    meta[name] = dict(s=s, w=w, h=hh, cx=cx, cy=cy, e=[dw(p) for p in kit.EM])
-    for o in obs: bpy.data.objects.remove(o)
-    for m in list(bpy.data.meshes):
-        if m.users == 0: bpy.data.meshes.remove(m)
-# a partial run merges into its own file, so earlier partial runs stay valid
-mf = f'{out}/meta{k}{"x" if len(a) > 2 else ""}.json'
-if len(a) > 2 and os.path.exists(mf): meta = {**json.load(open(mf)), **meta}
-json.dump(meta, open(mf, 'w'))
+if MAIN:
+	jobs = jobs[k::n]; sc = scene(36); meta = {}; sc.render.film_transparent = True
+	bpy.ops.mesh.primitive_plane_add(size=60); cat = bpy.context.object; cat.is_shadow_catcher = True; cat.location.z = -.012
+	for name, s, f in jobs:
+		kit.EM.clear(); f(); zs = max([p[2] for v, _ in B.values() for p in v] or [0]); obs = flush(sc)
+		w = int(s*128+zs*150+60)//2*2; hh = int(s*64+zs*(PX*.867)+zs*40+60)//2*2
+		aim(sc, (s/2+zs*.0, s/2, 0), w, hh); cx, cy = w/2, hh-s*32-20		  # screen pos of footprint center
+		r = max(w, hh); sc.camera.data.shift_x = 0; sc.camera.data.shift_y = (cy-hh/2)/r
+		sc.render.filepath = f'{out}/{name}.png'; bpy.ops.render.render(write_still=True)
+		dw = lambda p: [round(((p[0]-s/2)+(p[1]-s/2))*64, 1), round(((p[0]-s/2)-(p[1]-s/2))*32-p[2]*PX*.866, 1)]
+		meta[name] = dict(s=s, w=w, h=hh, cx=cx, cy=cy, e=[dw(p) for p in kit.EM])
+		for o in obs: bpy.data.objects.remove(o)
+		for m in list(bpy.data.meshes):
+			if m.users == 0: bpy.data.meshes.remove(m)
+	# a partial run merges into its own file, so earlier partial runs stay valid
+	mf = f'{out}/meta{k}{"x" if len(a) > 2 else ""}.json'
+	if len(a) > 2 and os.path.exists(mf): meta = {**json.load(open(mf)), **meta}
+	json.dump(meta, open(mf, 'w'))
