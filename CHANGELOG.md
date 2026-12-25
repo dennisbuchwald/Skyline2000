@@ -5,6 +5,11 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.13.2 - 25.12.2026: Kein Absturz mehr bei langen Fenstern
+
+### Behoben
+- Lange Fenster wie Zeitung oder Meldungen konnten das Spiel abstürzen lassen. Text und Rollbalken haben sich endlos gegenseitig verschoben
+
 ## 0.13.1 - 25.12.2026: Klicks ohne Gedenksekunde
 
 ### Behoben
