@@ -6,7 +6,7 @@ const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep",
 const TOOLS := [["look", "Ansehen", ""], ["doze", "Abriss", ""], ["terrain", "Gelände", "i_land"], ["tree", "Bäume", "t4_1"], ["roads", "Straßen", "r3"], ["transit", "Bahn, Bus", "b237"], ["homes", "Wohnen", "b118"], ["shops", "Gewerbe", "b125"], ["work", "Industrie", "b133"], ["energy", "Strom", "b200"], ["waters", "Wasser", "b235"], ["safety", "Sicherheit", "b211"], ["care", "Bildung, Arzt", "b214"], ["green", "Freizeit", "b213"], ["gifts", "Besonderes", "b243"], ["district", "Viertel", "b140"], ["undo", "Zurück", ""], ["redo", "Vor", ""]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
-	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"]],
+	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"]],
 	"transit": [["rail", "Schiene, 25 $", {}, "s3"], ["station"], ["bus"], ["metro"], ["harbor"], ["airport"]],
 	"energy": [["gas"], ["coal"], ["oil"], ["wind"], ["solar"], ["atom"], ["micro"], ["fusion"], ["line", "Leitung, 2 $", {}, "p1"]],
 	"waters": [["pump"], ["tower"], ["clean"]],
@@ -15,7 +15,7 @@ const GROUPS := {
 	"green": [["park"], ["bigpark"], ["zoo"], ["stadium"]],
 	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
 }
-const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land"}
+const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land"}
 const VIEWS := [["", "Normal"], ["power", "Strom"], ["water", "Wasser"], ["traffic", "Verkehr"], ["dirt", "Schmutz"], ["value", "Landwert"], ["crime", "Kriminalität"], ["fire_cover", "Brandschutz"], ["district", "Viertel"]]
 var main
 var root: Control
@@ -176,7 +176,8 @@ func _paint_map() -> void:
 			if i < 0: continue
 			var c := Color("6f9447").lightened((s.land[i] - 4) * .07)
 			if s.wet[i]: c = Color("1b5f95")
-			if Sim.is_road(s.tile[i]): c = Color("dfe3e4")
+			if s.over(i): c = Color("ffb52e")
+			elif Sim.is_road(s.tile[i]): c = Color("dfe3e4")
 			elif s.zone[i]: c = main.ZONE_COLOR[s.kind(i)] if s.anchor[i] >= 0 else Color(main.ZONE_COLOR[s.kind(i)]).darkened(.35)
 			elif Sim.is_rail(s.tile[i]): c = Color("5b4636")
 			elif s.anchor[i] >= 0: c = Color("f0ead8")
@@ -339,10 +340,12 @@ func _row(v: Node, a: String, b: String) -> void:
 
 func _info(v: VBoxContainer, s: Sim) -> void:
 	var i: int = main.picked; var k := s.thing_at(i); var t := s.tile[i]; var name_ := "Freies Land"
-	if k: name_ = Sim.THINGS[k].name
+	if s.over(i): name_ = "Autobahn"
+	elif k: name_ = Sim.THINGS[k].name
 	elif s.stage[i]: name_ = "%s, Stufe %d" % [Sim.KIND_NAME[s.kind(i)], s.stage[i]]
 	elif s.zone[i]: name_ = "Zone %s, %s" % [Sim.KIND_NAME[s.kind(i)], "dicht" if s.zone[i] % 2 == 0 else "leicht"]
 	elif s.wet[i]: name_ = "Brücke" if t else "Wasser"
+	elif Sim.is_ramp(t): name_ = "Auffahrt"
 	elif t == Sim.AVENUE: name_ = "Allee"
 	elif t == Sim.ROAD: name_ = "Straße"
 	elif t == Sim.RAIL: name_ = "Schiene"
@@ -359,7 +362,8 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	if s.water_supply(i): _row(v, "Wasser", "%d Einheiten" % s.water_supply(i))
 	if k in ["station", "metro"]: _row(v, "Fahrgäste der Stadt", num(s.riders))
 	if s.fires.has(i): _label(v, "Es brennt!", 14, Color("ff9d8f"))
-	if Sim.is_road(t): _row(v, "Verkehr", str(s.traffic[i]))
+	if s.over(i): _row(v, "Verkehr", str(s.way_traffic[Sim.block(i)])); _row(v, "Darunter", "Schiene" if t == Sim.RAIL else "Straße" if Sim.is_road(t) else "Wasser" if s.wet[i] else "Freies Land")
+	elif Sim.is_road(t): _row(v, "Verkehr", str(s.traffic[i]))
 	if s.district[i]: _row(v, "Viertel", s.districts[s.district[i] - 1].name)
 	for q in [["Landwert", s.value], ["Schmutz", s.dirt], ["Kriminalität", s.crime]]: _row(v, q[0], str(s.coarse(q[1], i)))
 	for w in s.why(i): _label(v, "• " + w, 14, Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -31,6 +31,10 @@ var top: Layer
 var fixed: Array[Layer] = []
 var live: Array[Layer] = []
 var live_used := {}
+var decks: Array[Layer] = [] ## motorway pieces and the cars on them, above everything on their diagonal
+var deck_h := PackedFloat32Array() ## motorway height at the block corners
+var racers := []
+var racer_used := {}
 var smoke := [] ## per diagonal: [position, radius]
 var puff: GradientTexture2D
 var cars := []
@@ -54,7 +58,7 @@ func _ready() -> void:
 	earth = Ground.new(); add_child(earth)
 	ground = _layer(_draw_ground)
 	for k in 2 * N - 1:
-		fixed.append(_layer(_draw_fixed.bind(k))); live.append(_layer(_draw_live.bind(k))); smoke.append([])
+		fixed.append(_layer(_draw_fixed.bind(k))); live.append(_layer(_draw_live.bind(k))); decks.append(_layer(_draw_deck.bind(k))); smoke.append([])
 	top = _layer(_draw_top)
 	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, .8)); gr.set_color(1, Color(1, 1, 1, 0)); puff = GradientTexture2D.new(); puff.gradient = gr; puff.fill = GradientTexture2D.FILL_RADIAL; puff.fill_from = Vector2(.5, .5); puff.fill_to = Vector2(1, .5)
 	cam = Camera2D.new(); add_child(cam); cam.make_current()
@@ -75,7 +79,7 @@ func new_city(level := "easy", map := {}) -> void:
 	sim = Sim.new(map if map else JSON.parse_string(FileAccess.get_file_as_string("res://daten/karte.json")))
 	sim.game_level = level; sim.money = Sim.LEVELS[level][1]; trains.clear(); saved_year = 0
 	if sound: sound.forget(); sound.play("neu")
-	picked = -1; cars.clear(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55; redraw_all()
+	picked = -1; cars.clear(); racers.clear(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55; redraw_all()
 
 # --- geometry -----------------------------------------------------------
 
@@ -102,6 +106,19 @@ func pick(p: Vector2) -> int:
 		var h := n / 4.0; var u := (p.y + h * LV) / TH; var v := p.x / TW; var a := (u + v) / 2; var b := (u - v) / 2; var i := Sim.at(floori(a), floori(b))
 		if i >= 0 and absf(height(a, b) - h) < .13: best = i
 	return best
+func pick_top(p: Vector2) -> int: # like pick, but the motorway hides what is behind it
+	var best := -1
+	for n in range(earth.low * 4, earth.high * 4 + 10):
+		var h := n / 4.0; var u := (p.y + h * LV) / TH; var v := p.x / TW; var a := (u + v) / 2; var b := (u - v) / 2; var i := Sim.at(floori(a), floori(b))
+		if i >= 0 and sim.over(i) and absf(deck_at(a, b) - h) < .13: best = i
+	return best if best >= 0 else pick(p)
+func deck_at(a: float, b: float) -> float:
+	const W := Sim.M + 1; var x := clampi(int(a) >> 1, 0, Sim.M - 1); var y := clampi(int(b) >> 1, 0, Sim.M - 1); var u := a / 2 - x; var v := b / 2 - y; var k := x * W + y
+	return lerpf(lerpf(deck_h[k], deck_h[k + W], u), lerpf(deck_h[k + 1], deck_h[k + W + 1], u), v)
+func _find_decks() -> void:
+	const W := Sim.M + 1; deck_h.resize(W * W)
+	for k in W * W: deck_h[k] = sim.deck(k / W * 2, k % W * 2)
+func deck_pos(a: float, b: float) -> Vector2: return Vector2((a - b) * TW, (a + b) * TH - deck_at(a, b) * LV)
 func seen() -> Rect2:
 	var s := get_viewport_rect().size / cam.zoom; return Rect2(cam.position - s / 2, s)
 
@@ -132,13 +149,14 @@ func _draw_fixed(l: Layer, k: int) -> void:
 func _draw_cell(l: Layer, i: int, t: int) -> void:
 	var p := pos_i(i)
 	if sim.slope[i] and not sim.wet[i]:
-		if Sim.is_road(t) or Sim.is_rail(t):
+		if not Sim.is_ramp(t) and Sim.is_road(t) or Sim.is_rail(t):
 			var n := _way_name(i, t); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var size_ := atlas.get_size(); var uv := PackedVector2Array()
 			for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * .985) / size_)
 			var h := sim.corners_of(i); var light: float = 1 + .07 * (h[1] - h[3]) - .05 * (h[2] - h[0])
 			l.draw_polygon(quad(i), PackedColorArray([Color(light, light, light)]), uv, atlas); return
 		if t == Sim.PARK: _plinth(l, i, 1)
 		else: p = Vector2(p.x, p.y + sim.ground(i, 1).y * LV - height(i / N + .5, i % N + .5) * LV)
+	if Sim.is_ramp(t): _draw_ramp(l, i, t - Sim.RAMP); return
 	if Sim.is_tree(t): sprite(l, "t%d_%d" % [t - 5, (i * 7) % 4], p)
 	elif t == Sim.PARK: sprite(l, "b13", p)
 	elif Sim.is_road(t) or Sim.is_rail(t): sprite(l, _way_name(i, t), p)
@@ -155,7 +173,11 @@ func _draw_cell(l: Layer, i: int, t: int) -> void:
 func _way_name(i: int, t: int) -> String:
 	if t == Sim.CROSS_A: return "x0"
 	if t == Sim.CROSS_B: return "x1"
-	var m := mask(i, Sim.is_rail if t == Sim.RAIL else Sim.is_road)
+	var m := 0
+	if t == Sim.RAIL: m = mask(i, Sim.is_rail)
+	else:
+		for d in 4:
+			if sim.linked(i, d): m |= 1 << d
 	if sim.wet[i]: return ("sb" if t == Sim.RAIL else "br") + ("0" if m & 3 else "1")
 	return {Sim.RAIL: "s%d", Sim.AVENUE: "a%d"}.get(t, "r%d") % m
 
@@ -188,6 +210,61 @@ func _draw_building(l: Layer, i: int, s: int, k: int) -> void:
 	sprite(l, n, p, Color(.45, .43, .42) if sim.state[i] == Sim.ABANDONED and s == 1 else Color.WHITE)
 	if sim.powered[i] and sim.state[i] == Sim.OK:
 		for e in art[n].e: smoke[k].append([p + Vector2(e[0], e[1]), 11.0 if s > 3 else 6.0])
+
+const CONC := Color("b9b3a6")
+func _tex(l: Layer, n: String, q: PackedVector2Array, uv: Array, size_: float, tint: Color) -> void: # part of a sprite, laid over any four points
+	var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var full := atlas.get_size(); var t := PackedVector2Array()
+	for e in uv: t.append((c + Vector2((e.x - e.y) * TW, (e.x + e.y - size_) * TH) * .985) / full)
+	l.draw_polygon(q, PackedColorArray([tint]), t, atlas)
+
+func _draw_ramp(l: Layer, i: int, d: int, tint := Color.WHITE) -> void:
+	var a := i / N; var b := i % N; var g: float = sim.land[i]; var top_ := sim.ramp_top(i, d); var h := [g, g, g, g] # back, right, front, left
+	match d:
+		0: h[1] = top_[0]; h[2] = top_[1]
+		1: h[0] = top_[0]; h[3] = top_[1]
+		2: h[0] = top_[0]; h[1] = top_[1]
+		3: h[3] = top_[0]; h[2] = top_[1]
+	var q := PackedVector2Array(); var low := PackedVector2Array(); var o := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for k in 4: var p := Vector2((a + o[k].x - b - o[k].y) * TW, (a + b + o[k].x + o[k].y) * TH); low.append(p - Vector2(0, g * LV)); q.append(p - Vector2(0, h[k] * LV))
+	for e in [[1, 2, .86], [3, 2, 1.0]]: # visible side walls
+		var w := PackedVector2Array([q[e[0]], q[e[1]]])
+		if q[e[1]].distance_to(low[e[1]]) > 1: w.append(low[e[1]])
+		if q[e[0]].distance_to(low[e[0]]) > 1: w.append(low[e[0]])
+		if w.size() > 2: l.draw_colored_polygon(w, CONC * Color(e[2], e[2], e[2]) * tint)
+	_tex(l, "h3" if d < 2 else "h12", q, [Vector2(.1, .1), Vector2(.9, .1), Vector2(.9, .9), Vector2(.1, .9)] if d < 2 else [Vector2(.1, .1), Vector2(.9, .1), Vector2(.9, .9), Vector2(.1, .9)], 2, tint)
+	for e in [[0, 1], [3, 2]] if d < 2 else [[0, 3], [1, 2]]: l.draw_line(q[e[0]] - Vector2(0, 3), q[e[1]] - Vector2(0, 3), Color("e4dfd3") * tint, 5)
+
+func _ramp_at(i: int, d: int) -> bool: # does a ramp join the motorway cell i from side d?
+	var j := Sim.step(i, d); return j >= 0 and sim.tile[j] == Sim.RAMP + (d ^ 1)
+
+func _draw_deck(l: Layer, k: int) -> void:
+	for a in range(maxi(0, k - N + 1), mini(N, k + 1)):
+		var i := a * N + k - a
+		if sim.over(i): _draw_piece(l, i)
+	for c in racer_used.get(k, []): sprite(l, c[0], c[1])
+
+func _draw_piece(l: Layer, i: int, ghost := false) -> void: # one cell of motorway
+	var a := i / N; var b := i % N; var t := sim.tile[i]; var c := sim.corners_of(i); var k := Sim.block(i); var m := 0; var tint := Color(1, 1, 1, .7 if ghost else 1.0)
+	for d in 4:
+		var j := Sim.step_block(k, d)
+		if j >= 0 and (sim.high[j] or ghost and j in plan.blocks): m |= 1 << d
+	var o := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]; var q := PackedVector2Array(); var low := PackedVector2Array()
+	for e in 4: q.append(deck_pos(a + o[e].x, b + o[e].y)); low.append(Vector2((a + o[e].x - b - o[e].y) * TW, (a + b + o[e].x + o[e].y) * TH - c[e] * LV))
+	if not ghost: l.draw_colored_polygon(low, Color(.02, .05, .09, .34)) # its shadow
+	var along: bool = not m or m & 3; var u := a % 2; var v := b % 2
+	if (u if along else v) == 0 and not Sim.is_road(t) and not Sim.is_rail(t): # pillars, never on a road
+		var p := (low[0] + low[2]) / 2; var top_ := (q[0] + q[2]) / 2 + Vector2(0, 6)
+		if sim.slope[i]: p.y = (a + b + 1) * TH - height(a + .5, b + .5) * LV
+		for s in [[-1, CONC.darkened(.12)], [1, CONC.darkened(.32)]]: l.draw_colored_polygon(PackedVector2Array([top_ + Vector2(13 * s[0], 0), top_ + Vector2(0, 7), p + Vector2(0, 7), p + Vector2(13 * s[0], 0)]), s[1] * tint)
+	var light := 1 + .1 * clampf((deck_at(a + 1, b + .5) - deck_at(a, b + .5)) - (deck_at(a + .5, b + 1) - deck_at(a + .5, b)), -1, 1)
+	for e in [[0, 1, 2, .8], [3, 3, 2, 1.0]]: # front faces of the slab: towards +a, then +b
+		var d: int = e[0]; var last: bool = u == 1 if d == 0 else v == 1; var j := Sim.step(i, d)
+		if last and not (m >> d & 1) and j >= 0 and not _ramp_at(i, d): l.draw_colored_polygon(PackedVector2Array([q[e[1]], q[e[2]], q[e[2]] + Vector2(0, 9), q[e[1]] + Vector2(0, 9)]), CONC * Color(e[3], e[3], e[3]) * tint)
+	_tex(l, "h%d" % m, q, [Vector2(u, v), Vector2(u + 1, v), Vector2(u + 1, v + 1), Vector2(u, v + 1)], 2, Color(light, light, light, tint.a))
+	for e in [[1, 0, 3, u == 0], [2, 0, 1, v == 0], [0, 1, 2, u == 1], [3, 3, 2, v == 1]]: # railings where nothing joins
+		var j := Sim.step(i, e[0])
+		if not e[3] or m >> e[0] & 1 or j < 0 or _ramp_at(i, e[0]): continue
+		var up := Vector2(0, -6); l.draw_colored_polygon(PackedVector2Array([q[e[1]], q[e[2]], q[e[2]] + up, q[e[1]] + up]), Color("d8d3c7") * (Color(.86, .86, .86) if e[0] in [0, 1] else Color.WHITE) * tint); l.draw_line(q[e[1]] + up, q[e[2]] + up, Color("f3efe6") * tint, 2)
 
 func _draw_live(l: Layer, k: int) -> void:
 	for c in live_used.get(k, []): sprite(l, c[0], c[1])
@@ -225,7 +302,7 @@ func _draw_storm(l: Layer) -> void:
 		l.draw_set_transform(Vector2.ZERO)
 
 func _draw_ground(l: Layer) -> void:
-	var strong := tool in ["zone", "road", "avenue", "rail"]
+	var strong := tool in ["zone", "road", "avenue", "rail", "highway", "ramp"]
 	if view in VIEWS_COARSE:
 		var src: PackedInt32Array = sim.get(view)
 		for c in Sim.M * Sim.M:
@@ -266,42 +343,53 @@ func _draw_top(l: Layer) -> void:
 						if r.has_point(p): _bolt(l, p, z)
 						break
 	if sim.storm: _draw_storm(l)
+	if view == "traffic":
+		for k in Sim.M * Sim.M:
+			if sim.high[k]: var x := k / Sim.M * 2; var y := k % Sim.M * 2; l.draw_colored_polygon(PackedVector2Array([deck_pos(x, y), deck_pos(x + 2, y), deck_pos(x + 2, y + 2), deck_pos(x, y + 2)]), Color.from_hsv(.36 * (1 - minf(1, sim.way_traffic[k] / 255.0)), .85, .95, .8))
+	if plan.get("blocks") and not plan.msg:
+		for i in plan.cells: _draw_piece(l, i, true)
+		return
+	if plan.has("dir"): _draw_ramp(l, plan.cells[0], plan.dir, Color(1, 1, 1, .8))
 	if plan.has("shape"): # the land as it will be
 		for i in plan.touched:
 			var a: int = i / N; var b: int = i % N; var q := PackedVector2Array()
 			for o in [[0, 0], [1, 0], [1, 1], [0, 1]]: q.append(Vector2((a + o[0] - b - o[1]) * TW, (a + b + o[0] + o[1]) * TH - plan.shape[(a + o[0]) * (N + 1) + b + o[1]] * LV))
 			q.append(q[0]); l.draw_polyline(q, Color("ff5a47") if plan.msg else Color("ffe9a8"), 2.5)
-	if picked >= 0: var d := diamond(picked, sim.side(picked) if sim.anchor[picked] == picked else 1); d.append(d[0]); l.draw_polyline(d, Color.WHITE, 4, true)
+	if picked >= 0: var d := _outline(picked) if sim.over(picked) else diamond(picked, sim.side(picked) if sim.anchor[picked] == picked else 1); d.append(d[0]); l.draw_polyline(d, Color.WHITE, 4, true)
 	if plan.is_empty(): return
 	var c: Color = Color("ff5a47") if plan.msg else (ZONE_COLOR[(plan.opt.zone - 1) >> 1] if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
 	if plan.has("origin") and not plan.msg: sprite(l, "b%d" % Sim.THINGS[plan.tool].tile, pos_i(plan.origin, Sim.THINGS[plan.tool].size), Color(1, 1, 1, .75))
 	for i in plan.cells:
-		var d := diamond(i, sim.side(i) if plan.tool == "doze" and sim.anchor[i] == i else 1); l.draw_colored_polygon(d, Color(c, .4)); d.append(d[0]); l.draw_polyline(d, c, 2)
+		var d := _outline(i) if plan.tool == "doze" and sim.over(i) else diamond(i, sim.side(i) if plan.tool == "doze" and sim.anchor[i] == i else 1); l.draw_colored_polygon(d, Color(c, .4)); d.append(d[0]); l.draw_polyline(d, c, 2)
 	if plan.cells.is_empty() and hover >= 0: var d := diamond(hover); d.append(d[0]); l.draw_polyline(d, c, 2)
 
+func _outline(i: int) -> PackedVector2Array: var a := i / N; var b := i % N; return PackedVector2Array([deck_pos(a, b), deck_pos(a + 1, b), deck_pos(a + 1, b + 1), deck_pos(a, b + 1)])
 func _bolt(l: Layer, p: Vector2, z: float) -> void:
 	l.draw_circle(p, 12 * z, Color("d63a2f")); var b := PackedVector2Array([Vector2(2, -8), Vector2(-5, 1.5), Vector2(-.5, 1.5), Vector2(-2, 8), Vector2(5, -1.5), Vector2(.5, -1.5)])
 	for j in b.size(): b[j] = p + b[j] * z
 	l.draw_colored_polygon(b, Color.WHITE)
 
 func redraw_all() -> void:
-	sim.changed.clear(); earth.show_city(sim); ground.queue_redraw(); top.queue_redraw()
-	for l in fixed: l.queue_redraw()
+	sim.changed.clear(); earth.show_city(sim); _find_decks(); ground.queue_redraw(); top.queue_redraw()
+	for l in fixed + decks: l.queue_redraw()
 
 func _redraw_changed() -> void:
-	if sim.terrain_dirty: earth.show_city(sim)
+	if sim.terrain_dirty:
+		earth.show_city(sim); _find_decks()
+		if sim.high.has(1):
+			for l in fixed + decks: l.queue_redraw()
 	if sim.changed.is_empty(): return
 	var ks := {}
 	for i in sim.changed:
-		for d in range(-1, 7): ks[i / N + i % N + d] = true
+		for d in range(-3, 7): ks[i / N + i % N + d] = true
 	for k in ks:
-		if k >= 0 and k < fixed.size(): fixed[k].queue_redraw()
+		if k >= 0 and k < fixed.size(): fixed[k].queue_redraw(); decks[k].queue_redraw()
 	sim.changed.clear(); ground.queue_redraw(); top.queue_redraw()
 
 func set_view(v: String) -> void:
 	view = v
 	for l in fixed: l.modulate.a = .3 if v else 1.0
-	for l in live: l.modulate.a = .3 if v else 1.0
+	for l in live + decks: l.modulate.a = .3 if v else 1.0
 	ground.queue_redraw(); top.queue_redraw()
 
 # --- cars ---------------------------------------------------------------
@@ -309,7 +397,38 @@ func set_view(v: String) -> void:
 const DIR := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 func _road(c: Vector2i) -> bool: var i := Sim.at(c.x, c.y); return i >= 0 and Sim.is_road(sim.tile[i])
 
+func _way(c: Vector2i, d: int) -> bool: var i := Sim.at(c.x, c.y); return i >= 0 and sim.linked(i, d)
+func _up(c: Vector2i, d: int) -> bool: var i := Sim.at(c.x, c.y); return i >= 0 and sim.tile[i] == Sim.RAMP + d
+func _deck(c: Vector2i) -> bool: return c.x >= 0 and c.y >= 0 and c.x < Sim.M and c.y < Sim.M and sim.high[c.x * Sim.M + c.y] > 0
+func _spawn_racers() -> void:
+	var busy := PackedInt32Array()
+	for k in Sim.M * Sim.M:
+		if sim.high[k] and sim.way_traffic[k] > 1: busy.append(k)
+	var want := mini(220, busy.size() * 3 / 2)
+	for n in want - racers.size(): var k := busy[randi() % busy.size()]; var d := _next_way(Vector2i(k / Sim.M, k % Sim.M), randi() % 4); racers.append({"c": Vector2i(k / Sim.M, k % Sim.M), "d": d, "e": d, "f": randf(), "n": randi() % 5, "o": .3 if randf() < .45 else .68, "v": randf_range(.9, 1.4)})
+	if racers.size() > want: racers.resize(want)
+func _next_way(c: Vector2i, d: int) -> int: # where to leave block c when coming in direction d, -1 for a dead end
+	var ways := []
+	for k in 4:
+		if k != (d ^ 1) and (_deck(c + DIR[k]) or not Rect2i(0, 0, Sim.M, Sim.M).has_point(c + DIR[k])): ways.append(k)
+	return -1 if ways.is_empty() else d if d in ways and randf() < .7 else ways.pick_random()
+func _race(dt: float, r: Rect2, small: bool) -> void:
+	for q in racers:
+		q.f += dt * q.v
+		if q.f >= 1:
+			q.f -= 1; q.c += DIR[q.e]; q.d = q.e; q.e = _next_way(q.c, q.d)
+		if q.e < 0 or q.d < 0 or not _deck(q.c): q.dead = true; continue
+		if small: continue
+		var d: Vector2i = DIR[q.d]; var e: Vector2i = DIR[q.e]; var c := Vector2(q.c * 2 + Vector2i.ONE); var nd: Vector2 = Vector2(-d.y, d.x) * q.o; var ne: Vector2 = Vector2(-e.y, e.x) * q.o
+		var from: Vector2 = c - Vector2(d) + nd; var to: Vector2 = c + Vector2(e) + ne; var at_: Vector2 = from.lerp(to, q.f) if d == e else from.lerp(c + nd + ne, q.f).lerp((c + nd + ne).lerp(to, q.f), q.f)
+		var i := Sim.at(int(at_.x), int(at_.y))
+		if i < 0: continue
+		var p := deck_pos(at_.x, at_.y)
+		if r.has_point(p): racer_used.get_or_add(int(at_.x) + int(at_.y), []).append(["c%d_%d" % [0 if (q.d if q.f < .5 else q.e) < 2 else 1, q.n], p])
+	racers = racers.filter(func(q): return not q.has("dead"))
+
 func _spawn() -> void:
+	_spawn_racers()
 	var busy := PackedInt32Array()
 	for i in N * N:
 		if sim.traffic[i] > 1 and Sim.is_road(sim.tile[i]): busy.append(i)
@@ -360,18 +479,25 @@ func _drive(dt: float) -> void:
 		q.f += dt * q.v
 		if q.f >= 1:
 			q.f -= 1
-			if _road(q.c + DIR[q.d]): q.c += DIR[q.d]
+			if _way(q.c, q.d): q.c += DIR[q.d]
 			var ways := []
 			for k in 4:
-				if k != (q.d ^ 1) and _road(q.c + DIR[k]): ways.append(k)
+				if k != (q.d ^ 1) and (_way(q.c, k) or _up(q.c, k)): ways.append(k)
 			if ways.is_empty(): q.d ^= 1
 			elif not (q.d in ways and randf() < .7): q.d = ways.pick_random()
 			if not _road(q.c): q.v = 0
-		if small or q.v == 0 or not _road(q.c + DIR[q.d]): continue
+		if _up(q.c, q.d) and q.f > .6: q.v = 0 # it goes on as motorway traffic
+		if small or q.v == 0 or not _way(q.c, q.d) and not _up(q.c, q.d): continue
 		var d: Vector2i = DIR[q.d]; var a: float = q.c.x + .5 + d.x * q.f - d.y * .17; var b: float = q.c.y + .5 + d.y * q.f + d.x * .17; var i := Sim.at(int(a), int(b))
 		if i < 0: continue
-		var p := Vector2((a - b) * TW, (a + b) * TH - height(a, b) * LV)
+		var h := height(a, b)
+		if Sim.is_ramp(sim.tile[i]):
+			var k: int = sim.tile[i] - Sim.RAMP; var w := [a - int(a), 1 - a + int(a), 1 - b + int(b), b - int(b)]; var e := sim.ramp_top(i, k); h = lerpf(h, (e[0] + e[1]) / 2, w[k])
+		var p := Vector2((a - b) * TW, (a + b) * TH - h * LV)
 		if r.has_point(p): live_used.get_or_add(int(a) + int(b), []).append(["c%d_%d" % [0 if q.d < 2 else 1, q.n], p])
+	var before := racer_used.keys(); racer_used = {}; _race(dt, r, small)
+	for k in before: decks[k].queue_redraw()
+	for k in racer_used: decks[k].queue_redraw()
 	_run_trains(dt, r, small); burning = {}
 	for i in sim.fires: burning.get_or_add(i / N + i % N + (sim.side(i) - 1 if sim.anchor[i] == i else 0), []).append(i)
 	cars = cars.filter(func(q): return q.v > 0)
@@ -419,12 +545,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP: zoom(1.1, e.position)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: zoom(1 / 1.1, e.position)
 		elif e.button_index == MOUSE_BUTTON_LEFT and tool != "look":
-			if e.pressed: drag_from = pick(_world(e.position)); _replan(e.position)
+			if e.pressed: drag_from = _aim(e.position); _replan(e.position)
 			elif drag_from >= 0: _replan(e.position); _build()
 		elif e.pressed: panning = true; drag_from = -1
 		else:
 			panning = false
-			if e.button_index == MOUSE_BUTTON_LEFT and not _moved: select(pick(_world(e.position)))
+			if e.button_index == MOUSE_BUTTON_LEFT and not _moved: select(pick_top(_world(e.position)))
 		if e.pressed: _moved = false
 	elif e is InputEventMouseMotion:
 		if panning: move(-e.relative / cam.zoom.x); _moved = _moved or e.relative.length() > 1.5
@@ -440,8 +566,9 @@ func _unhandled_input(e: InputEvent) -> void:
 var _moved := false
 
 var _mark := []
+func _aim(p: Vector2) -> int: return pick_top(_world(p)) if tool == "doze" else pick(_world(p))
 func _replan(p: Vector2) -> void:
-	var now := pick(_world(p)); var mark := [now, drag_from, sim.day, sim.history.size()]
+	var now := _aim(p); var mark := [now, drag_from, sim.day, sim.history.size()]
 	if plan and mark == _mark: ui.show_cost(p, plan); return
 	_mark = mark; hover = now; plan = sim.plan(tool, drag_from if drag_from >= 0 else hover, hover, opt) if hover >= 0 else {}
 	ui.show_cost(p, plan); top.queue_redraw()

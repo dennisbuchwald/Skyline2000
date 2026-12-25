@@ -71,7 +71,7 @@ func built(tool: String) -> void:
 		if tool in ["police", "fire", "school", "college", "prison", "harbor", "airport"]: play(tool); return
 		if tool.begins_with("arc"): play("arc"); return
 		if tool == "line" or Sim.THINGS.get(tool, {}).has("power"): play("strom"); return
-	play({"doze": "abriss", "road": "strasse", "avenue": "strasse", "raise": "abriss", "lower": "abriss", "level": "abriss", "water": "strasse", "dry": "strasse", "rail": "strasse", "line": "strasse", "zone": "zone", "district": "zone", "tree": "zone", "park": "zone"}.get(tool, "bauen"))
+	play({"doze": "abriss", "road": "strasse", "avenue": "strasse", "highway": "strasse", "ramp": "strasse", "raise": "abriss", "lower": "abriss", "level": "abriss", "water": "strasse", "dry": "strasse", "rail": "strasse", "line": "strasse", "zone": "zone", "district": "zone", "tree": "zone", "park": "zone"}.get(tool, "bauen"))
 
 func set_volume(b: String, v: float, keep := true) -> void:
 	volume[b] = v; var i := AudioServer.get_bus_index(b); AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v * v, .0001))); AudioServer.set_bus_mute(i, v < .01)
@@ -130,7 +130,8 @@ func _listen() -> void:
 			var i: int = main.pick(main._world(Vector2((x + .5) / 14, (y + .5) / 9) * size))
 			if i < 0: continue
 			seen += 1
-			if s.wet[i]: c.wasser += 1.0
+			if s.over(i): c.verkehr += .5 + minf(s.way_traffic[Sim.block(i)] / 40.0, 2)
+			elif s.wet[i]: c.wasser += 1.0
 			elif Sim.is_road(s.tile[i]): c.verkehr += .5 + minf(s.traffic[i] / 40.0, 2)
 			elif s.anchor[i] >= 0 and s.kind(i) == 2 and s.state[i] == Sim.OK: c.fabrik += 1.0
 			elif s.anchor[i] < 0: c.natur += 1.0
