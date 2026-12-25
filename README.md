@@ -36,6 +36,8 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 - **Gelände:** eigene Karten, Berge formen, Seen anlegen, zwei Kartengrößen
 - **Katastrophen:** Feuer, Tornado, Erdbeben, Hochwasser und Ufo
 
+**Was ist neu gegenüber dem Klassiker?** Alle Unterschiede stehen in der [Funktionsliste](docs/funktionen.md).
+
 ![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys.jpg)
 
 ## Tasten

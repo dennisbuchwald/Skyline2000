@@ -1,0 +1,65 @@
+# Was ist neu gegenüber dem Klassiker?
+
+Skyline 2000 behält den Kern von SimCity 2000: Straße ziehen, Zone malen, Strom anschließen, zusehen, wie die Stadt wächst.
+Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit jeder Version.
+
+**Gut zu wissen:** Die Werkzeuge zum Bauen sind freiwillig. Du kannst auch ganz klassisch Feld für Feld bauen.
+
+## Auf einen Blick
+
+| Thema | Im Klassiker | In Skyline 2000 | Seit |
+| --- | --- | --- | --- |
+| Strom | Leitungen verbinden alles | Straßen bringen den Strom mit, Leitungen gehen weiterhin | 0.2.0 |
+| Wasser | Rohre in einer eigenen Ansicht verlegen | Straßen bringen das Wasser mit | 0.3.0 |
+| Zonen | Leicht und dicht | Leicht, mittel und dicht mit eigenen Gebäuden: Dorf, Altstadt, Skyline | 0.9.0 |
+| Abrechnung | Einmal im Jahr | Jeden Monat | 0.6.0 |
+| Karte | 128 × 128 Felder | Dazu eine große Karte mit vierfacher Fläche | 0.7.0 |
+
+## Bauen
+
+- **Vorschau mit Preis:** Beim Ziehen siehst du sofort, was entsteht und was es kostet.
+- **Zurück und Vor:** Fehler nimmst du mit ⌘Z zurück. *(0.1.0)*
+- **Bauen am Hang:** Gebäude bekommen einen Sockel, Straßen passen das Gelände an. *(0.2.0, 0.8.0)*
+- **Straßenraster:** Ein Rechteck ziehen, und Straßen mit Blöcken in 4 × 4 oder 6 × 6 entstehen. *(0.7.0)*
+- **Kreisverkehr:** Auf eine Kreuzung klicken, der Stau wird weniger. *(0.7.0)*
+- **Verschieben:** Gebäude umsetzen statt abreißen. *(0.7.0)*
+- **Pipette:** Ein Klick auf die Stadt nimmt das passende Werkzeug. *(0.7.0)*
+- **Reihe setzen:** Bäume und Parks im gleichen Abstand. *(0.7.0)*
+- **Block füllen:** Shift + Klick füllt alles bis zur nächsten Straße. *(0.8.0)*
+- **Letzte Auswahl:** Jede Gruppe merkt sich, was du zuletzt gebaut hast. *(0.9.0)*
+- **Auto-Abriss:** Ruinen und Schutt verschwinden von selbst, abschaltbar. *(0.7.0)*
+- **Gebäude erweitern:** Kohlekraftwerk, Gaskraftwerk und Polizei lassen sich einmal ausbauen. *(0.2.0)*
+- **Umbauen durch Drüberziehen:** Zieh eine dichtere Zone über die alte. Du zahlst nur den Unterschied. *(0.2.0)*
+
+## Bürger
+
+- **Bedürfnisse je Haus:** Ein Klick zeigt, was die Bewohner am meisten stört. *(0.8.0)*
+- **Gründe statt Rätsel:** Das Spiel sagt dir, warum ein Feld nicht wächst. *(0.2.0)*
+- **Smileys beim Bauen:** Du siehst vorher, wer sich freut und wer sich ärgert. *(0.8.0)*
+- **Lebensläufe:** Bürger werden älter, lernen und gehen in Rente. *(0.7.0)*
+- **Bürger-Meldungen:** Die Stadt erzählt dir, was gerade los ist. *(0.2.0)*
+
+## Stadt und Umland
+
+- **Meilensteine:** Deine Stadt steigt vom Dorf zur Weltstadt auf. Mit Punkten schaltest du Neues frei. *(0.2.0)*
+- **Stadtviertel:** Gebiete benennen und eigene Regeln festlegen. *(0.2.0)*
+- **Stromhandel:** Strom an die Nachbarn verkaufen oder dort kaufen. *(0.2.0)*
+- **Verträge:** Eine Straße zum Kartenrand bringt Waren, Pendler oder Besucher. *(0.8.0)*
+- **Kredite in Stufen:** Jeder weitere Kredit kostet mehr Zinsen. *(0.6.0)*
+- **Neustart nach der Pleite:** Du kannst Schulden streichen und weiterspielen. *(0.6.0)*
+
+## Karte und Bedienung
+
+- **Karten mit Vorschau:** Fünf Landschaften, Regler für Berge, Wasser und Bäume. *(0.4.0)*
+- **Tastatur:** WASD bewegt die Karte, jedes Werkzeug hat eine Taste, F1 zeigt alle. *(0.8.0)*
+- **Moderne Grafik:** Alle Gebäude sind neu gebaut, mit Schatten, Rauch und fließendem Wasser.
+- **Eigene Musik und Geräusche** mit getrennten Reglern. *(0.3.0)*
+
+## Was klassisch bleibt
+
+- Blick von schräg oben auf Kacheln
+- Zonen für Wohnen, Gewerbe und Industrie, dazu die Nachfrage-Balken
+- Kraftwerke von Kohle bis Fusion, Arcologien und Geschenke wie die Bürgermeister-Villa
+- Katastrophen, sogar das Ufo
+
+Den Verlauf je Version findest du im [Changelog](../CHANGELOG.md).
