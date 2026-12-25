@@ -1,0 +1,20 @@
+# Public repository: only our own work belongs in here.
+# Private templates and anything made from them never do.
+/Original-Assets/
+/Skyline-2000-Dokumentation.*
+/bilder/
+/vorschau/
+
+# Big raw renders, can be made again with werkzeuge/
+/assets/
+/Claude outputs/
+/Skyline 2000.app/
+
+.godot/
+__pycache__/
+.DS_Store
+.claude/
+*.sav
+
+# Works on private templates only
+/werkzeuge/packen.py

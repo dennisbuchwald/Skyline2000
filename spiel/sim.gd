@@ -1,0 +1,967 @@
+class_name Sim extends RefCounted
+## City simulation, independent of any drawing. Rules follow Skyline-2000-Dokumentation.md.
+
+const N := 128
+const M := 64
+const ROAD := 29
+const AVENUE := 30
+const LINE := 14
+const PARK := 13
+enum { OK, BUILDING, ABANDONED }
+
+## name, tile, size, price, supply (power units), base income/upkeep per year
+const RAIL := 44
+const CROSS_A := 45 ## road along a, rail along b
+const CROSS_B := 46
+const THINGS := {
+	"coal": {"name": "Kohlekraftwerk", "tile": 207, "size": 4, "price": 4000, "power": 704, "dirt": 50, "note": "Viel Strom, sehr schmutzig"},
+	"oil": {"name": "Ölkraftwerk", "tile": 202, "size": 4, "price": 6600, "power": 768, "dirt": 25, "note": "Viel Strom, schmutzig"},
+	"gas": {"name": "Gaskraftwerk", "tile": 201, "size": 4, "price": 2000, "power": 176, "dirt": 10, "note": "Gut für den Anfang"},
+	"wind": {"name": "Windrad", "tile": 200, "size": 1, "price": 100, "power": 9, "dirt": 0, "note": "Sauber, auf Hügeln stärker"},
+	"solar": {"name": "Solarkraftwerk", "tile": 204, "size": 4, "price": 1300, "power": 136, "dirt": 0, "note": "Sauber und günstig"},
+	"atom": {"name": "Atomkraftwerk", "tile": 203, "size": 4, "price": 15000, "power": 1776, "dirt": 2, "note": "Sehr viel Strom, kleines Risiko"},
+	"micro": {"name": "Mikrowellen-Kraftwerk", "tile": 205, "size": 4, "price": 28000, "power": 5680, "dirt": 0, "note": "Strom aus dem All"},
+	"fusion": {"name": "Fusionskraftwerk", "tile": 206, "size": 4, "price": 40000, "power": 8880, "dirt": 2, "note": "Strom für eine Metropole"},
+	"pump": {"name": "Wasserpumpe", "tile": 220, "size": 1, "price": 100, "water": 25, "note": "Am Ufer viel stärker, braucht Strom"},
+	"tower": {"name": "Wasserturm", "tile": 235, "size": 2, "price": 250, "water": 100, "note": "100 Einheiten, überall, ohne Strom"},
+	"clean": {"name": "Klärwerk", "tile": 244, "size": 2, "price": 500, "dirt": 10, "note": "Senkt den Schmutz der ganzen Stadt"},
+	"police": {"name": "Polizei", "tile": 210, "size": 3, "price": 500, "upkeep": 100, "fund": "police", "note": "Senkt die Kriminalität im Umkreis"},
+	"fire": {"name": "Feuerwehr", "tile": 211, "size": 3, "price": 500, "upkeep": 100, "fund": "fire", "note": "Löscht Brände im Umkreis"},
+	"prison": {"name": "Gefängnis", "tile": 216, "size": 4, "price": 3000, "upkeep": 100, "fund": "police", "dirt": 10, "note": "Macht jede Wache stärker"},
+	"hospital": {"name": "Krankenhaus", "tile": 209, "size": 3, "price": 500, "upkeep": 50, "fund": "health", "note": "Reicht für 10.000 Einwohner"},
+	"school": {"name": "Schule", "tile": 214, "size": 3, "price": 250, "upkeep": 25, "fund": "school", "note": "Reicht für 8.000 Einwohner"},
+	"college": {"name": "Hochschule", "tile": 217, "size": 4, "price": 1000, "upkeep": 100, "fund": "school", "note": "Reicht für 25.000 Einwohner"},
+	"library": {"name": "Bibliothek", "tile": 245, "size": 2, "price": 500, "fund": "school", "upkeep": 10, "note": "Hebt die Bildung etwas"},
+	"museum": {"name": "Museum", "tile": 212, "size": 3, "price": 1000, "fund": "school", "upkeep": 20, "cap": 200, "note": "Bildung und Freizeit"},
+	"bus": {"name": "Busbahnhof", "tile": 236, "size": 2, "price": 250, "upkeep": 25, "fund": "transit", "dirt": 3, "note": "Halbiert neuen Verkehr im Umkreis"},
+	"station": {"name": "Bahnhof", "tile": 237, "size": 2, "price": 500, "upkeep": 25, "fund": "transit", "dirt": 4, "note": "Zwei Bahnhöfe mit Schienen verbinden"},
+	"metro": {"name": "U-Bahn-Station", "tile": 302, "size": 1, "price": 750, "upkeep": 25, "fund": "transit", "note": "Ab zwei Stationen, Tunnel sind dabei"},
+	"harbor": {"name": "Hafen", "tile": 300, "size": 4, "price": 3000, "upkeep": 100, "fund": "transit", "dirt": 10, "note": "Direkt am Wasser. Mehr Platz für Industrie"},
+	"airport": {"name": "Flughafen", "tile": 301, "size": 6, "price": 8000, "upkeep": 200, "fund": "transit", "dirt": 10, "note": "Mehr Platz für Gewerbe"},
+	"park": {"name": "Kleiner Park", "tile": 13, "size": 1, "price": 20, "note": "Hebt den Landwert"},
+	"bigpark": {"name": "Großer Park", "tile": 213, "size": 3, "price": 150, "cap": 450, "note": "Freizeit und Landwert"},
+	"zoo": {"name": "Zoo", "tile": 218, "size": 4, "price": 3000, "cap": 2400, "note": "Viel Freizeit"},
+	"stadium": {"name": "Stadion", "tile": 215, "size": 4, "price": 5000, "cap": 2400, "dirt": 4, "note": "Viel Freizeit"},
+	"villa": {"name": "Bürgermeister-Villa", "tile": 243, "size": 2, "price": 0, "gift": 2000, "note": "Dein Zuhause"},
+	"hall": {"name": "Rathaus", "tile": 208, "size": 3, "price": 0, "gift": 10000, "note": "Zeigt, dass du es ernst meinst"},
+	"statue": {"name": "Statue", "tile": 219, "size": 1, "price": 0, "gift": 30000, "note": "Von dankbaren Bürgern"},
+	"lookout": {"name": "Aussichtsturm", "tile": 255, "size": 4, "price": 0, "gift": 50000, "cap": 2400, "note": "Wahrzeichen und Freizeit"},
+	"arc1": {"name": "Arcologie Pyramide", "tile": 251, "size": 4, "price": 100000, "gift": 60000, "people": 55000, "dirt": 25, "note": "55.000 Bewohner"},
+	"arc2": {"name": "Arcologie Wald", "tile": 252, "size": 4, "price": 120000, "gift": 60000, "people": 30000, "dirt": 10, "note": "30.000 Bewohner, sauber"},
+	"arc3": {"name": "Arcologie Turm", "tile": 253, "size": 4, "price": 150000, "gift": 60000, "people": 45000, "dirt": 12, "note": "45.000 Bewohner"},
+	"arc4": {"name": "Arcologie Kuppel", "tile": 254, "size": 4, "price": 200000, "gift": 60000, "people": 65000, "dirt": 15, "note": "65.000 Bewohner"},
+}
+const FUNDS := {"police": "Polizei", "fire": "Feuerwehr", "health": "Gesundheit", "school": "Bildung", "transit": "Bus, Bahn, Häfen"}
+## name, effect, yearly money in shares of 1 % tax from homes, shops, industry
+const LAWS := {
+	"sales": ["Umsatzsteuer", "Mehr Geld, bremst Gewerbe", [0, 1, 0]], "income": ["Einkommensteuer", "Mehr Geld, bremst Wohnen", [1, 0, 0]],
+	"parking": ["Parkbußen", "Mehr Geld", [.5, 0, 0]], "gambling": ["Glücksspiel", "Viel Geld, mehr Kriminalität", [0, 2, 0]],
+	"watch": ["Nachbarschaftswache", "Weniger Kriminalität überall", [-.33, 0, 0]], "volunteer": ["Freiwillige Feuerwehr", "Brandschutz überall", [-.33, 0, 0]],
+	"clinic": ["Kostenlose Kliniken", "Bessere Gesundheit", [-.5, 0, 0]], "reading": ["Leseförderung", "Bessere Bildung", [-.17, 0, 0]],
+	"beauty": ["Stadtverschönerung", "Wohnen wächst schneller", [-.25, 0, 0]], "carnival": ["Karneval", "Gewerbe wächst schneller", [0, -.33, 0]],
+	"promo": ["Wirtschaftswerbung", "Industrie wächst schneller", [0, 0, -1]], "saving": ["Energiesparen", "Strom reicht 8 % weiter", [-.3, -.3, -.3]],
+	"green": ["Umweltauflagen", "Weniger Schmutz, bremst Industrie", [0, 0, -1]],
+}
+const LEVELS := {"easy": ["Leicht", 20000, 100], "normal": ["Mittel", 10000, 60], "hard": ["Schwer", 5000, 30]}
+const DISASTERS := {"fire": "Feuer", "tornado": "Tornado", "quake": "Erdbeben", "flood": "Hochwasser", "ufo": "Ufo"}
+const EXTENDABLE := ["coal", "gas", "police"]
+static var by_tile := {}
+const UNLOCKS := {
+	"avenue": ["Allee", 1], "bigpark": ["Großer Park", 1], "district": ["Stadtviertel", 1], "trade": ["Stromhandel", 1],
+	"solar": ["Solarkraftwerk", 1], "zoo": ["Zoo", 2], "stadium": ["Stadion", 2], "atom": ["Atomkraftwerk", 3],
+	"harbor": ["Hafen", 1], "metro": ["U-Bahn", 1], "college": ["Hochschule", 1], "airport": ["Flughafen", 2], "micro": ["Mikrowellen-Kraftwerk", 3], "fusion": ["Fusionskraftwerk", 3],
+}
+const MILESTONES := [[100, "Siedlung"], [500, "Dorf"], [1500, "Kleinstadt"], [4000, "Stadt"], [10000, "Große Stadt"], [25000, "Großstadt"], [60000, "Metropole"], [120000, "Weltstadt"]]
+const UNITS := [0, 1, 8, 12, 36] ## people or jobs per stage, in tens
+const SIDE := [0, 1, 2, 2, 3]
+const TILES := { ## kind -> stage -> first and last tile
+	0: [null, [112, 123], [140, 144], [145, 147], [174, 177]],
+	1: [null, [124, 131], [148, 152], [153, 157], [178, 187]],
+	2: [null, [132, 135], [158, 161], [162, 165], [188, 193]],
+}
+const TAX_EFFECT := [200, 160, 120, 100, 75, 50, 25, 0, -25, -50, -100, -150, -200, -250, -300, -350, -400, -450, -500, -550, -600]
+const LV_GATE := [0, 0, 32, 96, 192]
+const KIND_NAME := ["Wohnen", "Gewerbe", "Industrie"]
+
+var rng := RandomNumberGenerator.new()
+var tile := PackedInt32Array()
+var zone := PackedInt32Array() ## 0 none, 1-2 homes, 3-4 shops, 5-6 industry; even = dense
+var anchor := PackedInt32Array() ## top left cell of the building here, -1 = none
+var stage := PackedInt32Array()
+var state := PackedInt32Array()
+var level := PackedInt32Array()
+var district := PackedInt32Array()
+var powered := PackedByteArray()
+var traffic := PackedInt32Array()
+var land := PackedInt32Array()
+var wet := PackedByteArray()
+var slope := PackedByteArray()
+var goals := PackedByteArray() ## per road cell: bits of zone kinds within reach
+var dirt := PackedInt32Array()
+var value := PackedInt32Array()
+var crime := PackedInt32Array()
+var dense := PackedInt32Array()
+
+var day := 0
+var money := 20000
+var tax := [7, 7, 7]
+var demand := [0.0, 0.0, 0.0]
+var units := [0, 0, 0] ## tens of residents, shop jobs, industry jobs
+var units_relief := [0, 0, 0]
+var caps := [1500, 1500, 1500]
+var power_use := 0
+var power_max := 0
+var power_trade := 0 ## bought (+) or sold (-) units
+var edge_road := false
+var points := 0
+var reached := 0
+var unlocked := {}
+var all_unlocked := false
+var districts := [] ## {name, quiet, relief}
+var feed := [] ## {text, cell, day}
+var said := {}
+var changed := {} ## cells the view has to redraw
+var goals_dirty := true
+var watered := PackedByteArray()
+var fire_cover := PackedInt32Array()
+var police_cover := PackedInt32Array()
+var fires := {} ## cell -> day it started
+var wrecks := {} ## destroyed ways: cell -> tile, for one click repair
+var storm := {} ## {kind, x, y, dx, dy, left}
+var disasters := true
+var game_level := "easy"
+var start_year := 2000
+var water_use := 0
+var water_max := 0
+var laws := {}
+var funds := {"police": 100, "fire": 100, "health": 100, "school": 100, "transit": 100}
+var loans := [] ## interest of every open 10,000 loan
+var eq := 60.0
+var health := 60.0
+var counts := {}
+var built := {} ## gifts already placed
+var arc_people := 0
+var empty_homes := 0
+var complaints := []
+var approval := 60
+var riders := 0
+var corner := PackedByteArray() ## terrain height at the (N + 1)² cell corners
+var hub := PackedInt32Array() ## per road cell: transit net within reach, 0 none
+var nets := {} ## net -> road cells next to its stops
+var bus_near := PackedByteArray()
+var rail_edge := {}
+var history := []
+var redo_stack := []
+
+func _init(map := {}, seed_ := 0) -> void:
+	if seed_: rng.seed = seed_
+	else: rng.randomize()
+	for arr in [tile, zone, stage, state, level, district, traffic, land, hub]: arr.resize(N * N)
+	anchor.resize(N * N); anchor.fill(-1)
+	for arr in [powered, wet, slope, goals, watered, bus_near]: arr.resize(N * N)
+	for arr in [dirt, value, crime, dense, fire_cover, police_cover]: arr.resize(M * M)
+	if by_tile.is_empty():
+		for k in THINGS: by_tile[THINGS[k].tile] = k
+	if map:
+		for a in N:
+			for b in N:
+				var i := a * N + b
+				land[i] = int(map.LAND[a][b]); wet[i] = 1 if int(map.WATER[a][b]) > 0 else 0
+				slope[i] = 1 if int(map.XTER[a][b]) == 1 else 0
+				var t := int(map.BAUM[a][b]); tile[i] = t + 5 if t else 0
+	for n in ["Altstadt", "Nordviertel", "Südviertel", "Hafenviertel", "Neustadt"]: districts.append({"name": n, "quiet": false, "relief": false})
+	_corners(); _environment()
+
+func _corners() -> void:
+	corner.resize((N + 1) * (N + 1))
+	for a in N + 1:
+		for b in N + 1:
+			var flat := -1; var any := 0
+			for j in [at(a - 1, b - 1), at(a - 1, b), at(a, b - 1), at(a, b)]:
+				if j < 0: continue
+				any = maxi(any, land[j])
+				if not slope[j]: flat = maxi(flat, land[j])
+			corner[a * (N + 1) + b] = flat if flat >= 0 else any
+func corners_of(i: int) -> Array: # order: back, right, front, left
+	if not slope[i]: return [land[i], land[i], land[i], land[i]]
+	var c := i / N * (N + 1) + i % N; return [corner[c], corner[c + N + 1], corner[c + N + 2], corner[c + 1]]
+## Lowest and highest ground below a footprint; a building stands on the highest point.
+func ground(o: int, s: int) -> Vector2i:
+	if s == 1 and not slope[o]: return Vector2i(land[o], land[o])
+	var lo := 99; var hi := 0
+	for x in s:
+		for y in s:
+			var j := o + x * N + y
+			if slope[j]:
+				for h in corners_of(j): lo = mini(lo, h); hi = maxi(hi, h)
+			else: lo = mini(lo, land[j]); hi = maxi(hi, land[j])
+	return Vector2i(lo, hi)
+
+static func at(a: int, b: int) -> int: return a * N + b if a >= 0 and b >= 0 and a < N and b < N else -1
+static func is_road(t: int) -> bool: return t == ROAD or t == AVENUE or t == CROSS_A or t == CROSS_B
+static func is_rail(t: int) -> bool: return t >= RAIL and t <= CROSS_B
+static func is_rubble(t: int) -> bool: return t >= 1 and t <= 4
+static func is_tree(t: int) -> bool: return t >= 6 and t <= 12
+func kind(i: int) -> int: return (zone[i] - 1) >> 1 if zone[i] else -1
+func has_building(i: int) -> bool: return anchor[i] >= 0
+func side(i: int) -> int:
+	if stage[i] > 0: return SIDE[stage[i]]
+	var k := thing_at(i)
+	return THINGS[k].size if k else 1
+func thing_at(i: int) -> String:
+	return by_tile.get(tile[i], "")
+func month() -> int: return day / 25
+func residents() -> int: return units[0] * 10 + arc_people
+func fund(k: String) -> float: return funds[k] / 100.0
+func law(k: String) -> bool: return laws.get(k, false)
+func has(k: String) -> bool:
+	if THINGS.has(k) and THINGS[k].has("gift"): return all_unlocked or units[0] * 10 >= THINGS[k].gift
+	return all_unlocked or not UNLOCKS.has(k) or unlocked.has(k)
+func roll() -> int: return rng.randi_range(0, 32767)
+func say(key: String, text: String, cell := -1, pause := 12) -> void:
+	if said.has(key) and month() - said[key] < pause: return
+	said[key] = month(); feed.push_front({"key": key, "text": text, "cell": cell, "day": day})
+	if feed.size() > 40: feed.pop_back()
+
+# --- time ---------------------------------------------------------------
+
+func tick() -> void:
+	var d := day % 25
+	match d:
+		0: _month_start()
+		1: _power()
+		2: _scan()
+		4: _water()
+		5: _people()
+		19:
+			for i in N * N:
+				if traffic[i]: traffic[i] = traffic[i] * 3 / 4
+		21: _census()
+		22: _milestones()
+		23: _chance()
+		24: _voices()
+	if d == 3: _smooth()
+	if d >= 3 and d <= 18: _grow(d - 3)
+	if fires: _burn()
+	if storm: _storm_step()
+	day += 1
+
+func _month_start() -> void:
+	if day > 0 and month() % 12 == 0:
+		var f := forecast(); money += f.total
+		say("year", "Jahresabschluss: %+d $." % f.total, -1, 1)
+		if money < 0: say("debt", "Die Stadtkasse ist leer. Erhöhe Steuern oder spare.", -1, 6)
+
+func forecast() -> Dictionary:
+	var income := 0.0; var laws_sum := 0.0
+	for k in 3:
+		var base: float = (units[k] - units_relief[k] * .5) * 10.0 / 75.0; income += base * tax[k]
+		for l in laws:
+			if laws[l]: laws_sum += units[k] * 10.0 / 75.0 * LAWS[l][2][k]
+	income += arc_people / 3.0 * tax[0] / 75.0
+	var roads := 0; var services := {}
+	for f in FUNDS: services[f] = 0
+	for i in N * N:
+		var t := tile[i]
+		if is_road(t) or is_rail(t): roads += 5 if wet[i] else (4 if t == RAIL else (2 if t == AVENUE else 1))
+		elif anchor[i] == i and not stage[i]:
+			var th: Dictionary = THINGS.get(thing_at(i), {})
+			if th.has("upkeep"): services[th.fund] += th.upkeep * (1 + .5 * level[i])
+	var trade := int(-3.0 * power_trade if power_trade > 0 else -.5 * power_trade); var interest := 0
+	for l in loans: interest += 100 * l
+	var out := {"tax": int(income), "laws": int(laws_sum), "roads": -roads / 10, "trade": trade, "loans": -interest}
+	for f in FUNDS: out[f] = -int(services[f] * fund(f))
+	var total := 0
+	for k in out: total += out[k]
+	out.total = total
+	return out
+
+func can_borrow() -> bool: return loans.size() < mini(20, 2 + residents() / 2000)
+func borrow() -> bool:
+	if not can_borrow(): return false
+	loans.append(4 + loans.size() / 2); money += 10000; return true
+func repay() -> bool:
+	if loans.is_empty() or money < 10000: return false
+	loans.pop_front(); money -= 10000; return true
+
+# --- power --------------------------------------------------------------
+
+func _conducts(i: int) -> bool: return ( anchor[i] >= 0 or zone[i] > 0 or is_road(tile[i]) or tile[i] == LINE)
+
+func supply(i: int) -> int:
+	var k := thing_at(i)
+	if not k or not THINGS[k].has("power"): return 0
+	var p: int = THINGS[k].power
+	if k == "wind": p = clampi((rng.randi_range(0, 12) + land[i] * 2) / 2, 0, 18)
+	return (p + p / 2 * level[i]) * (13 if law("saving") else 12) / 12
+
+func _power() -> void:
+	var before := powered.duplicate()
+	powered.fill(0); power_use = 0; power_max = 0; power_trade = 0; edge_road = false
+	var seen := PackedByteArray(); seen.resize(N * N)
+	var need_total := 0; var starts := []
+	for i in N * N:
+		if anchor[i] == i and supply(i) > 0: starts.append(i)
+		elif is_road(tile[i]) and _on_edge(i): edge_road = true
+	if has("trade") and edge_road: # an outside road can feed a net without any plant
+		for i in N * N:
+			if is_road(tile[i]) and _on_edge(i): starts.append(i)
+	for s in starts:
+		if seen[s]: continue
+		var queue := PackedInt32Array([s]); seen[s] = 1; var head := 0; var cap := 0; var linked := false
+		while head < queue.size():
+			var i := queue[head]; head += 1
+			if anchor[i] == i: cap += supply(i)
+			if is_road(tile[i]) and _on_edge(i): linked = true
+			var a := i / N; var b := i % N
+			for j in [at(a + 1, b), at(a - 1, b), at(a, b + 1), at(a, b - 1)]:
+				if j >= 0 and not seen[j] and _conducts(j): seen[j] = 1; queue.append(j)
+		var need := 0
+		for i in queue:
+			if anchor[i] >= 0: need += 1
+		need_total += need
+		var limit := cap; linked = linked and has("trade")
+		if linked:
+			if need > cap: var buy := mini(need - cap, 400); power_trade += buy; limit += buy
+			else: power_trade -= mini(cap - need, 400)
+		power_max += cap; var used := 0
+		for i in queue:
+			if anchor[i] >= 0:
+				if used >= limit: continue
+				used += 1
+			if used < limit or anchor[i] >= 0 or linked: powered[i] = 1
+		power_use += used
+		if need > limit: say("short", "Der Strom reicht nicht. Baue ein Kraftwerk oder baue eins aus.", s, 6)
+		elif cap > 0 and need > cap * .9 and not linked: say("tight", "Kraftwerke zu 90 % ausgelastet.", s, 12)
+	for i in N * N:
+		if before[i] != powered[i] and anchor[i] >= 0: changed[i] = true
+
+## Water runs below roads and buildings, so it needs no pipes of its own.
+func water_supply(i: int) -> int:
+	match tile[i]:
+		235: return 100
+		220:
+			if not powered[i]: return 0
+			var near := 0
+			for x in range(-1, 2):
+				for y in range(-1, 2):
+					var j := at(i / N + x, i % N + y)
+					if j >= 0 and wet[j]: near += 1
+			return 25 + 10 * mini(near, 8)
+	return 0
+
+func _water() -> void:
+	watered.fill(0); water_use = 0; water_max = 0
+	var seen := PackedByteArray(); seen.resize(N * N); var starts := []
+	for i in N * N:
+		if anchor[i] == i and water_supply(i) > 0: starts.append(i)
+	for s in starts:
+		if seen[s]: continue
+		var queue := PackedInt32Array([s]); seen[s] = 1; var head := 0; var cap := 0
+		while head < queue.size():
+			var i := queue[head]; head += 1
+			if anchor[i] == i: cap += water_supply(i)
+			var a := i / N; var b := i % N
+			for j in [at(a + 1, b), at(a - 1, b), at(a, b + 1), at(a, b - 1)]:
+				if j >= 0 and not seen[j] and tile[j] != LINE and _conducts(j): seen[j] = 1; queue.append(j)
+		water_max += cap; var used := 0
+		for i in queue:
+			if anchor[i] >= 0:
+				if used >= cap: continue
+				used += 1
+			watered[i] = 1
+		water_use += used
+
+func _on_edge(i: int) -> bool: return i / N == 0 or i / N == N - 1 or i % N == 0 or i % N == N - 1
+
+# --- environment --------------------------------------------------------
+
+func _emission(i: int) -> int:
+	var k := thing_at(anchor[i]) if anchor[i] >= 0 else ""
+	if k: return THINGS[k].get("dirt", 0)
+	if anchor[i] >= 0 and kind(i) == 2 and state[anchor[i]] == OK: return int([0, 6, 12, 18, 24][stage[anchor[i]]] * (.75 if eq > 100 else 1.0))
+	return 0
+
+var _w := {}
+func _environment() -> void: _scan(); _smooth()
+
+func _scan() -> void:
+	var sx := 0.0; var sy := 0.0; var cnt := 0
+	var raw := PackedInt32Array(); raw.resize(M * M); var base := raw.duplicate(); var dn := raw.duplicate(); var kinds := raw.duplicate(); var ruin := raw.duplicate(); var police := raw.duplicate(); var guard := raw.duplicate()
+	var jail := 1.0 + .25 * mini(counts.get("prison", 0), 4)
+	for i in N * N:
+		var a := i / N; var b := i % N; var c := (a >> 1) * M + (b >> 1); var t := tile[i]
+		raw[c] += traffic[i] / (10 if t == AVENUE else 5) + _emission(i)
+		if wet[i]: base[c] += 12
+		elif is_tree(t) or t == PARK: base[c] += 20
+		elif is_rubble(t): base[c] -= 20
+		elif t == 213 or t == 218: base[c] += 40
+		elif t == AVENUE: base[c] += 12
+		elif slope[i]: base[c] += 12
+		elif anchor[i] < 0 and not is_road(t): base[c] += 4
+		if anchor[i] >= 0:
+			if watered[i]: base[c] += 6
+			sx += a; sy += b; cnt += 1; var s := anchor[i]
+			if stage[s]:
+				if state[s] == OK: dn[c] += UNITS[stage[s]] * 8 / (SIDE[stage[s]] * SIDE[stage[s]])
+				if state[s] == ABANDONED: ruin[c] = 1
+			if s == i and t == 210: _spread(police, a, b, int((250 + 125 * level[i]) / (1 if powered[i] else 2) * fund("police") * jail))
+			if s == i and t == 211: _spread(guard, a, b, int(250 / (1 if powered[i] else 2) * fund("fire")))
+		if zone[i]: kinds[c] = kind(i) + 1
+	if law("watch"):
+		for c in M * M: police[c] += 24
+	if law("volunteer"):
+		for c in M * M: guard[c] += 40
+	fire_cover = guard; police_cover = police
+	_w = {"raw": raw, "base": base, "dn": dn, "kinds": kinds, "ruin": ruin, "police": police, "cnt": cnt, "ca": sx / maxi(cnt, 1), "cb": sy / maxi(cnt, 1)}
+
+func _smooth() -> void:
+	if _w.is_empty(): _scan()
+	var raw: PackedInt32Array = _w.raw; var base: PackedInt32Array = _w.base; var dn: PackedInt32Array = _w.dn; var kinds: PackedInt32Array = _w.kinds; var ruin: PackedInt32Array = _w.ruin; var police: PackedInt32Array = _w.police
+	var cnt: int = _w.cnt; var ca: float = _w.ca; var cb: float = _w.cb; var nd := PackedInt32Array(); nd.resize(M * M); var nv := nd.duplicate(); var nc := nd.duplicate()
+	var less := (1 if law("green") else 0) + (1 if water_use and counts.get("clean", 0) * 2000 >= water_use else 0)
+	for c in M * M: raw[c] += dirt[c]
+	for x in M:
+		for y in M:
+			var c := x * M + y; var around := 0; var ab := 0; var n := 0
+			for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+				var p: int = x + d[0]; var q: int = y + d[1]
+				if p >= 0 and q >= 0 and p < M and q < M: around += dirt[p * M + q]; ab += base[p * M + q]; n += 1
+			nd[c] = mini(255, (2 * raw[c] + around) / (4 + n + less))
+			var near := maxf(0, 90 - 1.5 * Vector2(x * 2 - ca, y * 2 - cb).length()) if cnt else 0.0
+			var v := (base[c] + ab) / (1.0 + n) * 1.4
+			match kinds[c]:
+				1: v += near / 2 - nd[c] / 5.0 - crime[c] / 3.0 + (21 if dn[c] < 40 else 0)
+				2: v += near - nd[c] / 4.0 - crime[c] / 3.0 + dn[c] / 3.0
+				3: v += near / 4 - nd[c] / 16.0 - crime[c] / 4.0 + (21 if dn[c] > 60 else 0)
+				_: v += near / 2 - nd[c] / 5.0
+			if ruin[c]: v /= 2
+			nv[c] = clampi(int(v), 0, 255); nc[c] = clampi(dn[c] - police[c] / 2 - nv[c] / 4 + (16 if law("gambling") and dn[c] else 0), 0, 255)
+	dirt = nd; value = nv; dense = dn
+	for x in M:
+		for y in M:
+			var s := 0; var n := 0
+			for p in range(maxi(0, x - 1), mini(M, x + 2)):
+				for q in range(maxi(0, y - 1), mini(M, y + 2)): s += nc[p * M + q]; n += 1
+			crime[x * M + y] = s / n
+
+func _spread(map: PackedInt32Array, a: int, b: int, power: int) -> void:
+	for x in range(maxi(0, a / 2 - 10), mini(M, a / 2 + 11)):
+		for y in range(maxi(0, b / 2 - 10), mini(M, b / 2 + 11)):
+			map[x * M + y] += int(power * maxf(0, 1 - Vector2(x - a / 2, y - b / 2).length() / 10))
+
+func coarse(map: PackedInt32Array, i: int) -> int: return map[(i / N >> 1) * M + (i % N >> 1)]
+
+# --- trips --------------------------------------------------------------
+
+func _find_goals() -> void:
+	goals.fill(0); goals_dirty = false
+	for i in N * N:
+		if not zone[i]: continue
+		var bit := 1 << kind(i); var a := i / N; var b := i % N
+		for x in range(maxi(0, a - 3), mini(N, a + 4)):
+			for y in range(maxi(0, b - 3), mini(N, b + 4)):
+				if is_road(tile[x * N + y]): goals[x * N + y] |= bit
+
+	hub.fill(0); nets = {}; bus_near.fill(0); rail_edge = {}
+	var net_of := {}; var next_net := 2 # net 1 is the metro
+	for i in N * N:
+		if anchor[i] != i: continue
+		match tile[i]:
+			302: _stop(i, 1, 1)
+			236:
+				for x in range(maxi(0, i / N - 9), mini(N, i / N + 11)):
+					for y in range(maxi(0, i % N - 9), mini(N, i % N + 11)): bus_near[x * N + y] = 1
+			237:
+				var net := 0; var rim := []
+				for d in 2: rim.append_array([at(i / N - 1, i % N + d), at(i / N + 2, i % N + d), at(i / N + d, i % N - 1), at(i / N + d, i % N + 2)])
+				for j in rim:
+					if j < 0 or not is_rail(tile[j]): continue
+					if not net_of.has(j):
+						var queue := [j]; net_of[j] = next_net; next_net += 1
+						while queue:
+							var q: int = queue.pop_back()
+							if _on_edge(q): rail_edge[net_of[q]] = true
+							for n in [at(q / N + 1, q % N), at(q / N - 1, q % N), at(q / N, q % N + 1), at(q / N, q % N - 1)]:
+								if n >= 0 and is_rail(tile[n]) and not net_of.has(n): net_of[n] = net_of[q]; queue.append(n)
+					net = net_of[j]
+				if net: _stop(i, net, 2)
+
+func _stop(i: int, net: int, s: int) -> void:
+	var cells := []
+	for x in range(maxi(0, i / N - 3), mini(N, i / N + s + 3)):
+		for y in range(maxi(0, i % N - 3), mini(N, i % N + s + 3)):
+			if is_road(tile[x * N + y]): hub[x * N + y] = net; cells.append(x * N + y)
+	if cells: nets.get_or_add(net, []).append(cells)
+
+func road_near(i: int, reach := 3) -> int:
+	var a := i / N; var b := i % N
+	for r in range(1, reach + 1):
+		for d in range(-r, r + 1):
+			for j in [at(a + r, b + d), at(a - r, b + d), at(a + d, b + r), at(a + d, b - r)]:
+				if j >= 0 and is_road(tile[j]): return j
+	return -1
+
+## One random test drive, exactly like the original: no real path search.
+func trip(i: int, k: int, st: int) -> bool:
+	if goals_dirty: _find_goals()
+	var s: int = SIDE[maxi(st, 1)]; var road := road_near(at(i / N + s / 2, i % N + s / 2), 3 if s < 3 else 4)
+	if road < 0: return false
+	if k == 0 and units[1] + units[2] == 0: return true # the first settlers live off the land
+	var want := 5 if k == 1 else (6 if k == 0 else 3); var from := -1; var path := PackedInt32Array(); var rode := false
+	for step in 75 if st <= 1 else 100:
+		path.append(road); var h := hub[road]
+		if goals[road] & want or (has("trade") and _on_edge(road)) or (h and rail_edge.has(h) and has("trade")):
+			for p in path:
+				if not bus_near[p] or rng.randf() > .5 * fund("transit"): traffic[p] = mini(traffic[p] + maxi(st, 1), 255)
+			return true
+		if h and not rode and nets[h].size() > 1 and rng.randf() < .6 * fund("transit"): # change to rail or metro
+			var stop: Array = nets[h].pick_random(); road = stop.pick_random(); from = -1; rode = true; riders += st * 10; continue
+		var a := road / N; var b := road % N; var next := PackedInt32Array()
+		for j in [at(a + 1, b), at(a - 1, b), at(a, b + 1), at(a, b - 1)]:
+			if j >= 0 and j != from and is_road(tile[j]): next.append(j)
+		var last := road
+		if next.is_empty():
+			if from < 0: return false
+			road = from
+		else: road = next[rng.randi_range(0, next.size() - 1)]
+		from = last
+	return false
+
+# --- growth -------------------------------------------------------------
+
+func _grow(phase: int) -> void:
+	for a in range(phase / 4, N, 4):
+		for b in range(phase % 4, N, 4):
+			var i := a * N + b
+			if zone[i]:
+				if anchor[i] == i: _develop(i)
+				elif anchor[i] < 0 and not wet[i] and not fires.has(i): _settle(i)
+
+func _push(i: int) -> float: # local wish to grow, 0..4000
+	var k := kind(i); var d: float = demand[k]
+	if units[k] >= caps[k]: d = minf(d, 0)
+	if district[i] and districts[district[i] - 1].relief: d += 400
+	return clampf(2000 + d, 0, 4000)
+
+func _settle(i: int) -> void:
+	if not powered[i] or road_near(i) < 0 or demand[kind(i)] <= 0 and units[kind(i)] > 0: return
+	if roll() < _push(i) * 3 and trip(i, kind(i), 1): _put(i, 1, OK)
+
+func _develop(i: int) -> void:
+	if fires.has(i): return
+	var st := stage[i]; var k := kind(i); var push := _push(i)
+	var fine := powered[i] and trip(i, k, st); var decay := (4000 - push) / 2 # half the original rate, else a third of the town stands empty
+	if not fine: push = 0; decay = 4000
+	match state[i]:
+		BUILDING:
+			if roll() < 16384 / st: _put(i, st, OK)
+		ABANDONED:
+			if roll() < push * 15 / st: _put(i, st, OK)
+		OK:
+			if roll() < decay / st:
+				_put(i, st, ABANDONED); say("empty", "Hier zieht jemand aus. Klicke, um den Grund zu sehen.", i, 24)
+			elif st < 4 and fine and demand[k] > 0 and units[k] < caps[k] and roll() < push * 3 / (st + 1): _upgrade(i) # no overbuilding without demand
+
+func max_stage(i: int) -> int:
+	if zone[i] % 2: return 1
+	return 2 if district[i] and districts[district[i] - 1].quiet else 4
+
+func _upgrade(i: int) -> void:
+	var st := stage[i] + 1
+	if st > max_stage(i) or kind(i) != 2 and coarse(value, i) < LV_GATE[st]: return
+	if st == 3: _put(i, 3, BUILDING); return
+	var s: int = SIDE[st]; var own: int = SIDE[st - 1]; var spots := []
+	for da in s - own + 1:
+		for db in s - own + 1: spots.append(at(i / N - da, i % N - db) if i / N >= da and i % N >= db else -1)
+	spots.shuffle()
+	for o in spots:
+		if o >= 0 and _fits(o, s, i, st): _put(o, st, BUILDING); return
+
+func _fits(o: int, s: int, i: int, st: int) -> bool:
+	var a := o / N; var b := o % N
+	if a + s > N or b + s > N: return false
+	for x in s:
+		for y in s:
+			var j := o + x * N + y
+			if zone[j] != zone[i] or wet[j]: return false
+			var q := anchor[j]
+			if q < 0: continue
+			if stage[q] >= st: return false
+			var e: int = SIDE[stage[q]]
+			if q / N < a or q % N < b or q / N + e > a + s or q % N + e > b + s: return false
+	var g := ground(o, s); return g.y - g.x <= 1
+
+func _put(o: int, st: int, sta: int) -> void:
+	var s: int = SIDE[st]; var t := tile[o]
+	if sta == BUILDING: t = rng.randi_range(166, 169) if s == 2 else rng.randi_range(194, 195)
+	elif sta == ABANDONED: t = t if s == 1 else (rng.randi_range(170, 173) if s == 2 else rng.randi_range(196, 197))
+	elif not (s == 1 and stage[o] == 1 and anchor[o] == o): var r: Array = TILES[kind(o)][st]; t = rng.randi_range(r[0], r[1])
+	for x in s:
+		for y in s:
+			var j := o + x * N + y; tile[j] = t; anchor[j] = o; stage[j] = st; state[j] = sta; powered[j] = 1 if sta == BUILDING else powered[j]; changed[j] = true
+
+# --- demand -------------------------------------------------------------
+
+func _census() -> void:
+	var old: int = units[0]; units = [0, 0, 0]; units_relief = [0, 0, 0]; var extra := 0; counts = {}; arc_people = 0; empty_homes = 0; riders = riders / 2
+	for i in N * N:
+		if anchor[i] != i: continue
+		if stage[i]:
+			if state[i] == OK:
+				units[kind(i)] += UNITS[stage[i]]
+				if district[i] and districts[district[i] - 1].relief: units_relief[kind(i)] += UNITS[stage[i]]
+			elif state[i] == ABANDONED and kind(i) == 0: empty_homes += UNITS[stage[i]]
+		else:
+			var k := thing_at(i)
+			if k:
+				extra += THINGS[k].get("cap", 0); counts[k] = counts.get(k, 0) + 1
+				if THINGS[k].has("people"): arc_people += THINGS[k].people / (1 if powered[i] and watered[i] else 2)
+	var r: int = units[0]; var c: int = units[1]; var ind: int = units[2]; var jobs := c + ind
+	var work := old / (1.0 + jobs); var size := (old * 10 + 50000) / 150000.0
+	var goal := [(old / 50.0 + jobs) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf(ind * work * size, old * .15) * (1.1 if eq > 100 else 1.0), maxf(15, ind * work * 1.2)]
+	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0)]
+	for k in 3: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
+	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0), 1500 + 1500 * counts.get("harbor", 0)]
+	if r >= 1500 + extra: say("cap", "Die Leute wollen Freizeit. Baue Park, Zoo oder Stadion.", -1, 12)
+
+func _milestones() -> void:
+	while reached < MILESTONES.size() and residents() >= MILESTONES[reached][0]:
+		reached += 1; points += 3; money += 250 * reached
+		say("m%d" % reached, "Meilenstein: %s. 3 Punkte und %d $." % [MILESTONES[reached - 1][1], 250 * reached], -1, 1)
+
+## Education and health drift slowly towards what the services can carry.
+func _people() -> void:
+	var p := maxf(residents(), 1.0); var s := fund("school")
+	var goal := 60 + 45 * minf(1, counts.get("school", 0) * 8000 * s / p) + 30 * minf(1, counts.get("college", 0) * 25000 * s / p) + 5 * mini(2, counts.get("library", 0) + counts.get("museum", 0)) + (10 if law("reading") else 0)
+	eq += (goal - eq) / 100.0
+	var smog := 0.0; var n := 0; var bad := 0.0; var jam := 0.0; var roads := 0
+	for c in M * M:
+		if dense[c]: smog += dirt[c]; bad += crime[c]; n += 1
+	for i in N * N:
+		if traffic[i]: jam += traffic[i]; roads += 1
+	smog /= maxi(n, 1); bad /= maxi(n, 1); jam /= maxi(roads, 1)
+	health += (50 + 40 * minf(1, counts.get("hospital", 0) * 10000 * fund("health") * (1.5 if law("clinic") else 1.0) / p) - minf(smog / 4, 20) + (5 if watered.has(1) else 0) - health) / 40.0
+	var list := [["Verkehr", minf(jam / 4, 25)], ["Schmutz", smog / 4], ["Kriminalität", bad / 3], ["Hohe Steuern", maxf(0, tax[0] - 7) * 4], ["Leerstand", 50.0 * empty_homes / maxf(units[0] + empty_homes, 1)], ["Zu wenig Bildung", maxf(0, 80 - eq) / 3], ["Zu wenig Ärzte", maxf(0, 70 - health) / 3]]
+	list.sort_custom(func(x, y): return x[1] > y[1]); var sum := 0.0
+	for l in list: sum += l[1]
+	complaints = list.filter(func(l): return l[1] >= 4).slice(0, 3).map(func(l): return l[0]); approval = clampi(int(100 - sum), 0, 100)
+
+# --- trouble --------------------------------------------------------------
+
+func _chance() -> void:
+	if not disasters or residents() < 300: return
+	if rng.randf() < .012 + .0015 * units[2] / 100.0: ignite(_random_building())
+	var lv: Array = LEVELS[game_level]
+	if month() > lv[2] and rng.randi_range(1, lv[2] * 2) == 1: strike(["tornado", "quake", "flood", "ufo"][rng.randi_range(0, 3 if residents() > 20000 else 2)])
+
+func _random_building() -> int:
+	var all := PackedInt32Array()
+	for i in N * N:
+		if anchor[i] == i and stage[i]: all.append(i)
+	return all[rng.randi_range(0, all.size() - 1)] if all.size() else -1
+
+func ignite(i: int, tell := true) -> void:
+	if i < 0 or wet[i] or fires.has(i) or anchor[i] < 0 and not is_tree(tile[i]): return
+	fires[i] = day
+	if tell: say("fire", "Feuer! %s" % ("Die Feuerwehr ist unterwegs." if coarse(fire_cover, i) > 40 else "Hier ist keine Feuerwehr in der Nähe."), i, 1)
+
+func _burn() -> void:
+	for i in fires.keys():
+		var cover := coarse(fire_cover, i); var a: int = i / N; var b: int = i % N
+		if anchor[i] < 0 and not is_tree(tile[i]) or rng.randf() < .02 + cover / 900.0: fires.erase(i); continue
+		if fires.size() < 60 and rng.randf() < .05 * maxf(0, 1 - cover / 160.0): ignite([at(a + 1, b), at(a - 1, b), at(a, b + 1), at(a, b - 1)].pick_random(), false)
+		if day - fires[i] > 25: fires.erase(i); ruin(i)
+
+## Turns whatever stands here into rubble. The zone stays, so the city can rebuild.
+func ruin(i: int) -> void:
+	if i < 0 or wet[i] and not is_road(tile[i]) and not is_rail(tile[i]): return
+	var o := anchor[i] if anchor[i] >= 0 else i; var s := side(o) if anchor[i] >= 0 else 1
+	if not tile[o]: return
+	if is_road(tile[o]) or is_rail(tile[o]) or tile[o] == LINE: wrecks[o] = tile[o]; say("wreck", "Straßen sind zerstört. Unter Stadt kannst du sie reparieren.", o, 2)
+	var tree := is_tree(tile[o]) or wet[o]
+	for x in s:
+		for y in s: var j := o + x * N + y; _clear(j, true); tile[j] = 0 if tree else rng.randi_range(1, 4); changed[j] = true; fires.erase(j)
+	goals_dirty = true
+
+func repair_cost() -> int:
+	var sum := 0
+	for i in wrecks:
+		if anchor[i] < 0 and (is_rubble(tile[i]) or not tile[i]): sum += 50 if wet[i] else 40 if wrecks[i] == AVENUE else 25 if wrecks[i] == RAIL else 10
+	return sum
+func repair() -> bool:
+	var cost := repair_cost()
+	if cost > money: return false
+	for i in wrecks:
+		if anchor[i] < 0 and (is_rubble(tile[i]) or not tile[i]): _clear(i, false); tile[i] = wrecks[i]; changed[i] = true
+	money -= cost; wrecks = {}; goals_dirty = true; return true
+
+func strike(what: String) -> void:
+	var c := _random_building()
+	if c < 0: c = at(64, 64)
+	var a := c / N; var b := c % N
+	match what:
+		"fire":
+			for k in 3: ignite(_random_building())
+		"tornado", "ufo":
+			var ang := rng.randf() * TAU; storm = {"kind": what, "x": a - cos(ang) * 14.0, "y": b - sin(ang) * 14.0, "dx": cos(ang) * .7, "dy": sin(ang) * .7, "left": 45}
+			say("storm", "Ein Tornado zieht auf!" if what == "tornado" else "Ein Ufo ist über der Stadt!", c, 0)
+		"quake":
+			say("quake", "Erdbeben!", c, 0)
+			for x in range(a - 16, a + 17):
+				for y in range(b - 16, b + 17):
+					var j := at(x, y)
+					if j < 0 or rng.randi_range(1, 40) > 1: continue
+					if rng.randf() < .75: ruin(j)
+					else: ignite(j, false)
+		"flood":
+			var hit := 0
+			for i in N * N:
+				if wet[i] or not tile[i] or is_tree(tile[i]) or rng.randf() > .3: continue
+				for d in [at(i / N + 2, i % N), at(i / N - 2, i % N), at(i / N, i % N + 2), at(i / N, i % N - 2)]:
+					if d >= 0 and wet[d]: ruin(i); hit += 1; c = i; break
+			say("flood", "Hochwasser! %d Felder am Ufer sind zerstört." % hit, c, 0)
+
+func _storm_step() -> void:
+	storm.x += storm.dx + rng.randf_range(-.4, .4); storm.y += storm.dy + rng.randf_range(-.4, .4); storm.left -= 1
+	var i := at(int(storm.x), int(storm.y))
+	if i >= 0 and rng.randf() < .45:
+		if storm.kind == "tornado": ruin(i)
+		else: ignite(anchor[i] if anchor[i] >= 0 else i, false)
+	if storm.left <= 0: storm = {}
+
+func unlock(k: String) -> bool:
+	if has(k) or points < UNLOCKS[k][1]: return false
+	points -= UNLOCKS[k][1]; unlocked[k] = true; return true
+
+## First steps for a new mayor: [text, done].
+func guide() -> Array:
+	var road := false; var plant := -1; var homes := false; var work := false; var linked := false
+	for i in N * N:
+		if is_road(tile[i]): road = true
+		if anchor[i] == i and not stage[i] and THINGS.get(thing_at(i), {}).has("power"): plant = i
+		if zone[i]:
+			if kind(i) == 0: homes = true
+			else: work = true
+			if powered[i]: linked = true
+	return [["Ziehe eine Straße", road], ["Setze ein Kraftwerk direkt an die Straße", plant >= 0], ["Ziehe Wohngebiet neben die Straße", homes], ["Ziehe Industrie daneben, das bringt Arbeit", work], ["Strom kommt in den Gebieten an", linked]]
+
+func _hints() -> void:
+	var dark := -1; var far := -1; var n := [0, 0, 0]
+	for i in N * N:
+		if not zone[i]: continue
+		n[kind(i)] += 1
+		if anchor[i] >= 0: continue
+		if not powered[i]: dark = i
+		elif road_near(i) < 0: far = i
+	if dark >= 0: say("dark", "Hier fehlt Strom. Verbinde das Gebiet über eine Straße mit einem Kraftwerk." if power_max else "Ohne Kraftwerk zieht niemand ein.", dark, 6)
+	if far >= 0: say("far", "Hier ist die Straße zu weit weg. Höchstens 3 Felder.", far, 12)
+	if n[0] and not n[1] and not n[2] and units[0] > 5: say("jobs", "Uns fehlt Arbeit. Lege Industrie oder Gewerbe an.", -1, 6)
+	var p := residents()
+	for q in [["fire", 1500, 20000, "Wir wollen eine Feuerwehr."], ["school", 1000, 8000, "Unsere Kinder brauchen eine Schule."], ["hospital", 2000, 10000, "Uns fehlt ein Krankenhaus."], ["police", 1500, 20000, "Wir fühlen uns nicht sicher. Baue eine Polizei."]]:
+		if p > q[1] and counts.get(q[0], 0) * q[2] < p: say("want_" + q[0], q[3], -1, 12)
+	if p > 800 and water_use < power_use * .9: say("water", "Viele Häuser haben kein Wasser. Baue Pumpen am Ufer oder Wassertürme.", -1, 12)
+	if units[2] >= caps[2]: say("harbor", "Die Industrie braucht einen Hafen, um zu wachsen.", -1, 12)
+	if units[1] >= caps[1]: say("airport", "Das Gewerbe braucht einen Flughafen, um zu wachsen.", -1, 12)
+	for k in THINGS:
+		if THINGS[k].has("gift") and not THINGS[k].price and not built.has(k) and units[0] * 10 >= THINGS[k].gift: say("gift_" + k, "Geschenk für dich: %s. Du findest es unter Besonderes." % THINGS[k].name, -1, 24)
+
+func _voices() -> void:
+	_hints()
+	var worst := 0; var smog := 0; var jam := 0
+	for i in N * N:
+		if anchor[i] >= 0 and kind(i) == 0:
+			if coarse(crime, i) > coarse(crime, worst): worst = i
+			if coarse(dirt, i) > coarse(dirt, smog): smog = i
+		if traffic[i] > traffic[jam]: jam = i
+	if coarse(crime, worst) > 60: say("crime", "Hier wird viel eingebrochen. Wir brauchen Polizei.", worst)
+	if coarse(dirt, smog) > 70: say("smog", "Die Luft ist schlecht. Pflanzt Bäume oder zieht die Industrie weg.", smog)
+	if traffic[jam] > 120: say("jam", "Hier ist ständig Stau. Eine Allee würde helfen.", jam)
+	if units[0] > 20 and demand[0] > 1500: say("homes", "Viele wollen herziehen. Es fehlen Wohnungen.", -1, 24)
+
+## Plain reasons why a cell does not grow.
+func why(i: int) -> Array:
+	var out := []
+	if not zone[i]: return out
+	var o := anchor[i] if anchor[i] >= 0 else i; var k := kind(i)
+	if not powered[o]: out.append("Kein Strom")
+	if road_near(o) < 0: out.append("Keine Straße in der Nähe")
+	if not watered[o] and stage[o]: out.append("Kein Wasser: senkt den Landwert")
+	if units[k] >= caps[k]: out.append("Deckel erreicht: mehr Gewerbe oder Freizeit bauen" if k == 0 else "Deckel erreicht")
+	elif demand[k] < 0: out.append("Zu wenig Nachfrage: Es fehlen Arbeitsplätze" if k == 0 else "Zu wenig Nachfrage")
+	if stage[o] and stage[o] < max_stage(o) and k != 2 and coarse(value, o) < LV_GATE[stage[o] + 1]: out.append("Landwert %d, nötig %d" % [coarse(value, o), LV_GATE[stage[o] + 1]])
+	if zone[i] % 2 and stage[o] == 1 and demand[k] > 0: out.append("Leichte Zone: dichte Zone darüberziehen")
+	return out
+
+# --- building -----------------------------------------------------------
+
+func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
+	var p := {"tool": tool, "cells": PackedInt32Array(), "cost": 0, "msg": "", "opt": opt}
+	if from < 0 or to < 0: return p
+	var a := from / N; var b := from % N; var c := to / N; var d := to % N
+	if not has(tool): p.msg = "Noch nicht freigeschaltet"; return p
+	if THINGS.has(tool) and THINGS[tool].has("gift") and not THINGS[tool].price and built.has(tool): p.msg = "Steht schon in der Stadt"; return p
+	if THINGS.has(tool) and tool != "park":
+		var s: int = THINGS[tool].size; var o := at(c - s / 2, d - s / 2)
+		if o < 0 or c - s / 2 + s > N or d - s / 2 + s > N: p.msg = "Kein Platz"; return p
+		p.origin = o; p.cost = THINGS[tool].price
+		for x in s:
+			for y in s:
+				var j := o + x * N + y; p.cells.append(j)
+				if wet[j]: p.msg = "Geht nicht im Wasser"
+				elif anchor[j] >= 0 or is_road(tile[j]) or is_rail(tile[j]): p.msg = "Schon bebaut"
+		var g := ground(o, s)
+		if g.y - g.x > 2 and not p.msg: p.msg = "Zu steil: höchstens 2 Stufen Unterschied"
+		p.cost += (g.y - g.x) * s * s * 10 # the plinth
+		if tool == "harbor" and not p.msg:
+			var shore := false
+			for e in s:
+				for j in [at(o / N - 1, o % N + e), at(o / N + s, o % N + e), at(o / N + e, o % N - 1), at(o / N + e, o % N + s)]:
+					if j >= 0 and wet[j]: shore = true
+			if not shore: p.msg = "Muss direkt am Wasser stehen"
+	elif tool in ["road", "avenue", "line", "rail"]:
+		p.over = {}
+		var path := []; var along := absi(c - a) >= absi(d - b)
+		if along:
+			for x in range(a, c, signi(c - a)) if c != a else []: path.append(at(x, b))
+			for y in range(b, d + (1 if d >= b else -1), 1 if d >= b else -1): path.append(at(c, y))
+		else:
+			for y in range(b, d, signi(d - b)): path.append(at(a, y))
+			for x in range(a, c + (1 if c >= a else -1), 1 if c >= a else -1): path.append(at(x, d))
+		for n in path.size(): _plan_way(p, path, n)
+		if p.cells.is_empty() and not p.msg: p.msg = "Liegt schon"
+	else:
+		for x in range(mini(a, c), maxi(a, c) + 1):
+			for y in range(mini(b, d), maxi(b, d) + 1): _plan_area(p, at(x, y))
+		if p.cells.is_empty() and not p.msg: p.msg = "Hier nicht möglich"
+	if not p.msg and p.cost > money: p.msg = "Zu teuer"
+	return p
+
+func _plan_way(p: Dictionary, path: Array, n: int) -> void:
+	var i: int = path[n]; var t := tile[i]
+	if anchor[i] >= 0: p.msg = "Gebäude im Weg"; return
+	if p.tool == "line":
+		if is_road(t) or t == LINE: return
+		if wet[i]: p.cost += 8
+		p.cost += 2; p.cells.append(i); return
+	var rail: bool = p.tool == "rail"
+	if is_rail(t) if rail else (t == CROSS_A or t == CROSS_B): return
+	if is_road(t) if rail else t == RAIL: # crossing at a right angle only
+		var step: int = path[mini(n + 1, path.size() - 1)] - path[maxi(n - 1, 0)]; var along_a := absi(step) >= N
+		var side_ := N if along_a else 1; var f := i - side_; var g := i + side_; var own := func(j: int) -> bool: return is_road(tile[j]) if rail else is_rail(tile[j])
+		if wet[i] or n > 0 and n < path.size() - 1 and step != 2 * side_ and step != -2 * side_ or own.call(f) or own.call(g): p.msg = "Kreuzung nur im rechten Winkel"; return
+		p.over[i] = (CROSS_B if along_a else CROSS_A) if rail else (CROSS_A if along_a else CROSS_B); p.cost += 50; p.cells.append(i); return
+	if wet[i]:
+		if is_road(t): return
+		if n == 0 or n == path.size() - 1: p.msg = "Brücke muss am Ufer enden"; return
+		if path[n + 1] - i != i - path[n - 1]: p.msg = "Brücken sind gerade"; return
+		p.cost += 75 if rail else 50; p.cells.append(i); return
+	if slope[i]: p.cost += 25
+	if rail: p.cost += 25; p.cells.append(i); return
+	if p.tool == "road" and is_road(t) or t == AVENUE: return
+	p.cost += 10 if p.tool == "road" else (30 if t == ROAD else 40); p.cells.append(i)
+
+func _plan_area(p: Dictionary, i: int) -> void:
+	var t := tile[i]
+	match p.tool:
+		"zone":
+			var z: int = p.opt.zone
+			if wet[i] or is_road(t) or is_rail(t) or t == LINE or t == PARK or zone[i] == z or anchor[i] >= 0 and not stage[i]: return
+			if zone[i] and (zone[i] + 1) >> 1 == (z + 1) >> 1:
+				if z % 2 == 0: p.cost += 5; p.cells.append(i)
+				return
+			if anchor[i] >= 0: return
+			p.cost += 5 if z % 2 else 10; p.cells.append(i)
+		"tree":
+			if not wet[i] and not zone[i] and anchor[i] < 0 and (t == 0 or is_tree(t) and t < 12): p.cost += 3; p.cells.append(i)
+		"park":
+			if not wet[i] and anchor[i] < 0 and not is_road(t) and not is_rail(t) and t != LINE and t != PARK: p.cost += 20; p.cells.append(i)
+		"district":
+			if not wet[i] and district[i] != p.opt.id: p.cells.append(i)
+		"doze":
+			if not t and not zone[i]: return
+			if anchor[i] >= 0:
+				if anchor[i] not in p.cells: p.cells.append(anchor[i]); p.cost += side(anchor[i]) ** 2
+			elif i not in p.cells: p.cells.append(i); p.cost += 1
+
+func apply(p: Dictionary) -> bool:
+	if p.msg or p.cells.is_empty(): return false
+	var touched := {}
+	for i in p.cells:
+		if p.tool == "doze" and anchor[i] == i:
+			var s := side(i)
+			for x in s:
+				for y in s: touched[i + x * N + y] = true
+		else: touched[i] = true
+	var before := _snap(touched.keys())
+	for i in touched:
+		match p.tool:
+			"road", "avenue": _clear(i, false); tile[i] = p.over.get(i, AVENUE if p.tool == "avenue" and not wet[i] else ROAD)
+			"rail": _clear(i, false); tile[i] = p.over.get(i, RAIL)
+			"line": _clear(i, false); tile[i] = LINE
+			"zone": zone[i] = p.opt.zone
+			"tree": tile[i] = 6 if not is_tree(tile[i]) else mini(12, tile[i] + 1)
+			"park": _clear(i, false); tile[i] = PARK
+			"district": district[i] = p.opt.id
+			"doze": _clear(i, anchor[i] >= 0 and stage[i] > 0)
+			_: _clear(i, false); tile[i] = THINGS[p.tool].tile; anchor[i] = p.origin; powered[i] = 1 if THINGS[p.tool].has("power") else 0
+	if THINGS.has(p.tool) and THINGS[p.tool].has("gift"): built[p.tool] = true
+	money -= p.cost
+	_log(before, touched.keys(), p.cost)
+	return true
+
+func extend(i: int) -> bool:
+	var k := thing_at(i)
+	if k not in EXTENDABLE or level[i]: return false
+	var cost: int = THINGS[k].price / 2
+	if money < cost: return false
+	var before := _snap([i]); level[i] = 1; money -= cost; _log(before, [i], cost); return true
+
+func _clear(i: int, keep_zone: bool) -> void:
+	tile[i] = 0; anchor[i] = -1; stage[i] = 0; state[i] = 0; level[i] = 0; powered[i] = 0; traffic[i] = 0
+	if not keep_zone: zone[i] = 0
+
+func _snap(cells: Array) -> Dictionary:
+	var d := {}
+	for i in cells: d[i] = [tile[i], zone[i], anchor[i], stage[i], state[i], level[i], district[i]]
+	return d
+
+func _log(before: Dictionary, cells: Array, cost: int) -> void:
+	for i in cells: changed[i] = true
+	goals_dirty = true; history.append({"before": before, "after": _snap(cells), "cost": cost}); redo_stack.clear()
+	if history.size() > 60: history.pop_front()
+
+func _swap(from: Array, to: Array, want: String, set_: String, sign_: int) -> bool:
+	if from.is_empty(): return false
+	var h: Dictionary = from.back(); var now := _snap(h[want].keys())
+	for i in now: # the city may have grown on these cells since
+		if now[i] != h[want][i] and not (now[i][1] == h[want][i][1] and h[set_][i][1] == 0 and h[want][i][2] < 0 and now[i][2] < 0):
+			from.pop_back(); return false
+	from.pop_back(); to.append(h); money += sign_ * h.cost; goals_dirty = true
+	for i in h[set_]:
+		var v: Array = h[set_][i]; tile[i] = v[0]; zone[i] = v[1]; anchor[i] = v[2]; stage[i] = v[3]; state[i] = v[4]; level[i] = v[5]; district[i] = v[6]; changed[i] = true
+	for k in built.keys():
+		if THINGS[k].tile not in tile: built.erase(k)
+	return true
+func undo() -> bool: return _swap(history, redo_stack, "after", "before", 1)
+func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
+
+# --- save ---------------------------------------------------------------
+
+const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover"]
+func save(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if not f: return false
+	var d := {"version": 1}
+	for k in SAVED: d[k] = get(k)
+	f.store_var(d); return true
+func restore(path: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if not f: return false
+	var d = f.get_var()
+	if not d is Dictionary or d.get("version") != 1: return false
+	for k in SAVED:
+		if d.has(k): set(k, d[k])
+	_corners(); history.clear(); redo_stack.clear(); goals_dirty = true
+	for i in N * N: changed[i] = true
+	return true
