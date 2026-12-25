@@ -1,6 +1,10 @@
 # Skyline 2000
 
-Ein eigenes Städtebauspiel für den Mac. Es spielt sich wie die Klassiker der 90er und sieht modern aus.
+**Stell dir vor, Cities: Skylines und SimCity 2000 hätten ein gemeinsames Kind.**
+
+Die Tiefe und der Spielspaß von Cities: Skylines, so einfach zu spielen wie SimCity 2000. Straße ziehen, Zone malen, zusehen, wie die Stadt lebt. Wer eins von beiden kennt, findet sich sofort zurecht.
+
+Skyline 2000 ist ein eigenes Städtebauspiel für den Mac, von Grund auf neu gebaut.
 
 ![Eine Stadt in Skyline 2000](docs/stadt.jpg)
 
@@ -71,3 +75,5 @@ Am Ende muss `ALL PASSED` stehen. Das gilt für jede Datei, die mit `test_` begi
 ## Rechte
 
 Grafiken, Klänge und Code sind selbst gemacht. Alle Rechte bei Dennis Buchwald, dbw media.
+
+Skyline 2000 ist ein unabhängiges Projekt. Es steht in keiner Verbindung zu den Machern von SimCity oder Cities: Skylines. Die Namen gehören ihren jeweiligen Inhabern und dienen hier nur dem Vergleich.
