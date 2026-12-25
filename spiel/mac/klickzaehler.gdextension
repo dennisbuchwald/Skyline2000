@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "klickzaehler_start"
+compatibility_minimum = "4.5"
+
+[libraries]
+macos = "libklickzaehler.dylib"

@@ -5,6 +5,14 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.13.1 - 25.12.2026: Klicks ohne Gedenksekunde
+
+### Behoben
+- Auf dem Mac kamen Klicks bis zu 0,6 Sekunden zu spät an, wenn ein Fenster-Helfer wie Magnet lief. Das Spiel beantwortet dessen Rückfragen jetzt sofort
+
+### Besser
+- Werkzeuge wechseln schon beim Drücken der Maustaste, nicht erst beim Loslassen
+
 ## 0.13.0 - 25.12.2026: Die Stadt lebt
 
 ### Neu

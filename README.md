@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.11.1.jpg)
 
-**Stand:** Version 0.13.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.13.1, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -82,6 +82,7 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 | `spiel/karten.gd` | Erzeugt neue Karten |
 | `spiel/boden.gd`, `boden.gdshader` | Gelände und Wasser |
 | `spiel/sound.gd` | Musik und Geräusche |
+| `spiel/mac/` | Kleiner Helfer für schnelle Klicks auf dem Mac |
 | `spiel/tests/` | Prüfungen und Test-Spieler |
 | `werkzeuge/` | Baut Gebäude (Blender), Symbole und Klänge (Python) |
 

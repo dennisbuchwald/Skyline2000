@@ -16,3 +16,6 @@ window/dpi/allow_hidpi=true
 renderer/rendering_method="mobile"
 environment/defaults/default_clear_color=Color(0.04, 0.12, 0.17, 1)
 textures/canvas_textures/default_texture_filter=3
+
+[accessibility]
+general/accessibility_support=2

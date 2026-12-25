@@ -852,6 +852,7 @@ func _drive(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if direct and get_window().has_focus():
+		_let_through()
 		var w := get_window(); _ask_mouse(DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT != 0, Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position()) / w.content_scale_factor)
 	if speed: time += dt; clock += dt
 	var budget := 4
@@ -897,6 +898,29 @@ func set_tool(t: String, o := {}) -> void:
 
 func _world(p: Vector2) -> Vector2: return cam.position + (p - get_viewport_rect().size / 2) / cam.zoom
 
+## Window helpers like Magnet stop every click until the game has told them which window lies there. That takes some
+## 35 questions, and Godot answers one per frame: half a second. So as soon as the hardware reports a click that has not
+## come through yet, all questions are answered at once.
+var _counter := ClassDB.class_exists("Klickzaehler") ## native, only on the Mac
+var _hard := -1 ## presses and releases the hardware has seen
+var _soft := -1 ## and those that macOS has let through
+var _owed := 0
+var _owed_at := 0
+var _moved_at := 0
+func _count_clicks() -> void:
+	var c: Vector4i = ClassDB.class_call_static("Klickzaehler", "read"); var hard := c.x + c.y; var soft := c.z + c.w
+	if _hard >= 0:
+		if hard != _hard: _owed += hard - _hard; _owed_at = Time.get_ticks_msec()
+		_owed = maxi(0, _owed - (soft - _soft))
+	_hard = hard; _soft = soft
+func _let_through() -> void:
+	if not _counter: return
+	_count_clicks(); if _owed and Time.get_ticks_msec() - _owed_at > 1000: _owed = 0 # somebody else has taken that click
+	var began := Time.get_ticks_usec(); var most := 14000 if _owed else 1500 if Time.get_ticks_msec() - _moved_at < 100 else 0
+	while Time.get_ticks_usec() - began < most:
+		DisplayServer.process_events(); OS.delay_usec(120)
+		if most > 2000: _count_clicks(); if not _owed: DisplayServer.process_events(); break
+
 ## macOS holds back mouse events for about half a second after a press. So the running game asks the system itself, every frame.
 var direct := OS.get_cmdline_user_args().is_empty() ## tests send their own events
 var _was_down := false
@@ -913,6 +937,7 @@ func _ask_mouse(down: bool, p: Vector2) -> void:
 	if rose and not _held_left and free: _tell_button(true, p)
 	if p != _spot and (_held_left or panning or now):
 		var e := InputEventMouseMotion.new(); e.position = p; e.relative = p - _spot if _spot.is_finite() else Vector2.ZERO; e.shift_pressed = Input.is_key_pressed(KEY_SHIFT); _handle(e)
+	if p != _spot: _moved_at = Time.get_ticks_msec()
 	_spot = p
 	if fell and _held_left: _tell_button(false, p)
 func _tell_button(down: bool, p: Vector2) -> void:

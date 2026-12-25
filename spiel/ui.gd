@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "f
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser, Müll", "tap"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.13.0"
+const VERSION := "0.13.1"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -221,7 +221,7 @@ func _toolbox() -> void:
 	var skin := {}
 	for q in [["normal", "knopf"], ["hover", "knopf_hell"], ["pressed", "knopf_an"], ["hover_pressed", "knopf_an"]]: var x := StyleBoxTexture.new(); x.texture = load("res://grafik/zeichen/%s.svg" % q[1]); x.set_content_margin_all(5); skin[q[0]] = x
 	for t in TOOLS:
-		var b := _pic(g, sym(t[2]), "%s, Taste %s" % [t[1], KEYS[t[0]] if t[0] != "homes" else "H, G, I, Z"], choose.bind(t[0]), 46, 36, true); tool_buttons[t[0]] = b
+		var b := _pic(g, sym(t[2]), "%s, Taste %s" % [t[1], KEYS[t[0]] if t[0] != "homes" else "H, G, I, Z"], choose.bind(t[0]), 46, 36, true); b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS; tool_buttons[t[0]] = b
 		for k in skin: b.add_theme_stylebox_override(k, skin[k])
 	sub = PanelContainer.new(); _dock(sub, Control.PRESET_BOTTOM_LEFT, Vector2(140, -120)); sub.custom_minimum_size.x = 372; sub.hide()
 	var st := PanelContainer.new(); _dock(st, Control.PRESET_TOP_LEFT, Vector2(140, 58)); st.custom_minimum_size = Vector2(230, 0); st.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); st.add_child(h); var w := VBoxContainer.new(); w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; w.add_theme_constant_override("separation", 0); h.add_child(w)
@@ -569,7 +569,7 @@ func _close_up(n: String) -> Texture2D:
 	var q := maxf(c.region.size.x, c.region.size.y); c.margin = Rect2((Vector2(q, q) - c.region.size) / 2, Vector2(q, q) - c.region.size); _cut[n] = c; return c
 
 func _tile(b: Button, art_: String, ok: bool) -> void:
-	b.custom_minimum_size = Vector2(118, 104); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("ok", ok)
+	b.custom_minimum_size = Vector2(118, 104); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("ok", ok); b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	b.add_theme_font_size_override("font_size", 12); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.icon = _close_up(art_) if art_ else null; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.add_theme_constant_override("icon_max_width", 68); b.add_theme_constant_override("h_separation", 2)
 	var on := box(Color("2f8fd0"), 7, 6); on.border_color = Color("8fd4ff"); on.set_border_width_all(1)
