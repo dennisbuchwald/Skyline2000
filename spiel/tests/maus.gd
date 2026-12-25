@@ -89,7 +89,7 @@ func play() -> void:
 	ui.choose("move"); await click(screen(c + 4 * n_ + 4)); check("a click explains moving", s.anchor[c + 4 * n_ + 4] == g and ui.toast_label.text.contains("festhalten"), ui.toast_label.text)
 	await mouse(screen(c + 4 * n_ + 4), null); await mouse(screen(c + 4 * n_ + 4), true); await mouse(screen(c + 4 * n_ - 3), null); await mouse(screen(c + 4 * n_ - 3), false); check("plant moved by mouse", s.anchor[c + 4 * n_ + 4] < 0 and s.anchor[c + 4 * n_ - 3] >= 0, m.plan)
 	await click(ui.tool_buttons.pick.get_global_rect().get_center()); await click(screen(c + 4 * n_ - 3)); check("pipette takes the plant", m.tool == "gas" and ui.current == "energy", [m.tool, ui.current])
-	s.apply(s.plan("zone", c + n_ * 4 + 3, c + n_ * 5 + 4, {"zone": 4})); ui.choose("pick"); await click(screen(c + n_ * 5 + 4)); check("pipette takes the zone", m.tool == "zone" and m.opt == {"zone": 4} and ui.current == "shops", [m.tool, m.opt])
+	s.apply(s.plan("zone", c + n_ * 4 + 3, c + n_ * 5 + 4, {"zone": 3})); ui.choose("pick"); await click(screen(c + n_ * 5 + 4)); check("pipette takes the zone", m.tool == "zone" and m.opt == {"zone": 3} and ui.current == "shops", [m.tool, m.opt])
 	ui.choose("pick"); await click(screen(c)); check("pipette takes the roundabout", m.tool == "round"); ui.choose("pick"); await click(screen(c + 12 * n_ + 12)); check("nothing to copy", m.tool == "pick")
 	ui.found(); await frames(3)
 	for q in buttons(ui.founding): if q.text.begins_with("Groß"): await click(q.get_global_rect().get_center())

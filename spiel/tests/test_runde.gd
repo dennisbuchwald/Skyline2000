@@ -47,7 +47,7 @@ func _init() -> void:
 	check("level streets", built > 60 and after < before / 4, "%d graded, %d of %d sloped cells still lean, slowest plan %.1f ms" % [built, after, before, worst / 1000.0])
 	# neighbours
 	s = flat(); a = s.start / Sim.N; b = s.start % Sim.N; p = put(s, "road", a, b, 127, b); var gate := s.new_exit(p); check("street to the edge is noticed", gate == Sim.at(127, b) and Sim.border(gate) == 0); check("not inside", s.new_exit(put(s, "road", a, b, a, b + 5)) < 0)
-	s.units = [500, 100, 300]; var m0 := s.money; check("treaty", s.sign_treaty(0, "goods") and s.money == m0 - 1000 and s.goods_money() == 220, s.goods_money()); check("budget shows it", s.forecast().goods == 220); check("not asked twice", s.new_exit(p) < 0)
+	s.units = [500, 100, 300, 0]; var m0 := s.money; check("treaty", s.sign_treaty(0, "goods") and s.money == m0 - 1000 and s.goods_money() == 220, s.goods_money()); check("budget shows it", s.forecast().goods == 220); check("not asked twice", s.new_exit(p) < 0)
 	check("change it for free", s.sign_treaty(0, "people") and s.money == m0 - 1000 and s.goods_money() == 0 and s.deals("people") == 1); s.save("user://test_r.sav"); var l := Sim.new(); check("saved", l.restore("user://test_r.sav") and l.treaties == s.treaties and l.towns == s.towns and l.joined[0]); DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_r.sav"))
 	put(s, "doze", 127, b); s.find_exits(); check("no road, no trade", s.deals("") == 0)
 	# needs and opinions

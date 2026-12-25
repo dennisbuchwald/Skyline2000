@@ -15,7 +15,7 @@ func town(s: Sim, power := true) -> void:
 	put(s, "road", 10, 20, 10, 48); put(s, "road", 30, 20, 30, 48); put(s, "road", 50, 20, 50, 48)
 	for r in 4:
 		put(s, "zone", 11, 21 + r * 7, 29, 26 + r * 7, {"zone": 2})
-		put(s, "zone", 31, 21 + r * 7, 39, 26 + r * 7, {"zone": 4 if r < 2 else 6}); put(s, "zone", 40, 21 + r * 7, 49, 26 + r * 7, {"zone": 6})
+		put(s, "zone", 31, 21 + r * 7, 39, 26 + r * 7, {"zone": 3 if r < 2 else 5}); put(s, "zone", 40, 21 + r * 7, 49, 26 + r * 7, {"zone": 5})
 func run(s: Sim, months: int) -> void:
 	for i in months * 25: s.tick()
 func _init() -> void:

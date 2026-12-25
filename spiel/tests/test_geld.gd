@@ -21,7 +21,7 @@ func _init() -> void:
 	check("paid every month", absf(m.money - before - f.total / 12.0) < 30, [m.money - before, f.total / 12]); check("sum adds up", f.total == f.tax + f.laws + f.roads + f.trade + f.loans + Sim.FUNDS.keys().reduce(func(x, k): return x + f[k], 0))
 	m.laws["sales"] = true; check("laws count", m.forecast().laws == m.law_money("sales"))
 	# help and bankruptcy
-	var e := town("easy"); months(e, 12); e.money = -100; e.tax = [0, 0, 0]; months(e, 1); check("the state helps", e.money > 5000 and e.aid == 1, e.money); e.money = -100; months(e, 1); check("twice on easy", e.aid == 2); e.money = -100; months(e, 1); check("not a third time", e.money < 0 and e.aid == 2)
+	var e := town("easy"); months(e, 12); e.money = -100; e.tax = [0, 0, 0, 0]; months(e, 1); check("the state helps", e.money > 5000 and e.aid == 1, e.money); e.money = -100; months(e, 1); check("twice on easy", e.aid == 2); e.money = -100; months(e, 1); check("not a third time", e.money < 0 and e.aid == 2)
 	var x := town("hard"); months(x, 12); x.money = -100; months(x, 1); check("no help on hard", x.money < 1000 and x.aid == 0, x.money); check("not broke yet", not x.broke); x.money = -20500; months(x, 1); check("broke", x.broke); x.fresh_start(); months(x, 1); check("fresh start", not x.broke and x.money > 4000 and x.loans.is_empty(), x.money)
 	var n := town("normal"); months(n, 12); n.money = 500
 	for i in 16384:

@@ -7,7 +7,8 @@ const TW := 64.0
 const TH := 32.0
 const LV := 48.0
 const DAY := [0.0, .5, .17, .03] ## seconds per day at each speed
-const ZONE_COLOR := [Color("35d45f"), Color("3a9bff"), Color("ffd21f")]
+const ZONE_COLOR := {1: Color("a6e85a"), 7: Color("45c23c"), 2: Color("2c8a34"), 3: Color("3a9bff"), 5: Color("ffd21f"), 10: Color("b06cf0")}
+static func zone_color(z: int) -> Color: return ZONE_COLOR.get(z, Color.WHITE)
 const DISTRICT_COLOR := [Color("ff7a59"), Color("5ad1c8"), Color("b78bff"), Color("ffcf4a"), Color("6fb1ff")]
 const SAVE := "user://stadt.sav" ## the only slots up to 0.9, still readable
 const AUTO := "user://automatisch.sav"
@@ -71,7 +72,7 @@ func _ready() -> void:
 	var w := get_window(); var scale_ := DisplayServer.screen_get_scale(); w.content_scale_factor = scale_
 	var room := DisplayServer.screen_get_usable_rect(); w.size = Vector2i(mini(int(1440 * scale_), room.size.x), mini(int(860 * scale_), room.size.y - int(30 * scale_))); w.position = room.position + (room.size - w.size) / 2
 	w.min_size = Vector2i(Vector2(1180, 700) * scale_); w.size_changed.connect(fit)
-	atlas = load("res://grafik/atlas.png"); art = JSON.parse_string(FileAccess.get_file_as_string("res://daten/atlas.json"))
+	use_art(true)
 	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, .8)); gr.set_color(1, Color(1, 1, 1, 0)); puff = GradientTexture2D.new(); puff.gradient = gr; puff.fill = GradientTexture2D.FILL_RADIAL; puff.fill_from = Vector2(.5, .5); puff.fill_to = Vector2(1, .5)
 	cam = Camera2D.new(); add_child(cam); cam.make_current()
 	autosave = OS.get_cmdline_user_args().is_empty(); get_tree().auto_accept_quit = false
@@ -205,9 +206,26 @@ func seen() -> Rect2:
 
 # --- drawing ------------------------------------------------------------
 
+## Two sets of pictures: the fine one has twice the pixels per cell, the classic one is the look up to 0.11.
+var fine := false
+var den := 1.0 ## pixels in the atlas per pixel of the map
+var inset := .985 ## how much of the surface is laid over slopes, without its edge
+func use_art(new_: bool) -> void:
+	if new_ and not ResourceLoader.exists("res://grafik/atlas_neu.webp"): new_ = false
+	fine = new_; den = 2.0 if fine else 1.0; inset = .965 if fine else .985; atlas = load("res://grafik/atlas_neu.webp" if fine else "res://grafik/atlas.png")
+	art = JSON.parse_string(FileAccess.get_file_as_string("res://daten/%s.json" % ("atlas_neu" if fine else "atlas")))
+	for k in LOOK: set(k, LOOK[k][int(fine)])
+const LOOK := {"walk": [Color("cfd1d1"), Color("ccc8c6")], "tar": [Color("747e8a"), Color("7b8089")], "lawn": [Color("6d9147"), Color("6d9147")]} ## what the game paints itself
+var walk: Color; var tar: Color; var lawn: Color
+func _look(n: String, i: int) -> String: # four versions of a straight street, so that nothing repeats
+	var v := (i * 7 + i / N * 5) % 4; var q := "%s_%d" % [n, v]; return q if v and art.has(q) else n
+func _flat(n: String) -> String: return n + "_f" if art.has(n + "_f") else n ## without lamps and people, for slopes
+func _car(d: int, n: int) -> String: var q := "c%d_%d" % [0 if d < 2 else 1, n]; return q + "_b" if d in BACK and art.has(q + "_b") else q
+const BACK := [1, 2]
+
 func sprite(l: Node2D, n: String, p: Vector2, tint := Color.WHITE) -> void:
 	if not art.has(n): return
-	var m: Dictionary = art[n]; l.draw_texture_rect_region(atlas, Rect2(p.x + m.o[0], p.y + m.o[1], m.r[2], m.r[3]), Rect2(m.r[0], m.r[1], m.r[2], m.r[3]), tint)
+	var m: Dictionary = art[n]; l.draw_texture_rect_region(atlas, Rect2(p.x + m.o[0], p.y + m.o[1], m.r[2] / den, m.r[3] / den), Rect2(m.r[0], m.r[1], m.r[2], m.r[3]), tint)
 
 func mask(i: int, f: Callable) -> int:
 	var a := i / N; var b := i % N; var m := 0; var o := [Sim.at(a + 1, b), Sim.at(a - 1, b), Sim.at(a, b - 1), Sim.at(a, b + 1)]
@@ -235,8 +253,8 @@ func _draw_cell(l: Layer, i: int, t: int) -> void:
 	if not sim.wet[i] and _axis(i) >= 0 and _lifted(i): _draw_climb(l, i, t); return
 	if sim.slope[i] and not sim.wet[i]:
 		if not Sim.is_ramp(t) and Sim.is_road(t) or Sim.is_rail(t):
-			var n := _way_name(i, t); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var size_ := atlas.get_size(); var uv := PackedVector2Array()
-			for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * .985) / size_)
+			var n := _flat(_way_name(i, t)); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0] * den, m.r[1] - m.o[1] * den); var size_ := atlas.get_size(); var uv := PackedVector2Array()
+			for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * inset * den) / size_)
 			var h := sim.corners_of(i); var light: float = 1 + .07 * (h[1] - h[3]) - .05 * (h[2] - h[0])
 			l.draw_polygon(quad(i), PackedColorArray([Color(light, light, light)]), uv, atlas); return
 		if t == Sim.PARK: _plinth(l, i, 1)
@@ -248,7 +266,7 @@ func _draw_cell(l: Layer, i: int, t: int) -> void:
 		return
 	if Sim.is_tree(t): sprite(l, "t%d_%d" % [t - 5, (i * 7) % 4], p)
 	elif t == Sim.PARK: sprite(l, "b13", p)
-	elif Sim.is_road(t) or Sim.is_rail(t): sprite(l, _way_name(i, t), p)
+	elif Sim.is_road(t) or Sim.is_rail(t): sprite(l, _look(_way_name(i, t), i), p)
 	elif Sim.is_rubble(t): sprite(l, "q%d" % t, p)
 	elif t == Sim.LINE:
 		var m := mask(i, func(q): return q == Sim.LINE); sprite(l, "p1" if m & 3 else "p0", p)
@@ -301,8 +319,8 @@ func _draw_climb(l: Layer, i: int, t: int) -> void:
 			var w := PackedVector2Array([up, vp]); if r.y - vp.y > .5: w.append(r + foot * minf(1, (r.y - vp.y) / 12))
 			if p.y - up.y > .5: w.append(p + foot * minf(1, (p.y - up.y) / 12))
 			if w.size() > 2: l.draw_colored_polygon(w, Color("a79c88") if x else Color("857b69"))
-	var n := _way_name(i, t); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var full := atlas.get_size(); var uv := PackedVector2Array()
-	for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * .985) / full)
+	var n := _flat(_way_name(i, t)); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0] * den, m.r[1] - m.o[1] * den); var full := atlas.get_size(); var uv := PackedVector2Array()
+	for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * inset * den) / full)
 	var light: float = 1 + (.07 if x == 0 else -.05) * (h1 - h0); l.draw_polygon(q, PackedColorArray([Color(light, light, light)]), uv, atlas)
 
 func _way_name(i: int, t: int) -> String:
@@ -346,23 +364,21 @@ func _draw_building(l: Layer, i: int, s: int, k: int) -> void:
 	if sim.powered[i] and sim.state[i] == Sim.OK:
 		for e in art[n].e: smoke[k].append([p + Vector2(e[0], e[1]), 11.0 if s > 3 else 6.0, i / N])
 
-const WALK := Color("cfd1d1")
-const TAR := Color("747e8a")
 func _disc(l: Layer, p: Vector2, r: float, c: Color) -> void: # a circle lying on the ground, r in cells
 	var q := PackedVector2Array()
 	for k in 48: var w := k * TAU / 48; q.append(p + Vector2(cos(w) * r * TW * sqrt(2), sin(w) * r * TH * sqrt(2)))
 	l.draw_colored_polygon(q, c); q.append(q[0]); l.draw_polyline(q, c, 1.5, true)
 func _draw_round(l: Layer, o: int, a_ := 1.0) -> void: # the whole roundabout, from its back cell
 	var c := Vector2(o / N + 1.5, o % N + 1.5); var h: float = sim.land[o] * LV; var at_ := func(u: float, v: float) -> Vector2: return Vector2((c.x + u - c.y - v) * TW, (c.x + u + c.y + v) * TH - h)
-	var mid: Vector2 = at_.call(0, 0); var fade := Color(1, 1, 1, a_); _disc(l, mid, 1.47, WALK * fade)
+	var mid: Vector2 = at_.call(0, 0); var fade := Color(1, 1, 1, a_); _disc(l, mid, 1.47, walk * fade)
 	for d in 4:
 		var e := Vector2(DIR[d]); var n := Vector2(-e.y, e.x); var j := Sim.at(int(c.x + e.x * 2), int(c.y + e.y * 2))
 		if j < 0 or not Sim.is_road(sim.tile[j]) or Sim.is_ramp(sim.tile[j]): continue
-		for w in [[.5, WALK], [.36, TAR]]:
+		for w in [[.5, walk], [.36, tar]]:
 			var q := PackedVector2Array()
 			for z in [[1.2, -1], [1.5, -1], [1.5, 1], [1.2, 1]]: var x: Vector2 = e * z[0] + n * z[1] * w[0]; q.append(at_.call(x.x, x.y))
 			l.draw_colored_polygon(q, w[1] * fade)
-	_disc(l, mid, 1.33, TAR * fade); _disc(l, mid, .64, WALK * fade); _disc(l, mid, .55, Color("6d9147") * fade)
+	_disc(l, mid, 1.33, tar * fade); _disc(l, mid, .64, walk * fade); _disc(l, mid, .55, lawn * fade)
 	for d in 4: # give way lines
 		var e := Vector2(DIR[d]); var n := Vector2(-e.y, e.x); var j := Sim.at(int(c.x + e.x * 2), int(c.y + e.y * 2))
 		if j < 0 or not Sim.is_road(sim.tile[j]) or Sim.is_ramp(sim.tile[j]): continue
@@ -374,8 +390,8 @@ func _draw_island(l: Layer, i: int) -> void:
 
 const CONC := Color("b9b3a6")
 func _tex(l: Layer, n: String, q: PackedVector2Array, uv: Array, size_: float, tint: Color) -> void: # part of a sprite, laid over any four points
-	var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var full := atlas.get_size(); var t := PackedVector2Array()
-	for e in uv: t.append((c + Vector2((e.x - e.y) * TW, (e.x + e.y - size_) * TH) * .985) / full)
+	var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0] * den, m.r[1] - m.o[1] * den); var full := atlas.get_size(); var t := PackedVector2Array()
+	for e in uv: t.append((c + Vector2((e.x - e.y) * TW, (e.x + e.y - size_) * TH) * inset * den) / full)
 	l.draw_polygon(q, PackedColorArray([tint]), t, atlas)
 
 func _draw_ramp(l: Layer, i: int, d: int, tint := Color.WHITE) -> void:
@@ -472,7 +488,8 @@ func _draw_ground(l: Layer, part: int) -> void:
 			if sim.wet[i] or src[c] < 3: continue
 			var f := minf(1, src[c] / VIEWS_COARSE[view]); var good := view in ["value", "fire_cover"]; l.draw_colored_polygon(diamond(i, 2), Color.from_hsv((f if good else 1 - f) * .36, .8, .85, .3 + f * .4))
 		return
-	var edges: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]; var rings := edges.duplicate(true)
+	var edges := {}; var rings := {}
+	for z in ZONE_COLOR: edges[z] = PackedVector2Array(); rings[z] = PackedVector2Array()
 	for e in CHUNK * CHUNK:
 		var i := (a0 + e / CHUNK) * N + b0 + e % CHUNK; var c := Color.TRANSPARENT
 		match view:
@@ -485,15 +502,15 @@ func _draw_ground(l: Layer, part: int) -> void:
 			"district":
 				if sim.district[i]: c = Color(DISTRICT_COLOR[sim.district[i] - 1], .55)
 			_:
-				if sim.zone[i] and sim.anchor[i] < 0: c = Color(ZONE_COLOR[sim.kind(i)], .5 if strong else .3)
+				if sim.zone[i] and sim.anchor[i] < 0: c = Color(zone_color(sim.zone[i]), .5 if strong else .3)
 		if not c.a: continue
 		var d := diamond(i); l.draw_colored_polygon(d, c)
 		if view or not sim.zone[i] or sim.anchor[i] >= 0: continue
-		var k := sim.kind(i); var mid := (d[0] + d[2]) / 2 # the borders of the real cell, and one ring in it per density
+		var k := sim.zone[i]; var mid := (d[0] + d[2]) / 2 # the borders of the real cell, and one ring in it per density
 		for n in 4: edges[k].append(d[n]); edges[k].append(d[(n + 1) % 4])
-		for g in Sim.grade_of(sim.zone[i]):
+		for g in Sim.grade_of(k) if k < 10 else 0:
 			for n in 4: rings[k].append(mid.lerp(d[n], .3 + .22 * g)); rings[k].append(mid.lerp(d[(n + 1) % 4], .3 + .22 * g))
-	for k in 3:
+	for k in edges:
 		if edges[k]: l.draw_multiline(edges[k], Color(ZONE_COLOR[k], .55), 1.5)
 		if rings[k]: l.draw_multiline(rings[k], Color(ZONE_COLOR[k], .9), 2.5)
 
@@ -529,7 +546,7 @@ func _draw_top(l: Layer) -> void:
 	if plan.has("mood"):
 		_reach(l, plan.mood_of, plan.mood_at)
 		for q in _some(plan.mood): _face(l, _over(q[0]), q[1], 1.0 / maxf(cam.zoom.x, .35))
-	var c: Color = Color("ff5a47") if plan.msg and plan.msg != "Liegt schon" else (ZONE_COLOR[Sim.kind_of(plan.opt.zone)] if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
+	var c: Color = Color("ff5a47") if plan.msg and plan.msg != "Liegt schon" else (zone_color(plan.opt.zone) if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
 	if plan.has("origin") and not plan.msg: var th: Dictionary = Sim.THINGS[plan.get("thing", plan.tool)]; sprite(l, ("u%d" if plan.has("old") and sim.level[plan.old] else "b%d") % th.tile, pos_i(plan.origin, th.size), Color(1, 1, 1, .75))
 	if plan.has("row") and Sim.THINGS.has(plan.tool):
 		for i in plan.cells: sprite(l, "b%d" % Sim.THINGS[plan.tool].tile, pos_i(i), Color(1, 1, 1, .75))
@@ -689,7 +706,7 @@ func _race(dt: float, r: Rect2, small: bool) -> void:
 		var i := Sim.at(int(at_.x), int(at_.y))
 		if i < 0: continue
 		var p := deck_pos(at_.x, at_.y)
-		if r.has_point(p): racer_used.get_or_add(int(at_.x) + int(at_.y), []).append(["c%d_%d" % [0 if (q.d if q.f < .5 else q.e) < 2 else 1, q.n], p])
+		if r.has_point(p): racer_used.get_or_add(int(at_.x) + int(at_.y), []).append([_car(q.d if q.f < .5 else q.e, q.n), p])
 	racers = racers.filter(func(q): return not q.has("dead"))
 
 func _spawn() -> void:
@@ -775,7 +792,7 @@ func _drive(dt: float) -> void:
 		if Sim.is_ramp(sim.tile[i]):
 			var k: int = sim.tile[i] - Sim.RAMP; var w := [a - int(a), 1 - a + int(a), 1 - b + int(b), b - int(b)]; var e := sim.ramp_top(i, k); h = lerpf(h, (e[0] + e[1]) / 2, w[k])
 		var p := Vector2((a - b) * TW, (a + b) * TH - h * LV)
-		if r.has_point(p): live_used.get_or_add(int(a) + int(b), []).append(["c%d_%d" % [0 if q.d < 2 else 1, q.n], p])
+		if r.has_point(p): live_used.get_or_add(int(a) + int(b), []).append([_car(q.d, q.n), p])
 	var before := racer_used.keys(); racer_used = {}; _race(dt, r, small)
 	for k in before: decks[k].queue_redraw()
 	for k in racer_used: decks[k].queue_redraw()

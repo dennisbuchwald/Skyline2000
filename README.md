@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.11.1.jpg)
 
-**Stand:** Version 0.11.1, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.12.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -23,11 +23,12 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 ~/Applications/Godot.app/Contents/MacOS/Godot --path spiel
 ```
 
-Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
+Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Minuten.
 
 ## Was das Spiel kann
 
-- **Zonen:** Wohnen, Gewerbe und Industrie, je in drei Dichten: vom Einfamilienhaus über Stadthäuser bis zum Hochhaus
+- **Gebiete:** Einfamilienhäuser, Stadthäuser, Hochhäuser, Gewerbe, Industrie und Büro. Neue öffnen sich, wenn die Stadt wächst, und jedes zeigt seinen eigenen Bedarf
+- **Zwei Grafiksets:** Neu mit vielen Details oder Klassisch, umschaltbar in den Einstellungen
 - **Versorgung:** Strom und Wasser laufen über die Straßen mit
 - **Verkehr:** Straßen, Alleen, Kreisverkehre, Autobahnen, Bahn, Bus und U-Bahn
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit

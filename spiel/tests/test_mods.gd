@@ -57,7 +57,7 @@ func _init() -> void:
 	for m in 8: s.day += 25; s._tidy()
 	check("lot is kept free", s.anchor[big] < 0 and s.lots.size() >= 4, s.lots.size())
 	s.save("user://test_mods.sav"); var k2 := Sim.new(); k2.restore("user://test_mods.sav"); check("lots are saved", k2.lots == s.lots)
-	s.powered.fill(1); s.demand = [2000, 2000, 2000]
+	s.powered.fill(1); s.demand = [2000, 2000, 2000, 0]
 	for m in 200: if s.anchor[big] < 0: s._settle(big)
 	check("the old size comes back", s.stage[big] == 3 and not s.lots.has(big), s.stage[big])
 	# life

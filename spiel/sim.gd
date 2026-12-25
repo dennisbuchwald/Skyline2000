@@ -93,25 +93,24 @@ const UNITS := [0, 1, 8, 12, 36] ## people or jobs per stage, in tens
 const SIDE := [0, 1, 2, 2, 3]
 const NEED := [1, 1, 1, 2, 3] ## power per cell and stage, tall houses want more
 const GRADES := ["leicht", "mittel", "dicht"]
-const ZONE_PRICE := [5, 7, 10]
-const TILES := [ ## kind -> density -> stage -> tiles. Village, old town, skyline
+## The six areas as they stand on screen: name, price per cell, milestone that opens them
+const ZONES := {1: ["Einfamilienhäuser", 5, 0], 7: ["Stadthäuser", 7, 2], 2: ["Hochhäuser", 10, 4], 3: ["Gewerbe", 5, 0], 5: ["Industrie", 5, 0], 10: ["Büro", 10, 3]}
+const OLD_ZONES := {4: 10, 6: 5, 8: 3, 9: 5} ## three densities of shops and industry before 0.12
+const TILES := [ ## kind -> density (homes only) -> stage -> tiles
 	[[[], [112, 113, 114, 115, 116, 117, 118, 119, 122, 123]],
 	[[], [320, 321, 322, 323, 324, 120], [325, 326, 327, 328, 141, 143], [329, 330, 331, 325, 326]],
 	[[], [332, 333, 334, 335], [336, 337, 338, 145, 146, 147], [339, 340, 341, 337], [342, 343, 344, 175, 177]]],
-	[[[], [124, 125, 126, 127, 130]],
-	[[], [345, 346, 347, 348, 131], [349, 350, 351, 150, 152], [352, 349, 351, 153]],
-	[[], [353, 354, 355, 356, 129], [154, 155, 156, 157], [357, 358, 359], [360, 361, 362, 363, 364, 179, 183, 184, 187]]],
-	[[[], [365, 366, 367, 134, 135]],
-	[[], [132, 133, 368, 369], [158, 159, 160, 161], [162, 163, 164, 165]],
-	[[], [368, 369, 133], [158, 159, 160, 161], [162, 163, 164, 165], [188, 189, 190, 191, 192, 193]]],
+	[[[], [124, 125, 126, 127, 130, 345, 346, 347, 348, 131], [349, 350, 351, 150, 152], [352, 349, 351, 153]]],
+	[[[], [365, 366, 367, 134, 135, 132, 133, 368, 369], [158, 159, 160, 161], [162, 163, 164, 165], [188, 189, 190, 191, 192, 193]]],
+	[[[], [353, 354, 355, 356, 129], [154, 155, 156, 157], [357, 358, 359], [360, 361, 362, 363, 364, 179, 183, 184, 187]]],
 ]
 const TAX_EFFECT := [200, 160, 120, 100, 75, 50, 25, 0, -25, -50, -100, -150, -200, -250, -300, -350, -400, -450, -500, -550, -600]
 const LV_GATE := [0, 0, 32, 96, 192]
-const KIND_NAME := ["Wohnen", "Gewerbe", "Industrie"]
+const KIND_NAME := ["Wohnen", "Gewerbe", "Industrie", "Büro"]
 
 var rng := RandomNumberGenerator.new()
 var tile := PackedInt32Array()
-var zone := PackedInt32Array() ## 0 none, 1-2 homes, 3-4 shops, 5-6 industry, odd = light, even = dense; 7-9 the same three in medium
+var zone := PackedInt32Array() ## 0 none, 1 7 2 homes light, medium, dense, 3 shops, 5 industry, 10 offices
 var anchor := PackedInt32Array() ## top left cell of the building here, -1 = none
 var stage := PackedInt32Array()
 var state := PackedInt32Array()
@@ -135,11 +134,14 @@ var title := "Meine Stadt"
 var slot := "" ## file name of this city, empty until it is saved for the first time
 var rich := false ## unlimited money
 const RICH := 999999999
-var tax := [7, 7, 7]
-var demand := [0.0, 0.0, 0.0]
-var units := [0, 0, 0] ## tens of residents, shop jobs, industry jobs
-var units_relief := [0, 0, 0]
-var caps := [1500, 1500, 1500]
+var tax := [7, 7, 7, 7]
+var demand := [1200.0, 300.0, 1000.0, 0.0] ## the first settlers want a home and work
+var wish := [1200.0, 1200.0, 1200.0] ## the same for light, medium and dense homes
+var homes := [0, 0, 0] ## tens of residents per density
+var opened := {} ## areas an old city had before they had to be earned
+var units := [0, 0, 0, 0] ## tens of residents, jobs in shops, industry, offices
+var units_relief := [0, 0, 0, 0]
+var caps := [1500, 1500, 1500, 1000]
 var power_use := 0
 var power_max := 0
 var power_trade := 0 ## bought (+) or sold (-) units
@@ -324,7 +326,10 @@ static func is_rubble(t: int) -> bool: return t >= 1 and t <= 4
 static func is_tree(t: int) -> bool: return t >= 6 and t <= 12
 static func kind_of(z: int) -> int: return z - 7 if z > 6 else (z - 1) >> 1 if z else -1
 static func grade_of(z: int) -> int: return 1 if z > 6 else 0 if z % 2 else 2
-static func zone_for(k: int, grade: int) -> int: return [k * 2 + 1, k + 7, k * 2 + 2][grade]
+static func zone_for(k: int, grade := 0) -> int: return [1, 7, 2][grade] if k == 0 else [0, 3, 5, 10][k]
+func zone_open(z: int) -> bool: return all_unlocked or reached >= ZONES[z][2] or opened.has(z)
+func want(z: int) -> float: return wish[grade_of(z)] if kind_of(z) == 0 else demand[kind_of(z)] ## demand for this area, -2000 to 2000
+func jobs() -> int: return units[1] + units[2] + units[3]
 func kind(i: int) -> int: var z := zone[i]; return z - 7 if z > 6 else (z - 1) >> 1 if z else -1
 func grade(i: int) -> int: return mini(grade_of(zone[i]), 1) if district[i] and districts[district[i] - 1].quiet else grade_of(zone[i])
 func crowd(o: int) -> int: return 2 if stage[o] == 1 and grade_of(zone[o]) else UNITS[stage[o]] ## people or jobs in the building on o, in tens
@@ -393,13 +398,13 @@ func _month_start() -> void:
 func fresh_start() -> void: money = 5000; loans.clear(); broke = false; purse = 0.0
 func law_money(k: String) -> int:
 	var sum := 0.0
-	for n in 3: sum += units[n] * 10.0 / 75.0 * LAWS[k][2][n]
+	for n in 4: sum += units[n] * 10.0 / 75.0 * LAWS[k][2][n if n < 3 else 1]
 	return int(sum * rule(3))
 func tax_money(k: int) -> int: return int((units[k] - units_relief[k] * .5 + (arc_people / 30.0 if k == 0 else 0.0)) * 10.0 / 75.0 * tax[k] * rule(3))
 
 func forecast() -> Dictionary:
 	var income := 0; var laws_sum := 0
-	for k in 3: income += tax_money(k)
+	for k in 4: income += tax_money(k)
 	for l in laws:
 		if laws[l]: laws_sum += law_money(l)
 	var roads := 0; var services := {}
@@ -633,7 +638,7 @@ func _smooth() -> void:
 			var v := (base[c] + ab) / (1.0 + n) * 1.4
 			match kinds[c]:
 				1: v += near / 2 - nd[c] / 5.0 - was[c] / 3.0 + (21 if dn[c] < 40 else 0)
-				2: v += near - nd[c] / 4.0 - was[c] / 3.0 + dn[c] / 3.0
+				2, 4: v += near - nd[c] / 4.0 - was[c] / 3.0 + dn[c] / 3.0
 				3: v += near / 4 - nd[c] / 16.0 - was[c] / 4.0 + (21 if dn[c] > 60 else 0)
 				_: v += near / 2 - nd[c] / 5.0
 			if kinds[c] != 3: v += clampi(mood[c], -40, 30)
@@ -698,11 +703,12 @@ func needs(i: int) -> Array:
 	out.append(["Sicherheit", _mark(100 - coarse(crime, o) * 1.2), "Zu viel Kriminalität"]); out.append(["Straßen", _mark(115 - jam * .7), "Zu viel Verkehr"])
 	match k:
 		0:
-			out.append(["Arbeit", _mark(100.0 * (units[1] + units[2] + 40 * deals("people")) / maxf(units[0] * .8, 1)), "Zu wenig Arbeit"]); out.append(["Saubere Luft", _mark(100 - coarse(dirt, o) * 1.2), "Schlechte Luft"])
+			out.append(["Arbeit", _mark(100.0 * (jobs() + 40 * deals("people")) / maxf(units[0] * .8, 1)), "Zu wenig Arbeit"]); out.append(["Saubere Luft", _mark(100 - coarse(dirt, o) * 1.2), "Schlechte Luft"])
 			if p > 500: out.append(["Schule", _mark((100 if served(o, ["school"]) else 35 if sites("school") else 5) * minf(1, .4 + .6 * counts.get("school", 0) * 8000.0 / p)), "Keine gute Schule in der Nähe"])
 			if p > 1000: out.append(["Arzt", _mark((100 if served(o, ["hospital"]) else 35 if sites("hospital") else 5) * minf(1, .4 + .6 * counts.get("hospital", 0) * 10000.0 / p)), "Kein Arzt in der Nähe"])
 			if p > 300: out.append(["Freizeit", 100 if served(o, ["park", "bigpark", "zoo", "stadium", "lookout", "museum"]) else 25, "Kein Park in der Nähe"])
 		1: out.append(["Kunden", _mark(65 + demand[1] / 25.0), "Zu wenig Kunden"])
+		3: out.append(["Bildung", _mark(eq * .8), "Zu wenig Leute mit guter Bildung"])
 		2: out.append(["Aufträge", _mark(65 + demand[2] / 25.0), "Zu wenig Aufträge"])
 	out.sort_custom(func(x, y): return x[1] < y[1]); return out
 func _mark(v: float) -> int: return clampi(int(v), 0, 100)
@@ -712,7 +718,7 @@ func city_needs() -> Array:
 	if stat.is_empty(): _measure()
 	if not stat.all: return []
 	var p := maxi(residents(), 1); var all: int = stat.all
-	var out := [["Strom", 100 * int(stat.lit) / all, "Strom fehlt"], ["Wasser", 100 * int(stat.wet) / all, "Wasser fehlt"], ["Arbeit", _mark(100.0 * (units[1] + units[2] + 40 * deals("people")) / maxf(units[0] * .8, 1)), "Arbeit fehlt"], ["Sicherheit", _mark(100 - stat.bad * 1.2), "zu viel Kriminalität"], ["Saubere Luft", _mark(100 - stat.smog * 1.2), "schlechte Luft"], ["Straßen", _mark(115 - stat.jam * .9), "zu viel Verkehr"]]
+	var out := [["Strom", 100 * int(stat.lit) / all, "Strom fehlt"], ["Wasser", 100 * int(stat.wet) / all, "Wasser fehlt"], ["Arbeit", _mark(100.0 * (jobs() + 40 * deals("people")) / maxf(units[0] * .8, 1)), "Arbeit fehlt"], ["Sicherheit", _mark(100 - stat.bad * 1.2), "zu viel Kriminalität"], ["Saubere Luft", _mark(100 - stat.smog * 1.2), "schlechte Luft"], ["Straßen", _mark(115 - stat.jam * .9), "zu viel Verkehr"]]
 	if p > 500: out.append(["Bildung", _mark(eq * .7 + 45 * minf(1, counts.get("school", 0) * 8000.0 / p)), "Schulen fehlen"])
 	if p > 1000: out.append(["Gesundheit", _mark(health * .8 + 30 * minf(1, counts.get("hospital", 0) * 10000.0 / p)), "Ärzte fehlen"])
 	if p > 300: out.append(["Freizeit", 100 if units[0] < caps[0] * .6 else _mark(250 - 250.0 * units[0] / caps[0]), "Freizeit fehlt"])
@@ -803,11 +809,11 @@ func trip(i: int, k: int, st: int) -> bool:
 	var s: int = SIDE[maxi(st, 1)]; var road := road_near(at(i / N + s / 2, i % N + s / 2), 3 if s < 3 else 4)
 	if road < 0: return false
 	var n := N
-	if k == 0 and units[1] + units[2] == 0: return true # the first settlers live off the land
-	var want := 5 if k == 1 else (6 if k == 0 else 3); var from := -1; var path := PackedInt32Array(); var lane := PackedInt32Array(); var rode := false; var rides := 0
+	if k == 0 and jobs() == 0: return true # the first settlers live off the land
+	var aim: int = [14, 5, 3, 3][k]; var from := -1; var path := PackedInt32Array(); var lane := PackedInt32Array(); var rode := false; var rides := 0
 	for step_ in 75 if st <= 1 else 100:
 		path.append(road); var h := hub[road]
-		if goals[road] & want or (_on_edge(road) and (has("trade") or deal_at(road))) or (h and rail_edge.has(h) and has("trade")): _arrive(path, lane, st); return true
+		if goals[road] & aim or (_on_edge(road) and (has("trade") or deal_at(road))) or (h and rail_edge.has(h) and has("trade")): _arrive(path, lane, st); return true
 		if h and not rode and nets[h].size() > 1 and rng.randf() < .6 * fund("transit"): # change to rail or metro
 			var stop: Array = nets[h].pick_random(); road = stop.pick_random(); from = -1; rode = true; riders += st * 10; continue
 		if is_ramp(tile[road]):
@@ -896,7 +902,7 @@ func _grow(phase: int) -> void:
 				elif anchor[i] < 0 and not wet[i] and not fires.has(i): _settle(i)
 
 func _push(i: int) -> float: # local wish to grow, 0..4000
-	var k := kind(i); var d: float = demand[k]
+	var k := kind(i); var d := want(zone[i])
 	if units[k] >= caps[k]: d = minf(d, 0)
 	if district[i] and districts[district[i] - 1].relief: d += 400
 	return clampf(2000 + d, 0, 4000)
@@ -916,7 +922,7 @@ func _refill(i: int) -> bool:
 
 func _settle(i: int) -> void:
 	if lots.has(i) and _refill(i): return
-	if not powered[i] or road_near(i) < 0 or demand[kind(i)] <= 0 and units[kind(i)] > 0: return
+	if not powered[i] or road_near(i) < 0 or want(zone[i]) <= 0 and units[kind(i)] > 0: return
 	if roll() < _push(i) * 3 and trip(i, kind(i), 1): _put(i, 1, OK)
 
 func _develop(i: int) -> void:
@@ -932,12 +938,16 @@ func _develop(i: int) -> void:
 		OK:
 			if roll() < decay / st:
 				_put(i, st, ABANDONED); say("empty", "Hier zieht jemand aus. Klicke, um den Grund zu sehen.", i, 24)
-			elif st < 4 and fine and demand[k] > 0 and units[k] < caps[k] and roll() < push * 3 / (st + 1): _upgrade(i) # no overbuilding without demand
-			elif st == 1 and fine and roll() < 5000 and tile[i] not in TILES[k][grade(i)][1]: _put(i, 1, OK) # the zone has a new density
+			elif st < 4 and fine and want(zone[i]) > 0 and units[k] < caps[k] and roll() < push * 3 / (st + 1): _upgrade(i) # no overbuilding without demand
+			elif st == 1 and fine and roll() < 5000 and tile[i] not in _pool(i, 1): _put(i, 1, OK) # the zone has a new density
 
-func max_stage(i: int) -> int:
-	var g := grade_of(zone[i])
-	return 1 if not g else 2 if district[i] and districts[district[i] - 1].quiet else 3 if g == 1 else 4
+func max_stage(i: int) -> int: # homes by their density, everything else grows with the city
+	var g := grade_of(zone[i]); var k := kind(i); var top: int = 1 if k == 0 and not g else 3 if k == 1 or k == 0 and g == 1 else 4
+	if k: top = mini(top, 4 if all_unlocked else [1, 1, 2, 3, 4][mini(reached, 4)])
+	return mini(top, 2) if district[i] and districts[district[i] - 1].quiet else top
+func _pool(o: int, st: int) -> Array: # what may stand here
+	if kind(o): return TILES[kind(o)][0][st]
+	return TILES[0][grade(o)][1] if st == 1 else TILES[0][clampi(grade(o), 1, 2) if st == 2 else 1 if st == 3 and grade_of(zone[o]) == 1 else 2][st]
 
 func _upgrade(i: int) -> void:
 	var st := stage[i] + 1
@@ -969,7 +979,7 @@ func _put(o: int, st: int, sta: int) -> void:
 	if sta == BUILDING: t = rng.randi_range(166, 169) if s == 2 else rng.randi_range(194, 195)
 	elif sta == ABANDONED: t = t if s == 1 else (rng.randi_range(170, 173) if s == 2 else rng.randi_range(196, 197))
 	else:
-		var r: Array = TILES[kind(o)][grade(o)][1] if st == 1 else TILES[kind(o)][clampi(grade(o), 1, 2) if st == 2 else 1 if st == 3 and grade_of(zone[o]) == 1 else 2][st]
+		var r := _pool(o, st)
 		if not (s == 1 and stage[o] == 1 and anchor[o] == o and t in r): t = r[rng.randi_range(0, r.size() - 1)]
 	for x in s:
 		for y in s:
@@ -978,7 +988,7 @@ func _put(o: int, st: int, sta: int) -> void:
 # --- demand -------------------------------------------------------------
 
 func _census() -> void:
-	var old: int = units[0]; units = [0, 0, 0]; units_relief = [0, 0, 0]; var extra := 0; counts = {}; arc_people = 0; empty_homes = 0; riders = riders / 2
+	var old: int = units[0]; units = [0, 0, 0, 0]; units_relief = [0, 0, 0, 0]; homes = [0, 0, 0]; var extra := 0; counts = {}; arc_people = 0; empty_homes = 0; riders = riders / 2
 	if stat.is_empty(): _measure()
 	stat.all = 0; stat.lit = 0; stat.wet = 0
 	for i in N * N:
@@ -987,6 +997,7 @@ func _census() -> void:
 		if stage[i]:
 			if state[i] == OK:
 				units[kind(i)] += crowd(i)
+				if kind(i) == 0: homes[grade_of(zone[i])] += crowd(i)
 				if district[i] and districts[district[i] - 1].relief: units_relief[kind(i)] += crowd(i)
 			elif state[i] == ABANDONED and kind(i) == 0: empty_homes += crowd(i)
 		else:
@@ -994,21 +1005,50 @@ func _census() -> void:
 			if k:
 				extra += THINGS[k].get("cap", 0); counts[k] = counts.get(k, 0) + 1
 				if THINGS[k].has("people"): arc_people += THINGS[k].people / (1 if powered[i] and watered[i] else 2)
-	var r: int = units[0]; var c: int = units[1]; var ind: int = units[2]; var jobs := c + ind
-	var work := old * workers / (1.0 + jobs); var size := (old * 10 + 50000) / 150000.0
-	var goal := [(old / 50.0 + (jobs + 40 * deals("people")) / workers) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf(ind * work * size, old * .15) * (1.1 if eq > 100 else 1.0) * (1 + .15 * deals("guests")), maxf(15, ind * work * rule(4))]
-	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0)]
-	for k in 3: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
+	var r: int = units[0]; var c: int = units[1]; var ind: int = units[2]; var off: int = units[3]
+	var work := old * workers / (1.0 + jobs()); var size := (old * 10 + 50000) / 150000.0
+	var goal := [(old / 50.0 + (jobs() + 40 * deals("people")) / workers) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf((ind + off * .7) * work * size, old * .15) * (1.1 if eq > 100 else 1.0) * (1 + .15 * deals("guests")), maxf(15, ind * work * rule(4)), maxf(12, old * office_share() * minf(1.2, work))]
+	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0), 0]
+	for k in 4: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
+	if not off and not zone_open(10): demand[3] = 0.0
+	_wishes()
 	_count_links(); find_exits(); var near := 500 * deals("")
 	for d in treaties:
 		if not joined[d]: say("cut%d" % d, "Der Weg nach %s ist unterbrochen. Der Vertrag ruht." % towns[d], -1, 12)
-	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + 1000 * deals("guests"), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near]
+	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + 1000 * deals("guests"), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near, 1000 + 1500 * counts.get("college", 0) + near]
 	if r >= 1500 + extra: say("cap", "Die Leute wollen Freizeit. Baue Park, Zoo oder Stadion.", -1, 12)
+
+## Offices need people who learned something.
+func office_share() -> float: return clampf((eq - 50) / 180.0, .05, .4)
+## Splits the wish for homes: families want a garden, the young and big cities want to live tall. Never more than a nudge, so nobody stays away for good.
+func home_shares() -> Array:
+	var big := clampf(residents() / 40000.0, 0, 1); var kids := share(0, 2); var young := share(4, 6); var old := share(12, 17)
+	var out := [.62 - .37 * big + (kids - .2), .33 + .05 * big + (old - .2) * .8, .08 + .35 * big + (young - .22) * .8]; var all := 0.0
+	for g in 3: out[g] = maxf(out[g], .06) if zone_open(zone_for(0, g)) or homes[g] else 0.0; all += out[g]
+	for g in 3: out[g] /= maxf(all, .01)
+	return out
+func _wishes() -> void:
+	var part := home_shares(); var all := maxf(homes[0] + homes[1] + homes[2], 1)
+	for g in 3:
+		var pull := clampf((part[g] - homes[g] / all) * 2600, -350, 900) if units[0] and part[g] else 0.0
+		if pull > 0: pull *= clampf(1 + demand[0] / 800, 0, 1) # without work nobody comes, whatever the house
+		wish[g] = clampf(demand[0] + pull, -2000, 2000)
+## Why people want this area, or why not.
+func wish_note(z: int) -> String:
+	var k := kind_of(z); var d := want(z)
+	if not units[0] and k != 3: return "Die ersten Siedler warten"
+	if units[k] >= caps[k]: return ["Erst mehr Läden und Freizeit bauen", "Braucht einen Flughafen", "Braucht Hafen oder Autobahn", "Braucht eine Hochschule"][k]
+	if d > 200: return [["Familien suchen ein Haus mit Garten", "Viele suchen eine Wohnung in der Stadt", "Junge Leute wollen hoch hinaus"][grade_of(z)], "Es gibt zu wenig Läden", "Viele suchen Arbeit", "Firmen suchen kluge Köpfe"][k]
+	if k == 0: return "Es fehlt Arbeit" if demand[0] < -100 else "Davon gibt es genug"
+	if k == 1: return "Es gibt genug Läden"
+	return "Zu wenig Leute mit guter Bildung" if k == 3 and eq < 85 else "Es fehlen Arbeiter" if jobs() > units[0] * workers else "Davon gibt es genug"
 
 func _milestones() -> void:
 	while reached < MILESTONES.size() and residents() >= MILESTONES[reached][0]:
 		reached += 1; points += 3; money += int(rule(5)) * reached
-		say("m%d" % reached, "Meilenstein: %s. 3 Punkte und %d $." % [MILESTONES[reached - 1][1], int(rule(5)) * reached], -1, 1)
+		var new_ := ""
+		for z in ZONES: if ZONES[z][2] == reached and not all_unlocked and not opened.has(z): new_ = " Neu: %s." % ZONES[z][0]
+		say("m%d" % reached, "Meilenstein: %s.%s 3 Punkte und %d $." % [MILESTONES[reached - 1][1], new_, int(rule(5)) * reached], -1, 1)
 
 ## Who comes to a new city, in percent per age group: mostly young families.
 const ARRIVE := [7, 6, 4, 6, 18, 19, 14, 9, 6, 4, 3, 2, 1, 1, 0, 0, 0, 0]
@@ -1182,7 +1222,7 @@ func guide() -> Array:
 	return [["Ziehe eine Straße", road], ["Setze ein Kraftwerk direkt an die Straße", plant >= 0], ["Ziehe Wohngebiet neben die Straße", homes], ["Ziehe Industrie daneben, das bringt Arbeit", work], ["Strom kommt in den Gebieten an", linked]]
 
 func _hints() -> void:
-	var dark := -1; var far := -1; var n := [0, 0, 0]
+	var dark := -1; var far := -1; var n := [0, 0, 0, 0]
 	for i in N * N:
 		if not zone[i]: continue
 		n[kind(i)] += 1
@@ -1191,7 +1231,7 @@ func _hints() -> void:
 		elif road_near(i) < 0: far = i
 	if dark >= 0: say("dark", "Hier fehlt Strom. Verbinde das Gebiet über eine Straße mit einem Kraftwerk." if power_max else "Ohne Kraftwerk zieht niemand ein.", dark, 6)
 	if far >= 0: say("far", "Hier ist die Straße zu weit weg. Höchstens 3 Felder.", far, 12)
-	if n[0] and not n[1] and not n[2] and units[0] > 5: say("jobs", "Uns fehlt Arbeit. Lege Industrie oder Gewerbe an.", -1, 6)
+	if n[0] and not n[1] and not n[2] and not n[3] and units[0] > 5: say("jobs", "Uns fehlt Arbeit. Lege Industrie oder Gewerbe an.", -1, 6)
 	var p := residents()
 	for q in [["fire", 1500, 20000, "Wir wollen eine Feuerwehr."], ["school", 1000, 8000, "Unsere Kinder brauchen eine Schule."], ["hospital", 2000, 10000, "Uns fehlt ein Krankenhaus."], ["police", 1500, 20000, "Wir fühlen uns nicht sicher. Baue eine Polizei."]]:
 		if p > q[1] and counts.get(q[0], 0) * q[2] < p: say("want_" + q[0], q[3], -1, 12)
@@ -1199,6 +1239,7 @@ func _hints() -> void:
 	if p > 800 and water_use < power_use * .9: say("water", "Viele Häuser haben kein Wasser. Baue Pumpen am Ufer oder Wassertürme.", -1, 12)
 	if units[2] >= caps[2]: say("harbor", "Die Industrie braucht einen Hafen oder eine Autobahn zum Kartenrand.", -1, 12)
 	if units[1] >= caps[1]: say("airport", "Das Gewerbe braucht einen Flughafen, um zu wachsen.", -1, 12)
+	if units[3] >= caps[3]: say("campus", "Die Büros brauchen eine Hochschule, um zu wachsen.", -1, 12)
 	for k in THINGS:
 		if THINGS[k].has("gift") and not THINGS[k].price and not built.has(k) and units[0] * 10 >= THINGS[k].gift: say("gift_" + k, "Geschenk für dich: %s. Du findest es unter Besonderes." % THINGS[k].name, -1, 24)
 
@@ -1224,9 +1265,11 @@ func why(i: int) -> Array:
 	if road_near(o) < 0: out.append("Keine Straße in der Nähe")
 	if not watered[o] and stage[o]: out.append("Kein Wasser: senkt den Landwert")
 	if units[k] >= caps[k]: out.append("Deckel erreicht: mehr Gewerbe oder Freizeit bauen" if k == 0 else "Deckel erreicht")
-	elif demand[k] < 0: out.append("Zu wenig Nachfrage: Es fehlen Arbeitsplätze" if k == 0 else "Zu wenig Nachfrage")
+	elif want(zone[i]) < 0: out.append("Zu wenig Nachfrage: %s" % wish_note(zone[i]))
 	if stage[o] and stage[o] < max_stage(o) and k != 2 and coarse(value, o) < LV_GATE[stage[o] + 1]: out.append("Für größere Häuser: Landwert %d, hier %d" % [LV_GATE[stage[o] + 1], coarse(value, o)])
-	if stage[o] and stage[o] == max_stage(o) and grade_of(zone[i]) < 2 and demand[k] > 0: out.append("Voll ausgebaut: %s Zone darüberziehen" % ["mittlere", "dichte"][grade_of(zone[i])])
+	if stage[o] and stage[o] == max_stage(o) and want(zone[i]) > 0:
+		if k == 0 and grade_of(zone[i]) < 2: var z := zone_for(0, grade_of(zone[i]) + 1); out.append("Voll ausgebaut: %s darüberziehen" % ZONES[z][0] if zone_open(z) else "Voll ausgebaut: %s gibt es ab %d Einwohnern" % [ZONES[z][0], MILESTONES[ZONES[z][2] - 1][0]])
+		elif k and not all_unlocked and reached in [0, 1, 2, 3] and stage[o] < (3 if k == 1 else 4): out.append("Wird größer, wenn die Stadt wächst: ab %d Einwohnern" % MILESTONES[maxi(reached, 1)][0])
 	return out
 
 # --- building -----------------------------------------------------------
@@ -1591,9 +1634,9 @@ func _plan_area(p: Dictionary, i: int) -> void:
 		"zone":
 			var z: int = p.opt.zone
 			if wet[i] or is_road(t) or is_round(t) or is_rail(t) or t == LINE or t == PARK or zone[i] == z or anchor[i] >= 0 and not stage[i]: return
-			var price: int = ZONE_PRICE[grade_of(z)]
+			var price: int = ZONES[z][1]
 			if zone[i] and kind_of(zone[i]) == kind_of(z):
-				if price > ZONE_PRICE[grade_of(zone[i])]: p.cost += price - ZONE_PRICE[grade_of(zone[i])]
+				if price > ZONES[zone[i]][1]: p.cost += price - ZONES[zone[i]][1]
 				elif anchor[i] >= 0 and stage[anchor[i]] > 1: return # too tall for less density
 				p.cells.append(i); return
 			if anchor[i] >= 0: return
@@ -1734,7 +1777,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["title", "slot", "rich", "all_unlocked", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan"]
+const SAVED := ["title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -1749,7 +1792,17 @@ func restore(path: String) -> bool:
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
+	if d.tax.size() < 4: # before 0.12: every density was free, tall shops were offices
+		opened = {}; tax.append(tax[1]); demand.append(0.0); units.append(0); units_relief.append(0); caps.append(1000)
+		for i in N * N: zone[i] = OLD_ZONES.get(zone[i], zone[i]); if zone[i]: opened[zone[i]] = true
+	elif not d.has("opened"): opened = {}
 	if not d.has("corner"): _corners(); founded = true
 	terrain_dirty = true; history.clear(); redo_stack.clear(); goals_dirty = true
-	for i in N * N: changed[i] = true
-	return true
+	var recount: bool = not d.has("homes")
+	if recount: units = [0, 0, 0, 0]; homes = [0, 0, 0]
+	for i in N * N:
+		changed[i] = true
+		if recount and anchor[i] == i and stage[i] and state[i] == OK:
+			units[kind(i)] += crowd(i)
+			if kind(i) == 0: homes[grade_of(zone[i])] += crowd(i)
+	_wishes(); return true

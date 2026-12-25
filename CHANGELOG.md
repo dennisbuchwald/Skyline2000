@@ -5,6 +5,25 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.12.0 - 25.12.2026: Neue Grafik und Gebiete, die mit der Stadt wachsen
+
+### Neu
+- Alle Gebäude, Bäume, Straßen und Autos sind neu gebaut, in doppelter Auflösung und mit vielen kleinen Szenen: Gärten, Balkone, Dachterrassen, Menschen, Baustellen
+- Umschalter in den Einstellungen: Grafik Neu oder Klassisch. Das bisherige Set bleibt vollständig im Spiel
+- Sechs Gebiete statt drei Dichten je Zone: Einfamilienhäuser, Stadthäuser, Hochhäuser, Gewerbe, Industrie und Büro
+- Gebiete schalten sich mit der Stadt frei: Stadthäuser ab 500 Einwohnern, Büro ab 1.500, Hochhäuser ab 4.000
+- Jedes offene Gebiet hat seinen eigenen Bedarf und nennt den Grund dafür
+- Büros brauchen gebildete Bürger und haben eine eigene Steuer
+
+### Besser
+- Der Bedarf steht nur noch an einer Stelle, unten in der Leiste. Ein Klick darauf öffnet die Gebiete
+- Gewerbe und Industrie wachsen von selbst mit der Stadt, vom kleinen Laden bis zum Kaufhaus
+- Gerade Straßen wechseln zwischen vier Bildern, Autos zeigen immer in Fahrtrichtung
+
+### Gut zu wissen
+- Alte Städte laufen weiter und behalten alle Gebiete, die sie schon hatten. Bürotürme sind dort jetzt Büro
+- Der erste Start nach dem Update dauert länger, weil Godot die neuen Grafiken einliest
+
 ## 0.11.1 - 25.12.2026: Häuser sitzen richtig
 
 ### Behoben

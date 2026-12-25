@@ -19,7 +19,7 @@ func play() -> void:
 	put("highway", a - 6, b + 14, a + 28, b + 14); put("highway", a + 12, b - 6, a + 12, b + 28); put("highway", a + 28, b + 14, a + 28, 127)
 	put("ramp", a + 7, b + 13); put("ramp", a + 9, b + 16); put("ramp", a + 11, b + 7); put("ramp", a + 14, b + 5); put("ramp", a + 17, b + 13); put("ramp", a + 15, b + 16)
 	for r in 4:
-		for c in 3: put("zone", a + 1 + c * 8, b + 1 + r * 6, a + 7 + c * 8, b + 5 + r * 6, {"zone": [2, 6, 4][c] if r % 2 else [2, 2, 6][c]})
+		for c in 3: put("zone", a + 1 + c * 8, b + 1 + r * 6, a + 7 + c * 8, b + 5 + r * 6, {"zone": [2, 5, 3][c] if r % 2 else [2, 2, 5][c]})
 	for i in 25 * 48:
 		s.tick()
 		if i % 300 == 0: await frames(1)

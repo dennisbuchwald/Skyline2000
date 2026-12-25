@@ -11,7 +11,8 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 | --- | --- | --- | --- |
 | Strom | Leitungen verbinden alles | Straßen bringen den Strom mit, Leitungen gehen weiterhin | 0.2.0 |
 | Wasser | Rohre in einer eigenen Ansicht verlegen | Straßen bringen das Wasser mit | 0.3.0 |
-| Zonen | Leicht und dicht | Leicht, mittel und dicht mit eigenen Gebäuden, vom Einfamilienhaus bis zum Hochhaus | 0.9.0 |
+| Gebiete | Drei Zonen, leicht und dicht | Sechs Gebiete: Einfamilienhäuser, Stadthäuser, Hochhäuser, Gewerbe, Industrie, Büro | 0.12.0 |
+| Bedarf | Drei Balken | Ein Balken je offenem Gebiet, mit Grund | 0.12.0 |
 | Abrechnung | Einmal im Jahr | Jeden Monat | 0.6.0 |
 | Karte | 128 × 128 Felder | Dazu eine große Karte mit vierfacher Fläche | 0.7.0 |
 | Oberfläche | Menüleiste und Werkzeugkasten | Beides bleibt, dazu Leisten unten mit allen Werten der Stadt | 0.10.0 |
@@ -32,7 +33,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Auto-Abriss:** Ruinen und Schutt verschwinden von selbst, abschaltbar. *(0.7.0)*
 - **Überbauen:** Neue Gebäude dürfen auf Häuser gesetzt werden. Du siehst vorher, wie viele weichen. *(0.10.1)*
 - **Gebäude erweitern:** Kohlekraftwerk, Gaskraftwerk und Polizei lassen sich einmal ausbauen. *(0.2.0)*
-- **Umbauen durch Drüberziehen:** Zieh eine dichtere Zone über die alte. Du zahlst nur den Unterschied. *(0.2.0)*
+- **Umbauen durch Drüberziehen:** Zieh ein dichteres Gebiet über die alte. Du zahlst nur den Unterschied. *(0.2.0)*
 
 ## Bürger
 
@@ -45,7 +46,9 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 ## Stadt und Umland
 
 - **Meilensteine:** Deine Stadt steigt vom Dorf zur Weltstadt auf. Mit Punkten schaltest du Neues frei. *(0.2.0)*
-- **Stadtviertel:** Gebiete benennen und eigene Regeln festlegen. *(0.2.0)*
+- **Gebiete freischalten:** Stadthäuser ab 500 Einwohnern, Büro ab 1.500, Hochhäuser ab 4.000. *(0.12.0)*
+- **Büros:** Sie brauchen gebildete Bürger, machen keinen Schmutz und haben eine eigene Steuer. *(0.12.0)*
+- **Stadtviertel:** Orte benennen und eigene Regeln festlegen. *(0.2.0)*
 - **Stromhandel:** Strom an die Nachbarn verkaufen oder dort kaufen. *(0.2.0)*
 - **Verträge:** Eine Straße zum Kartenrand bringt Waren, Pendler oder Besucher. *(0.8.0)*
 - **Kredite in Stufen:** Jeder weitere Kredit kostet mehr Zinsen. *(0.6.0)*
@@ -56,6 +59,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Karten mit Vorschau:** Fünf Landschaften, Regler für Berge, Wasser und Bäume. *(0.4.0)*
 - **Tastatur:** WASD bewegt die Karte, jedes Werkzeug hat eine Taste, F1 zeigt alle. *(0.8.0)*
 - **Moderne Grafik:** Alle Gebäude sind neu gebaut, mit Schatten, Rauch und fließendem Wasser.
+- **Zwei Grafiksets:** Neu mit vielen kleinen Szenen oder Klassisch, umschaltbar in den Einstellungen. *(0.12.0)*
 - **Eigene Musik und Geräusche** mit getrennten Reglern. *(0.3.0)*
 
 - **Karten mit Namen:** Zehn feste Landschaften wie Silberfluss oder Steilküste, dazu die eigene Karte. *(0.10.0)*
@@ -69,7 +73,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 ## Was klassisch bleibt
 
 - Blick von schräg oben auf Kacheln
-- Zonen für Wohnen, Gewerbe und Industrie, dazu die Nachfrage-Balken
+- Gebiete malen für Wohnen, Gewerbe und Industrie, dazu die Nachfrage-Balken
 - Kraftwerke von Kohle bis Fusion, Arcologien und Geschenke wie die Bürgermeister-Villa
 - Katastrophen, sogar das Ufo
 

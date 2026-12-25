@@ -12,7 +12,7 @@ func town() -> void:
 	s = m.sim; s.money = 500000; s.disasters = false; s.all_unlocked = true; a = s.start / Sim.N; b = s.start % Sim.N
 	put("grid", -14, -14, 14, 14, {"gap": 6}); put("coal", -18, -10, -18, -10); put("road", -16, -14, -14, -14); put("line", -16, -10, -15, -10)
 	for x in 4:
-		for y in 4: put("zone", -13 + x * 7, -13 + y * 7, -8 + x * 7, -8 + y * 7, {"zone": [2, 4, 2, 6][(x + y) % 4]})
+		for y in 4: put("zone", -13 + x * 7, -13 + y * 7, -8 + x * 7, -8 + y * 7, {"zone": [2, 3, 2, 5][(x + y) % 4]})
 	put("round", 0, 0, 0, 0); put("round", -7, 7, -7, 7)
 	for i in 25 * 60: s.tick()
 func fps(n: String) -> void:

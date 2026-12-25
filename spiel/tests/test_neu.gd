@@ -44,7 +44,7 @@ func _init() -> void:
 	var r := city(); put(r, "road", 10, 20, 25, 20); put(r, "road", 40, 20, 55, 20); put(r, "gas", 10, 23); put(r, "gas", 55, 23); put(r, "zone", 14, 21, 24, 23, {"zone": 1}); put(r, "zone", 41, 21, 52, 23, {"zone": 5}); put(r, "rail", 18, 16, 48, 16); put(r, "station", 21, 18); put(r, "station", 46, 18); run(r, 48); check("railway carries people", r.riders > 0 and r.residents() > 100, [r.residents(), r.riders])
 	# money
 	var f := city(); f.money = 0; check("loan", f.borrow() and f.money == 10000 and f.forecast().loans == -100 * Sim.LEVELS.easy[6]); check("repay", f.repay() and f.money == 0 and f.loans.is_empty()); f.borrow(); f.borrow(); check("bank stops lending", not f.borrow())
-	f.units = [500, 200, 300]; f.laws.sales = true; check("law earns money", f.forecast().laws > 0, f.forecast().laws); f.laws.green = true; check("law costs money", f.forecast().laws < 0, f.forecast().laws)
+	f.units = [500, 200, 300, 0]; f.laws.sales = true; check("law earns money", f.forecast().laws > 0, f.forecast().laws); f.laws.green = true; check("law costs money", f.forecast().laws < 0, f.forecast().laws)
 	f.money = 9000; put(f, "police", 30, 30); f.funds.police = 50; check("half budget", f.forecast().police == -50)
 	# gifts
 	var g := Sim.new(flat(), 3); check("villa locked at start", g.plan("villa", Sim.at(30, 30), Sim.at(30, 30)).msg != ""); g.units[0] = 250; check("villa is free once", put(g, "villa", 30, 30) and g.money == 20000 and not put(g, "villa", 40, 40)); g.undo(); check("undo gives it back", put(g, "villa", 40, 40))
@@ -52,7 +52,7 @@ func _init() -> void:
 	var d := city(); put(d, "coal", 8, 20)
 	for k in 5: put(d, "road", 10, 20 + k * 7, 50, 20 + k * 7)
 	put(d, "road", 10, 20, 10, 48); put(d, "road", 50, 20, 50, 48)
-	for k in 4: put(d, "zone", 11, 21 + k * 7, 34, 26 + k * 7, {"zone": 2}); put(d, "zone", 35, 21 + k * 7, 49, 26 + k * 7, {"zone": 6})
+	for k in 4: put(d, "zone", 11, 21 + k * 7, 34, 26 + k * 7, {"zone": 2}); put(d, "zone", 35, 21 + k * 7, 49, 26 + k * 7, {"zone": 5})
 	run(d, 36); var before := d.residents(); d.disasters = true
 	for k in ["fire", "quake", "tornado", "flood", "ufo", "quake"]: d.strike(k); run(d, 3)
 	var rub := 0

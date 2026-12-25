@@ -26,7 +26,7 @@ func play() -> void:
 	print("slope cells on the hill street ", g)
 	put("road", 30, 100, A, 100); put("zone", 40, 97, A - 1, 99, {"zone": 1}); put("zone", 40, 101, A - 1, 103, {"zone": 2})
 	for r in 4:
-		for c in 3: put("zone", A + 1 + c * 12, B + 1 + r * 6, A + 11 + c * 12, B + 5 + r * 6, {"zone": (6 if c == 0 else 2 if r != 1 else 4) if c < 2 else (4 if r < 2 else 2)})
+		for c in 3: put("zone", A + 1 + c * 12, B + 1 + r * 6, A + 11 + c * 12, B + 5 + r * 6, {"zone": (5 if c == 0 else 2 if r != 1 else 3) if c < 2 else (3 if r < 2 else 2)})
 	var done := false
 	for a in range(4, 124):
 		for b in range(4, 124):

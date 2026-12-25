@@ -33,7 +33,7 @@ func play() -> void:
 	# letting go
 	await click(Sim.at(a, b), 2); check("right click drops the tool", m.tool == "look"); await click(c); check("selected", m.picked == c and ui.open == "info"); await click(c); check("second click lets go", m.picked < 0 and ui.open == ""); await click(c); await tap(KEY_ESCAPE); check("Esc lets go", m.picked < 0 and ui.open == ""); await click(c); await tap(KEY_R); check("a tool lets go", m.picked < 0 and ui.open == ""); await tap(KEY_ESCAPE)
 	for x in 4:
-		for y in 4: if [x, y] != [2, 2]: put("zone", -13 + x * 7, -13 + y * 7, -8 + x * 7, -8 + y * 7, {"zone": [2, 4, 2, 6][(x + y) % 4]})
+		for y in 4: if [x, y] != [2, 2]: put("zone", -13 + x * 7, -13 + y * 7, -8 + x * 7, -8 + y * 7, {"zone": [2, 3, 2, 5][(x + y) % 4]})
 	for i in 25 * 24: s.tick()
 	m.redraw_all(); ui.refresh(); await shot("r-stadt"); check("drops show", m.dry.size() > 3, m.dry.size()); var home := -1
 	for i in Sim.N * Sim.N: if s.anchor[i] == i and s.stage[i] and s.kind(i) == 0 and s.state[i] == Sim.OK: home = i

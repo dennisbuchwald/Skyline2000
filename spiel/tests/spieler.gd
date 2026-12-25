@@ -38,7 +38,7 @@ func place(tool: String) -> bool:
 func empty(k: int) -> int:
 	var n := 0
 	for i in Sim.N * Sim.N:
-		if s.zone[i] and s.kind(i) == k and s.anchor[i] < 0 and not s.lots.has(i): n += 1 # cleared lots refill like ruins
+		if s.zone[i] and s.zone[i] == k and s.anchor[i] < 0 and not s.lots.has(i): n += 1 # cleared lots refill like ruins
 	return n
 func reasons() -> Dictionary: # why zones stay empty
 	var d := {}
@@ -50,21 +50,22 @@ func think() -> void:
 	if s.power_max == 0 and s.money < 2300: s.borrow() # a storm took the last plant
 	if s.power_use >= s.power_max * .85: place("coal" if s.money > 6000 else "gas"); return
 	if style == "spendabel" and f < 0 and s.money < 1000: s.borrow()
-	if style == "sparsam" and f < 0 and s.money < 3000: s.tax = [9, 9, 9]
-	elif s.money > 6000: s.tax = [7, 7, 7]
+	if style == "sparsam" and f < 0 and s.money < 3000: s.tax = [9, 9, 9, 9]
+	elif s.money > 6000: s.tax = [7, 7, 7, 7]
 	var want := {"school": p / 8000 + 1 if p > 1500 else 0, "hospital": p / 10000 + 1 if p > 2500 else 0, "police": p / 5000 + 1 if p > 1000 else 0, "fire": p / 6000 + 1 if p > 1500 else 0, "bigpark": p / 6000, "tower": p / 2500, "stadium": p / 12000, "airport": 1 if s.units[1] >= s.caps[1] - 50 else 0}
 	if style == "spendabel": want = {"school": p / 5000 + 1 if p > 200 else 0, "hospital": p / 6000 + 1 if p > 300 else 0, "police": p / 2500 + 1 if p > 100 else 0, "fire": p / 2500 + 1 if p > 100 else 0, "bigpark": p / 2500, "tower": p / 2000, "stadium": p / 10000, "college": p / 10000, "airport": 1 if s.units[1] >= s.caps[1] - 50 else 0}
 	for t in want:
 		if s.has(t) and s.counts.get(t, 0) < want[t] and (f > Sim.THINGS[t].get("upkeep", 0) or style == "spendabel") and s.money > Sim.THINGS[t].price + reserve: place(t); return
 	for t in ["bigpark", "stadium", "college", "airport"]: if Sim.UNLOCKS.has(t) and not s.has(t): s.unlock(t)
 	var k := 0
-	for n in 3: k = n if s.demand[n] > s.demand[k] else k
-	if s.demand[k] > 100 and s.units[k] < s.caps[k] and empty(k) < 25 and s.money > reserve + 800:
+	k = 1; var best := -9999.0
+	for z in Sim.ZONES: if s.zone_open(z) and s.want(z) > best and s.units[Sim.kind_of(z)] < s.caps[Sim.kind_of(z)]: best = s.want(z); k = z
+	if best > 100 and empty(k) < 25 and s.money > reserve + 800:
 		var q := block()
-		if q.x >= 0: buy("zone", q.x + 1, q.y + 1, q.x + W - 1, q.y + H - 1, {"zone": k * 2 + 2 if p > 1000 or k == 2 else k * 2 + 1})
+		if q.x >= 0: buy("zone", q.x + 1, q.y + 1, q.x + W - 1, q.y + H - 1, {"zone": k})
 	elif s.money > reserve + 1500 and p > 1000: # denser homes
 		for i in Sim.N * Sim.N:
-			if s.zone[i] in [1, 3]: buy("zone", i / 128, i % 128, mini(i / 128 + 5, 127), mini(i % 128 + 4, 127), {"zone": s.zone[i] + 1}); break
+			if s.zone[i] == 1 and s.zone_open(7) and s.want(7) > 200: buy("zone", i / 128, i % 128, mini(i / 128 + 5, 127), mini(i % 128 + 4, 127), {"zone": 7}); break
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); style = a[1]; var years := int(a[2]); var nr := int(a[3]); s = Sim.new(MapMaker.make("plain", nr, .3, .3, .3), nr); seed(nr)
 	if s.has_method("begin"): s.call("begin", a[0])
@@ -73,10 +74,10 @@ func _init() -> void:
 	for x in range(-5, 6):
 		for y in range(-9, 10): spots.append(Vector2i(s.start / 128 + x * W, s.start % 128 + y * H))
 	spots.sort_custom(func(p, q): return Vector2(p - Vector2i(s.start / 128, s.start % 128)).length() < Vector2(q - Vector2i(s.start / 128, s.start % 128)).length())
-	place("gas"); var q0 := block(); buy("zone", q0.x + 1, q0.y + 1, q0.x + 11, q0.y + 5, {"zone": 1}); q0 = block(); buy("zone", q0.x + 1, q0.y + 1, q0.x + 11, q0.y + 5, {"zone": 6})
+	place("gas"); var q0 := block(); buy("zone", q0.x + 1, q0.y + 1, q0.x + 11, q0.y + 5, {"zone": 1}); q0 = block(); buy("zone", q0.x + 1, q0.y + 1, q0.x + 11, q0.y + 5, {"zone": 5})
 	var red := 0; var low := s.money; var out := " ".join(a)
 	for m in years * 12:
 		for d in 25: s.tick()
 		think(); low = mini(low, s.money); red += 1 if s.money < 0 else 0
-		if (m + 1) in [12, 24, 36, 60, 120, 180, 240, 360]: out += "\n   J%d  %d Einw. %d Jobs  Kasse %d  Jahr %+d  Zufr. %d  Kredite %d  Stufe %d" % [(m + 1) / 12, s.residents(), (s.units[1] + s.units[2]) * 10, s.money, s.forecast().total, s.approval, s.loans.size(), s.reached]
-	print(out, "\n   tiefster Stand ", low, "  Monate im Minus ", red, "  ausgegeben ", spent, "  Haushalt ", s.forecast(), " Hilfe ", s.aid, " Nachfrage ", s.demand.map(func(d): return int(d)), " Strom ", s.power_use, "/", s.power_max, " leer ", [empty(0), empty(1), empty(2)], " Deckel ", s.caps, " Bauplatz ", spots.size() - next, " Gründe ", reasons()); quit()
+		if (m + 1) in [12, 24, 36, 60, 120, 180, 240, 360]: out += "\n   J%d  %d Einw. %d Jobs  Kasse %d  Jahr %+d  Zufr. %d  Kredite %d  Stufe %d" % [(m + 1) / 12, s.residents(), s.jobs() * 10, s.money, s.forecast().total, s.approval, s.loans.size(), s.reached]
+	print(out, "\n   tiefster Stand ", low, "  Monate im Minus ", red, "  ausgegeben ", spent, "  Haushalt ", s.forecast(), " Hilfe ", s.aid, " Nachfrage ", s.demand.map(func(d): return int(d)), " Strom ", s.power_use, "/", s.power_max, " leer ", Sim.ZONES.keys().map(func(z): return empty(z)), " Bereiche ", s.units, " Wohnen ", s.homes, " Wunsch ", s.wish.map(func(d): return int(d)), " Bildung ", int(s.eq), " Deckel ", s.caps, " Bauplatz ", spots.size() - next, " Gründe ", reasons()); quit()
