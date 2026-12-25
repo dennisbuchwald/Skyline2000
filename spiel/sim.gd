@@ -69,6 +69,16 @@ const LAWS := {
 const LEVELS := {"easy": ["Leicht", 20000, 100, 3.0, 1.2, 1000, 3, 2], "normal": ["Mittel", 10000, 60, 2.4, 1.15, 750, 4, 1], "hard": ["Schwer", 10000, 30, 2.0, 1.1, 500, 5, 0]}
 const BROKE := -20000
 const DISASTERS := {"fire": "Feuer", "tornado": "Tornado", "quake": "Erdbeben", "flood": "Hochwasser", "ufo": "Ufo"}
+## How the neighbours feel about a building: reach in cells, change of the land value next to it.
+const MOOD := {
+	"police": [20, 10], "fire": [20, 8], "hospital": [20, 14], "school": [16, 12], "college": [18, 8], "library": [14, 10], "museum": [14, 10],
+	"bus": [9, 6], "station": [12, 8], "metro": [6, 8], "park": [4, 4], "bigpark": [10, 10], "zoo": [14, 10], "stadium": [14, 6], "villa": [8, 8], "hall": [14, 10], "statue": [8, 8], "lookout": [16, 12],
+	"coal": [16, -24], "oil": [14, -18], "gas": [10, -10], "atom": [18, -20], "micro": [12, -10], "fusion": [12, -8], "wind": [3, -4], "prison": [14, -20], "clean": [8, -10], "airport": [16, -14], "harbor": [8, -6],
+}
+const FILLS := ["zone", "park", "tree", "district"] ## tools that can fill a whole block
+const TREATIES := {"goods": ["Waren", "Bringt Geld, mehr mit Industrie und Gewerbe"], "people": ["Pendler", "Mehr Leute wollen bei dir wohnen"], "guests": ["Besucher", "Dein Gewerbe wächst schneller"]}
+const TREATY_PRICE := 1000
+const TOWNS := ["Birkenau", "Seehausen", "Falkenried", "Neubruck", "Altweiler", "Kronstedt", "Lindhafen", "Moorbach", "Rosental", "Steinfurt am See", "Weidenau", "Hohenfels"]
 const EXTENDABLE := ["coal", "gas", "police"]
 static var by_tile := {}
 const UNLOCKS := {
@@ -175,6 +185,11 @@ var high := PackedByteArray() ## motorway above the ground, one byte per 2 x 2 b
 var way_traffic := PackedInt32Array() ## the same for its traffic
 var ramps := {} ## block -> ramp cells
 var way_links := 0 ## map sides the motorway reaches
+var towns := [] ## names of the neighbours, one per map side in the order of STEP
+var treaties := {} ## map side -> key of TREATIES
+var doors := {} ## map side -> first cell that leaves the map there
+var joined := [false, false, false, false] ## a road, rail or motorway leaves the map on this side
+var mood := PackedInt32Array() ## what the buildings around do to the land value, per 2 x 2 block
 var history := []
 var redo_stack := []
 
@@ -185,7 +200,7 @@ func _init(map := {}, seed_ := 0) -> void:
 	for arr in [tile, zone, stage, state, level, district, traffic, land]: arr.resize(N * N)
 	anchor.resize(N * N); anchor.fill(-1); start = at(84, 88)
 	for arr in [powered, wet, slope, watered]: arr.resize(N * N)
-	for arr in [high, way_traffic, dirt, value, crime, dense, fire_cover, police_cover]: arr.resize(M * M)
+	for arr in [high, way_traffic, dirt, value, crime, dense, fire_cover, police_cover, mood]: arr.resize(M * M)
 	if by_tile.is_empty():
 		for k in THINGS: by_tile[THINGS[k].tile] = k
 	if map.has("corner"):
@@ -199,9 +214,14 @@ func _init(map := {}, seed_ := 0) -> void:
 				slope[i] = 1 if int(map.XTER[a][b]) == 1 else 0
 				var t := int(map.BAUM[a][b]); tile[i] = t + 5 if t else 0
 	for n in ["Altstadt", "Nordviertel", "Südviertel", "Hafenviertel", "Neustadt"]: districts.append({"name": n, "quiet": false, "relief": false})
+	_name_towns()
 	if map.has("corner"): _shape(range(N * N)); _find_start()
 	else: _corners()
 	_environment()
+
+func _name_towns() -> void:
+	var all := TOWNS.duplicate(); towns = []
+	for k in 4: towns.append(all.pop_at(rng.randi_range(0, all.size() - 1)))
 
 func _fit(n: int) -> void: # helpers that are worked out again after loading
 	N = n; M = n / 2
@@ -368,7 +388,7 @@ func forecast() -> Dictionary:
 		if high[k]: roads += 8
 	var trade := int(-3.0 * power_trade if power_trade > 0 else -.5 * power_trade); var interest := 0
 	for l in loans: interest += 100 * l
-	var out := {"tax": income, "laws": laws_sum, "roads": -roads / 10, "trade": trade, "loans": -interest}
+	var out := {"tax": income, "laws": laws_sum, "roads": -roads / 10, "trade": trade, "goods": goods_money(), "loans": -interest}
 	for f in FUNDS: out[f] = -int(services[f] * fund(f))
 	var total := 0
 	for k in out: total += out[k]
@@ -484,6 +504,33 @@ func _water() -> void:
 			watered[i] = 1
 		water_use += used
 
+## Map side a cell lies on, in the order of STEP, -1 inside the map.
+static func border(i: int) -> int: return 0 if i / N == N - 1 else 1 if i / N == 0 else 2 if i % N == 0 else 3 if i % N == N - 1 else -1
+func exit_at(i: int) -> bool: return is_road(tile[i]) or is_rail(tile[i]) or over(i)
+func deal_at(i: int) -> bool: var d := border(i); return d >= 0 and treaties.has(d) and joined[d]
+## First cell of a plan that opens a new way to a neighbour without a treaty, or -1.
+func new_exit(p: Dictionary) -> int:
+	if p.tool not in ["road", "avenue", "rail", "highway", "grid"]: return -1
+	for i in p.cells:
+		var d := border(i)
+		if d >= 0 and exit_at(i) and not treaties.has(d): return i
+	return -1
+func find_exits() -> void:
+	joined = [false, false, false, false]; doors = {}
+	for e in N:
+		for q in [[0, (N - 1) * N + e], [1, e], [2, e * N], [3, e * N + N - 1]]:
+			if exit_at(q[1]) and not joined[q[0]]: joined[q[0]] = true; doors[q[0]] = q[1]
+func sign_treaty(d: int, k: String) -> bool:
+	if not treaties.has(d):
+		if money < TREATY_PRICE: return false
+		money -= TREATY_PRICE; say("deal%d" % d, "%s ist jetzt dein Partner: %s." % [towns[d], TREATIES[k][0]], -1, 0)
+	treaties[d] = k; find_exits(); return true
+func deals(k: String) -> int: # treaties of this kind with an open road
+	var n := 0
+	for d in treaties: n += 1 if joined[d] and (not k or treaties[d] == k) else 0
+	return n
+func goods_money() -> int: return deals("goods") * (100 + mini((units[1] + units[2]) * 3 / 10, 2000))
+
 func _on_edge(i: int) -> bool: return i / N == 0 or i / N == N - 1 or i % N == 0 or i % N == N - 1
 
 # --- environment --------------------------------------------------------
@@ -494,7 +541,7 @@ func _environment() -> void: _scan(0); _scan(1); _smooth()
 ## Collects what the coarse maps need, half of the city at a time.
 func _scan(half: int) -> void:
 	if half == 0: _scan_start()
-	var raw: PackedInt32Array = _w.raw; var base: PackedInt32Array = _w.base; var dn: PackedInt32Array = _w.dn; var kinds: PackedInt32Array = _w.kinds; var ruin_: PackedInt32Array = _w.ruin; var police: PackedInt32Array = _w.police; var guard: PackedInt32Array = _w.guard
+	var raw: PackedInt32Array = _w.raw; var base: PackedInt32Array = _w.base; var dn: PackedInt32Array = _w.dn; var kinds: PackedInt32Array = _w.kinds; var ruin_: PackedInt32Array = _w.ruin; var police: PackedInt32Array = _w.police; var guard: PackedInt32Array = _w.guard; var feel: PackedInt32Array = _w.mood
 	var sx: float = _w.sx; var sy: float = _w.sy; var cnt: int = _w.cnt; var jail := 1.0 + .25 * mini(counts.get("prison", 0), 4); var n := N; var m := M; var rel := eq > 100
 	for i in range(half * n * n / 2, (half + 1) * n * n / 2):
 		var a := i / n; var b := i % n; var c := (a >> 1) * m + (b >> 1); var t := tile[i]; var s := anchor[i]
@@ -508,6 +555,7 @@ func _scan(half: int) -> void:
 				elif state[s] == ABANDONED: ruin_[c] = 1
 			else:
 				raw[c] += THINGS[by_tile[t]].get("dirt", 0) if by_tile.has(t) else 0
+				if s == i and by_tile.has(t) and MOOD.has(by_tile[t]): _feel(feel, a, b, by_tile[t])
 				if t == 213 or t == 218: base[c] += 40
 				if s == i and t == 210: _spread(police, a, b, int((250 + 125 * level[i]) / (1 if powered[i] else 2) * fund("police") * jail))
 				if s == i and t == 211: _spread(guard, a, b, int(250 / (1 if powered[i] else 2) * fund("fire")))
@@ -527,11 +575,11 @@ func _scan(half: int) -> void:
 		for c in m * m: police[c] += 24
 	if law("volunteer"):
 		for c in m * m: guard[c] += 40
-	fire_cover = guard; police_cover = police; _w.ca = sx / maxi(cnt, 1); _w.cb = sy / maxi(cnt, 1); _w.done = true
+	fire_cover = guard; police_cover = police; mood = feel; _w.ca = sx / maxi(cnt, 1); _w.cb = sy / maxi(cnt, 1); _w.done = true
 
 func _scan_start() -> void:
 	_w = {"sx": 0.0, "sy": 0.0, "cnt": 0}
-	for k in ["raw", "base", "dn", "kinds", "ruin", "police", "guard"]: var arr := PackedInt32Array(); arr.resize(M * M); _w[k] = arr
+	for k in ["raw", "base", "dn", "kinds", "ruin", "police", "guard", "mood"]: var arr := PackedInt32Array(); arr.resize(M * M); _w[k] = arr
 	for c in M * M:
 		if high[c]: _w.raw[c] += way_traffic[c] / 8; _w.base[c] -= 10
 
@@ -557,6 +605,7 @@ func _smooth() -> void:
 				2: v += near - nd[c] / 4.0 - was[c] / 3.0 + dn[c] / 3.0
 				3: v += near / 4 - nd[c] / 16.0 - was[c] / 4.0 + (21 if dn[c] > 60 else 0)
 				_: v += near / 2 - nd[c] / 5.0
+			if kinds[c] != 3: v += clampi(mood[c], -40, 30)
 			if ruin[c]: v /= 2
 			nv[c] = clampi(int(v), 0, 255); nc[c] = clampi(dn[c] - police[c] / 2 - nv[c] / 4 + (16 if law("gambling") and dn[c] else 0), 0, 255)
 	dirt = nd; value = nv; dense = dn
@@ -571,6 +620,84 @@ func _spread(map: PackedInt32Array, a: int, b: int, power: int) -> void:
 	for x in range(maxi(0, a / 2 - 10), mini(M, a / 2 + 11)):
 		for y in range(maxi(0, b / 2 - 10), mini(M, b / 2 + 11)):
 			map[x * M + y] += int(power * maxf(0, 1 - Vector2(x - a / 2, y - b / 2).length() / 10))
+
+func _feel(map: PackedInt32Array, a: int, b: int, k: String) -> void:
+	var s: int = THINGS[k].size; var far: float = MOOD[k][0]; var much: int = MOOD[k][1]; var mid := Vector2(a + s / 2.0, b + s / 2.0); var r := int(far) / 2 + 1
+	for x in range(maxi(0, int(mid.x) / 2 - r), mini(M, int(mid.x) / 2 + r + 1)):
+		for y in range(maxi(0, int(mid.y) / 2 - r), mini(M, int(mid.y) / 2 + r + 1)):
+			map[x * M + y] += int(much * maxf(0, 1.2 - Vector2(x * 2 + 1, y * 2 + 1).distance_to(mid) / far))
+
+## Houses and shops around a (planned) building and what they think: [origin, 1 glad, 0 has it already, -1 angry].
+func opinions(k: String, o: int, own := -1) -> Array:
+	var out := []
+	if not MOOD.has(k): return out
+	var s: int = THINGS[k].size; var far: float = MOOD[k][0]; var mid := Vector2(o / N + s / 2.0, o % N + s / 2.0); var same := sites(k); same.erase(o); same.erase(own)
+	for a in range(maxi(0, int(mid.x - far) - 1), mini(N, int(mid.x + far) + 2)):
+		for b in range(maxi(0, int(mid.y - far) - 1), mini(N, int(mid.y + far) + 2)):
+			var i := a * N + b
+			if anchor[i] != i or not stage[i] or state[i] != OK or kind(i) == 2: continue
+			var p := _middle(i)
+			if p.distance_to(mid) > far: continue
+			out.append([i, -1 if MOOD[k][1] < 0 else 0 if k != "park" and same.any(func(q): return _middle(q).distance_to(p) <= far) else 1])
+	return out
+func _middle(i: int) -> Vector2: var s := side(i) / 2.0; return Vector2(i / N + s, i % N + s)
+var _sites := {}
+var _sites_mark := ""
+func sites(k: String) -> Array: # where buildings of this kind stand
+	var mark := "%d %d %d" % [day / 25, history.size(), redo_stack.size()]
+	if mark != _sites_mark:
+		_sites_mark = mark; _sites = {}
+		for i in N * N:
+			if tile[i] and not stage[i] and (anchor[i] == i or tile[i] == PARK) and by_tile.has(tile[i]): _sites.get_or_add(by_tile[tile[i]], []).append(i)
+	return _sites.get(k, []).duplicate()
+func served(i: int, kinds: Array) -> bool:
+	var p := _middle(i)
+	for k in kinds:
+		for q in sites(k):
+			if _middle(q).distance_to(p) <= MOOD[k][0]: return true
+	return false
+
+## What people in this building need, as [name, 0 to 100, words], the worst first.
+func needs(i: int) -> Array:
+	var out := []; var o := anchor[i] if anchor[i] >= 0 else i; var k := kind(o); var jam := 0; var p := residents()
+	if not stage[o] or state[o] != OK: return out
+	for x in range(-2, side(o) + 2):
+		for y in range(-2, side(o) + 2): var j := at(o / N + x, o % N + y); jam = maxi(jam, traffic[j] if j >= 0 else 0)
+	out.append(["Strom", 100 if powered[o] else 0, "Kein Strom"]); out.append(["Wasser", 100 if watered[o] else 10, "Kein Wasser"])
+	out.append(["Sicherheit", _mark(100 - coarse(crime, o) * 1.2), "Zu viel Kriminalität"]); out.append(["Straßen", _mark(115 - jam * .7), "Zu viel Verkehr"])
+	match k:
+		0:
+			out.append(["Arbeit", _mark(100.0 * (units[1] + units[2] + 40 * deals("people")) / maxf(units[0] * .8, 1)), "Zu wenig Arbeit"]); out.append(["Saubere Luft", _mark(100 - coarse(dirt, o) * 1.2), "Schlechte Luft"])
+			if p > 500: out.append(["Schule", _mark((100 if served(o, ["school"]) else 35 if sites("school") else 5) * minf(1, .4 + .6 * counts.get("school", 0) * 8000.0 / p)), "Keine gute Schule in der Nähe"])
+			if p > 1000: out.append(["Arzt", _mark((100 if served(o, ["hospital"]) else 35 if sites("hospital") else 5) * minf(1, .4 + .6 * counts.get("hospital", 0) * 10000.0 / p)), "Kein Arzt in der Nähe"])
+			if p > 300: out.append(["Freizeit", 100 if served(o, ["park", "bigpark", "zoo", "stadium", "lookout", "museum"]) else 25, "Kein Park in der Nähe"])
+		1: out.append(["Kunden", _mark(65 + demand[1] / 25.0), "Zu wenig Kunden"])
+		2: out.append(["Aufträge", _mark(65 + demand[2] / 25.0), "Zu wenig Aufträge"])
+	out.sort_custom(func(x, y): return x[1] < y[1]); return out
+func _mark(v: float) -> int: return clampi(int(v), 0, 100)
+
+## The same for the whole city, in a fixed order.
+func city_needs() -> Array:
+	if stat.is_empty(): _measure()
+	if not stat.all: return []
+	var p := maxi(residents(), 1); var all: int = stat.all
+	var out := [["Strom", 100 * int(stat.lit) / all, "Strom fehlt"], ["Wasser", 100 * int(stat.wet) / all, "Wasser fehlt"], ["Arbeit", _mark(100.0 * (units[1] + units[2] + 40 * deals("people")) / maxf(units[0] * .8, 1)), "Arbeit fehlt"], ["Sicherheit", _mark(100 - stat.bad * 1.2), "zu viel Kriminalität"], ["Saubere Luft", _mark(100 - stat.smog * 1.2), "schlechte Luft"], ["Straßen", _mark(115 - stat.jam * .9), "zu viel Verkehr"]]
+	if p > 500: out.append(["Bildung", _mark(eq * .7 + 45 * minf(1, counts.get("school", 0) * 8000.0 / p)), "Schulen fehlen"])
+	if p > 1000: out.append(["Gesundheit", _mark(health * .8 + 30 * minf(1, counts.get("hospital", 0) * 10000.0 / p)), "Ärzte fehlen"])
+	if p > 300: out.append(["Freizeit", 100 if units[0] < caps[0] * .6 else _mark(250 - 250.0 * units[0] / caps[0]), "Freizeit fehlt"])
+	return out
+func _measure() -> void: # after loading, later _people() and _census() keep it up
+	var bad := 0.0; var smog := 0.0; var n := 0; var jam := 0.0; var roads := 0; stat = {"all": 0, "lit": 0, "wet": 0}
+	for c in M * M:
+		if dense[c]: smog += dirt[c]; bad += crime[c]; n += 1
+	for i in N * N:
+		if traffic[i]: jam += traffic[i]; roads += 1
+		if anchor[i] == i: _count(i)
+	stat.smog = smog / maxi(n, 1); stat.bad = bad / maxi(n, 1); stat.jam = jam / maxi(roads, 1)
+func _count(i: int) -> void:
+	if state[i] != BUILDING and tile[i] not in DRY: stat.all += 1; stat.lit += powered[i]; stat.wet += watered[i]
+var stat := {}
+const DRY := [13, 200, 213, 218, 219, 220, 235] ## things that do without a connection
 
 func coarse(map: PackedInt32Array, i: int) -> int: return map[(i / N >> 1) * M + (i % N >> 1)]
 
@@ -649,7 +776,7 @@ func trip(i: int, k: int, st: int) -> bool:
 	var want := 5 if k == 1 else (6 if k == 0 else 3); var from := -1; var path := PackedInt32Array(); var lane := PackedInt32Array(); var rode := false; var rides := 0
 	for step_ in 75 if st <= 1 else 100:
 		path.append(road); var h := hub[road]
-		if goals[road] & want or (has("trade") and _on_edge(road)) or (h and rail_edge.has(h) and has("trade")): _arrive(path, lane, st); return true
+		if goals[road] & want or (_on_edge(road) and (has("trade") or deal_at(road))) or (h and rail_edge.has(h) and has("trade")): _arrive(path, lane, st); return true
 		if h and not rode and nets[h].size() > 1 and rng.randf() < .6 * fund("transit"): # change to rail or metro
 			var stop: Array = nets[h].pick_random(); road = stop.pick_random(); from = -1; rode = true; riders += st * 10; continue
 		if is_ramp(tile[road]):
@@ -691,7 +818,7 @@ func _cruise(ramp: int, lane: PackedInt32Array, leave := false) -> int:
 	var b := block(step(ramp, tile[ramp] - RAMP)); var from := -1
 	for n in 60:
 		lane.append(b)
-		if (leave or has("trade")) and (b / M in [0, M - 1] or b % M in [0, M - 1]): return -2
+		if (leave or has("trade") or deals("")) and (b / M in [0, M - 1] or b % M in [0, M - 1]): return -2
 		var exits: Array = ramps.get(b, []).filter(func(q): return q != ramp); var next := PackedInt32Array()
 		for d in 4:
 			var j := step_block(b, d)
@@ -818,8 +945,11 @@ func _put(o: int, st: int, sta: int) -> void:
 
 func _census() -> void:
 	var old: int = units[0]; units = [0, 0, 0]; units_relief = [0, 0, 0]; var extra := 0; counts = {}; arc_people = 0; empty_homes = 0; riders = riders / 2
+	if stat.is_empty(): _measure()
+	stat.all = 0; stat.lit = 0; stat.wet = 0
 	for i in N * N:
 		if anchor[i] != i: continue
+		_count(i)
 		if stage[i]:
 			if state[i] == OK:
 				units[kind(i)] += UNITS[stage[i]]
@@ -832,11 +962,13 @@ func _census() -> void:
 				if THINGS[k].has("people"): arc_people += THINGS[k].people / (1 if powered[i] and watered[i] else 2)
 	var r: int = units[0]; var c: int = units[1]; var ind: int = units[2]; var jobs := c + ind
 	var work := old * workers / (1.0 + jobs); var size := (old * 10 + 50000) / 150000.0
-	var goal := [(old / 50.0 + jobs / workers) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf(ind * work * size, old * .15) * (1.1 if eq > 100 else 1.0), maxf(15, ind * work * rule(4))]
+	var goal := [(old / 50.0 + (jobs + 40 * deals("people")) / workers) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf(ind * work * size, old * .15) * (1.1 if eq > 100 else 1.0) * (1 + .15 * deals("guests")), maxf(15, ind * work * rule(4))]
 	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0)]
 	for k in 3: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
-	_count_links()
-	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links]
+	_count_links(); find_exits(); var near := 500 * deals("")
+	for d in treaties:
+		if not joined[d]: say("cut%d" % d, "Der Weg nach %s ist unterbrochen. Der Vertrag ruht." % towns[d], -1, 12)
+	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + 1000 * deals("guests"), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near]
 	if r >= 1500 + extra: say("cap", "Die Leute wollen Freizeit. Baue Park, Zoo oder Stadion.", -1, 12)
 
 func _milestones() -> void:
@@ -887,6 +1019,7 @@ func _people() -> void:
 	for i in N * N:
 		if traffic[i]: jam += traffic[i]; roads += 1
 	smog /= maxi(n, 1); bad /= maxi(n, 1); jam /= maxi(roads, 1)
+	if stat: stat.smog = smog; stat.bad = bad; stat.jam = jam
 	health += (50 + 40 * minf(1, counts.get("hospital", 0) * 10000 * fund("health") * (1.5 if law("clinic") else 1.0) / p) - minf(smog / 4, 20) + (5 if watered.has(1) else 0) - health) / 40.0
 	var list := [["Verkehr", minf(jam / 4, 25)], ["Schmutz", smog / 4], ["Kriminalität", bad / 3], ["Hohe Steuern", maxf(0, tax[0] - 7) * 4], ["Leerstand", 50.0 * empty_homes / maxf(units[0] + empty_homes, 1)], ["Zu wenig Bildung", maxf(0, 80 - eq) / 3], ["Zu wenig Ärzte", maxf(0, 70 - health) / 3]]
 	list.sort_custom(func(x, y): return x[1] > y[1]); var sum := 0.0
@@ -984,7 +1117,7 @@ func _storm_step() -> void:
 		else: ignite(anchor[i] if anchor[i] >= 0 else i, false)
 	if storm.left <= 0: storm = {}
 
-## Pulls down what stood empty for half a year and sweeps up rubble, 1 $ per cell.
+## Pulls down what stood empty for half a year and sweeps up rubble.
 func _tidy() -> void:
 	var now := {} # free of charge: it is comfort, not a tax on poor towns
 	for i in N * N:
@@ -1058,7 +1191,7 @@ func why(i: int) -> Array:
 	if not watered[o] and stage[o]: out.append("Kein Wasser: senkt den Landwert")
 	if units[k] >= caps[k]: out.append("Deckel erreicht: mehr Gewerbe oder Freizeit bauen" if k == 0 else "Deckel erreicht")
 	elif demand[k] < 0: out.append("Zu wenig Nachfrage: Es fehlen Arbeitsplätze" if k == 0 else "Zu wenig Nachfrage")
-	if stage[o] and stage[o] < max_stage(o) and k != 2 and coarse(value, o) < LV_GATE[stage[o] + 1]: out.append("Landwert %d, nötig %d" % [coarse(value, o), LV_GATE[stage[o] + 1]])
+	if stage[o] and stage[o] < max_stage(o) and k != 2 and coarse(value, o) < LV_GATE[stage[o] + 1]: out.append("Für größere Häuser: Landwert %d, hier %d" % [LV_GATE[stage[o] + 1], coarse(value, o)])
 	if zone[i] % 2 and stage[o] == 1 and demand[k] > 0: out.append("Leichte Zone: dichte Zone darüberziehen")
 	return out
 
@@ -1072,6 +1205,7 @@ func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
 	var a := from / N; var b := from % N; var c := to / N; var d := to % N
 	if not has(tool): p.msg = "Noch nicht freigeschaltet"; return p
 	if THINGS.has(tool) and THINGS[tool].has("gift") and not THINGS[tool].price and built.has(tool): p.msg = "Steht schon in der Stadt"; return p
+	if opt.get("fill") and tool in FILLS: return _plan_fill(p, to)
 	if THINGS.has(tool) and tool != "park":
 		var s: int = THINGS[tool].size; var o := at(c - s / 2, d - s / 2)
 		if o < 0 or c - s / 2 + s > N or d - s / 2 + s > N: p.msg = "Kein Platz"; return p
@@ -1094,12 +1228,31 @@ func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
 			for y in range(b, d, signi(d - b)): path.append(at(a, y))
 			for x in range(a, c + (1 if c >= a else -1), 1 if c >= a else -1): path.append(at(x, d))
 		for n in path.size(): _plan_way(p, path, n)
+		if not p.msg and tool != "line": _grade(p, path)
 		if p.cells.is_empty() and not p.msg: p.msg = "Liegt schon"
 	else:
 		for x in range(mini(a, c), maxi(a, c) + 1):
 			for y in range(mini(b, d), maxi(b, d) + 1): _plan_area(p, at(x, y))
 		if p.cells.is_empty() and not p.msg: p.msg = "Hier nicht möglich"
 	if not founded and (tool in SHAPING or tool == "tree"): p.cost = 0; p.free = true
+	if not p.msg and p.cost > money: p.msg = "Zu teuer"
+	return p
+
+## Everything up to the surrounding streets, rails and shores.
+func _plan_fill(p: Dictionary, i: int) -> Dictionary:
+	var shut := func(j: int) -> bool: return exit_at(j) or is_round(tile[j]) or wet[j] > 0
+	if shut.call(i): p.msg = "Zeige auf ein Feld zwischen den Straßen"; return p
+	var queue := PackedInt32Array([i]); var been := {i: true}; var head := 0
+	while head < queue.size():
+		var j := queue[head]; head += 1
+		if head > 900 or border(j) >= 0: p.msg = "Hier ist kein Block. Ziehe zuerst Straßen rundherum"; return p
+		for d in 4:
+			var e := step(j, d)
+			if e >= 0 and not been.has(e) and not shut.call(e): been[e] = true; queue.append(e)
+	for j in queue: _plan_area(p, j)
+	p.block = true
+	if p.cells.is_empty(): p.msg = "Schon erledigt"
+	if not founded and p.tool == "tree": p.cost = 0; p.free = true
 	if not p.msg and p.cost > money: p.msg = "Zu teuer"
 	return p
 
@@ -1158,6 +1311,7 @@ func _plan_grid(p: Dictionary, a: int, b: int, c: int, d: int) -> void:
 			if i < 0 or wet[i] or anchor[i] >= 0 or is_road(tile[i]) or is_rail(tile[i]) or is_round(tile[i]): continue
 			p.cost += 35 if slope[i] else 10; p.cells.append(i)
 	if p.cells.is_empty(): p.msg = "Hier nicht möglich"
+	else: _grade(p, [])
 
 ## A roundabout covers 3 x 3 cells. Houses in the way are pulled down, their zone stays.
 func _plan_round(p: Dictionary, i: int) -> void:
@@ -1238,6 +1392,67 @@ func _slide(h: PackedByteArray, queue: PackedInt32Array, up: int) -> void: # pul
 			for y in range(maxi(0, b - 1), mini(w, b + 2)):
 				var n := x * w + y
 				if (v - h[n]) * up > 0: h[n] = v; queue.append(n)
+
+## Levels the ground below new streets, so they never tilt sideways: straight pieces climb evenly, bends and crossings lie flat.
+## Tries to fill first and to cut, takes what moves less earth. Buildings, shores and ramps stay as they are.
+func _grade(p: Dictionary, path: Array) -> void:
+	if p.tool == "grid": path = Array(p.cells)
+	var bumpy := false
+	for i in path: bumpy = bumpy or slope[i] > 0
+	if not bumpy or path.size() > 1500: return
+	var fresh := {}
+	for i in path: fresh[i] = true
+	for go in 4:
+		var best := {}; var stuck := {}
+		for up in [1, -1]:
+			var g := _level(fresh, up)
+			if g.stuck: stuck.merge(g.stuck); continue
+			if best.is_empty() or g.moved.size() < best.moved.size(): best = g
+		if best:
+			if best.moved.is_empty(): return
+			p.corners = {}; p.touched = {}; p.shape = best.h
+			for c in best.moved:
+				p.corners[c] = best.h[c]
+				for j in _around(c): p.touched[j] = true
+			if p.cells.is_empty(): # the street is there, only the hill gets smoother
+				p.smooth = true; p.cost = 10 * p.corners.size()
+				for i in path:
+					if exit_at(i): p.cells.append(i)
+			return
+		var rest := {}
+		for i in fresh: # leave out what is close to an obstacle and try again
+			if not stuck.keys().any(func(j): return absi(i / N - j / N) < 4 + go and absi(i % N - j % N) < 4 + go): rest[i] = true
+		if rest.is_empty(): return
+		fresh = rest
+
+func _around(c: int) -> Array: # the up to four cells that meet at a corner
+	var x := c / (N + 1); var y := c % (N + 1); return [at(x - 1, y - 1), at(x - 1, y), at(x, y - 1), at(x, y)].filter(func(j): return j >= 0)
+func _level(fresh: Dictionary, up: int) -> Dictionary: # up = 1 fills, -1 cuts
+	var h := corner.duplicate(); var w := N + 1; var queue := PackedInt32Array(); var head := 0; var moved := {}; var stuck := {}; var is_way := func(j: int) -> bool: return j >= 0 and (fresh.has(j) or (is_road(tile[j]) or is_rail(tile[j])) and not is_ramp(tile[j]))
+	for i in fresh: queue.append_array(PackedInt32Array(_corner_ids(i)))
+	while head < queue.size():
+		var c := queue[head]; head += 1; var x := c / w; var y := c % w
+		if head > 6000: return {"stuck": fresh}
+		for j in _around(c):
+			if not is_way.call(j) or wet[j]: continue
+			var u: int = x - j / N; var v: int = y - j % N; var along: bool = is_way.call(step(j, 0)) or is_way.call(step(j, 1)); var across: bool = is_way.call(step(j, 2)) or is_way.call(step(j, 3)); var mates := []
+			if along or not across: mates.append(c + 1 - 2 * v)
+			if across: mates.append(c + (1 - 2 * u) * w)
+			if along and across: mates.append(c + (1 - 2 * u) * w + 1 - 2 * v)
+			for m in mates:
+				if h[m] == h[c]: continue
+				if (h[c] - h[m]) * up > 0: h[m] = h[c]; moved[m] = true; queue.append(m)
+				else: h[c] = h[m]; moved[c] = true; queue.append(c)
+		for a in range(maxi(0, x - 1), mini(w, x + 2)):
+			for b in range(maxi(0, y - 1), mini(w, y + 2)):
+				var n := a * w + b
+				if (h[c] - up - h[n]) * up > 0: h[n] = h[c] - up; moved[n] = true; queue.append(n)
+	for c in moved.keys():
+		if h[c] == corner[c]: moved.erase(c); continue
+		if h[c] < 1 or h[c] > 15: stuck[_around(c)[0]] = true
+		for j in _around(c):
+			if anchor[j] >= 0 or wet[j] or is_ramp(tile[j]) or is_round(tile[j]) or over(j): stuck[j] = true
+	return {"h": h, "moved": moved, "stuck": stuck}
 
 func _plan_way(p: Dictionary, path: Array, n: int) -> void:
 	var i: int = path[n]; var t := tile[i]
@@ -1381,9 +1596,12 @@ func apply(p: Dictionary) -> bool:
 	if p.tool == "move":
 		for x in side(p.old):
 			for y in side(p.old): touched[p.old + x * N + y] = true
+	for i in p.get("touched", {}): touched[i] = true
 	var before := _snap(touched.keys())
+	if p.has("touched"): _earthwork(p)
+	if p.has("smooth"): money -= p.cost; _log(before, touched.keys(), p.cost); history.back().ground = p.ground; return true
 	if p.tool == "move": _carry(p); money -= p.cost; _log(before, touched.keys(), p.cost); return true
-	for i in touched:
+	for i in p.cells if p.has("touched") else touched:
 		match p.tool:
 			"grid": _clear(i, false); tile[i] = ROAD
 			"round": _clear(i, true)
@@ -1406,6 +1624,7 @@ func apply(p: Dictionary) -> bool:
 	if THINGS.has(p.tool) and THINGS[p.tool].has("gift"): built[p.tool] = true
 	money -= p.cost
 	_log(before, touched.keys(), p.cost)
+	if p.has("ground"): history.back().ground = p.ground
 	return true
 
 func _carry(p: Dictionary) -> void:
@@ -1414,6 +1633,11 @@ func _carry(p: Dictionary) -> void:
 		for y in s: _clear(p.old + x * N + y, false)
 	for i in p.cells: _clear(i, false); tile[i] = t; anchor[i] = p.origin if t != PARK else -1; powered[i] = on
 	level[p.origin] = lv
+
+func _earthwork(p: Dictionary) -> void: # the ground changes below a new street
+	p.ground = {}
+	for c in p.corners: p.ground[c] = [corner[c], p.corners[c]]; corner[c] = p.corners[c]
+	_shape(p.touched.keys()); terrain_dirty = true
 
 func _apply_shape(p: Dictionary) -> bool:
 	var cells: Array = p.touched.keys(); var before := _snap(cells); var ground_ := {}
@@ -1464,7 +1688,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "tidy", "vacant", "lots", "ages", "wits", "lifespan"]
+const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -1476,7 +1700,7 @@ func restore(path: String) -> bool:
 	if not f: return false
 	var d = f.get_var()
 	if not d is Dictionary or d.get("version") != 1: return false
-	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; vacant = {}; lots = {}; ages.clear(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
 	if not d.has("corner"): _corners(); founded = true

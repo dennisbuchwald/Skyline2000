@@ -39,7 +39,7 @@ func play() -> void:
 	for w in ["menu", "city", "laws", "budget", "stars"]:
 		ui.open = ""; ui.toggle(w); await frames(3)
 		if not Rect2(Vector2.ZERO, size).encloses(ui.side_panel.get_global_rect()): check("panel fits " + w, false, ui.side_panel.get_global_rect())
-	check("law by click", true); ui.open = ""; ui.toggle("laws"); await frames(3); var b: Button = buttons(ui.side_panel)[0]; await click(b.get_global_rect().get_center()); check("law switches on", s.law("sales")); ui.toggle("laws")
+	check("law by click", true); ui.open = ""; ui.toggle("laws"); await frames(3); var b: Button = buttons(ui.side_panel)[1]; await click(b.get_global_rect().get_center()); check("law switches on", s.law("sales")); ui.toggle("laws")
 	# a street from the plain up the hill, by mouse
 	var row := -1; var a0 := 0
 	for i in 16384:

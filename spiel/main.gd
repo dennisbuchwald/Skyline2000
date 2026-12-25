@@ -52,6 +52,13 @@ var plan := {}
 var picked := -1
 var hover := -1
 var time := 0.0
+const WAYS := ["road", "avenue", "rail", "line", "highway"]
+var shift := false ## fills blocks and goes on from the last piece of street
+var last := -1 ## where the last street ended
+var dry := PackedInt32Array() ## one cell per group of buildings without water
+var fx: Layer ## waves and faces after building something
+var waves := [] ## {p, r, good, t, faces}
+var _dropped := false
 
 func _ready() -> void:
 	var w := get_window(); var scale_ := DisplayServer.screen_get_scale(); w.content_scale_factor = scale_
@@ -66,14 +73,14 @@ func _ready() -> void:
 	ui = preload("res://ui.gd").new(); ui.main = self; add_child(ui)
 
 func _stack() -> void: # all layers from back to front, again whenever the size changes
-	for l in [earth, top] + grounds + fixed + live + decks:
+	for l in [earth, top, fx] + grounds + fixed + live + decks:
 		if l: remove_child(l); l.free()
-	N = Sim.N; grounds.clear(); fixed.clear(); live.clear(); decks.clear(); smoke.clear(); live_used = {}; racer_used = {}; burning = {}; was_burning = {}
+	N = Sim.N; grounds.clear(); fixed.clear(); live.clear(); decks.clear(); smoke.clear(); climb.clear(); live_used = {}; racer_used = {}; burning = {}; was_burning = {}
 	earth = Ground.new(); add_child(earth)
 	for c in (N / CHUNK) ** 2: grounds.append(_layer(_draw_ground.bind(c)))
 	for k in 2 * N - 1:
 		fixed.append(_layer(_draw_fixed.bind(k))); live.append(_layer(_draw_live.bind(k))); decks.append(_layer(_draw_deck.bind(k))); smoke.append([])
-	top = _layer(_draw_top); set_view(view)
+	top = _layer(_draw_top); fx = _layer(_draw_fx); waves.clear(); set_view(view)
 func _paint() -> void:
 	dark_old = true
 	for g in grounds: g.queue_redraw()
@@ -90,7 +97,7 @@ func new_city(level := "easy", map := {}) -> void:
 	sim = Sim.new(map if map else JSON.parse_string(FileAccess.get_file_as_string("res://daten/karte.json")))
 	sim.begin(level); trains.clear(); saved_year = 0
 	if sound: sound.forget(); sound.play("neu")
-	picked = -1; cars.clear(); racers.clear(); redraw_all(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55
+	picked = -1; last = -1; cars.clear(); racers.clear(); redraw_all(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55
 
 # --- geometry -----------------------------------------------------------
 
@@ -158,7 +165,8 @@ func _draw_fixed(l: Layer, k: int) -> void:
 			if sim.anchor[i] == i and sim.side(i) == s: _draw_building(l, i, s, k)
 
 func _draw_cell(l: Layer, i: int, t: int) -> void:
-	var p := pos_i(i)
+	var p := pos_i(i); climb.erase(i)
+	if not sim.wet[i] and _axis(i) >= 0 and _lifted(i): _draw_climb(l, i, t); return
 	if sim.slope[i] and not sim.wet[i]:
 		if not Sim.is_ramp(t) and Sim.is_road(t) or Sim.is_rail(t):
 			var n := _way_name(i, t); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var size_ := atlas.get_size(); var uv := PackedVector2Array()
@@ -184,6 +192,52 @@ func _draw_cell(l: Layer, i: int, t: int) -> void:
 				for e in [-9, 0, 9]:
 					var o := Vector2(-e if d[1] else e, e / 2.0 - 46); var mid := (p + q) / 2 + o + Vector2(0, 5)
 					l.draw_polyline(PackedVector2Array([p + o, (p + o).lerp(mid, .5) + Vector2(0, 2), mid, (q + o).lerp(mid, .5) + Vector2(0, 2), q + o]), Color("1c1f22"), 1.4, true)
+
+# Streets climb evenly: the height at every line across the street is the mean of the lines around it.
+# Bends, crossings, bridges and ramps keep the height of the ground.
+func _axis(i: int) -> int: # 0 straight along a, 1 along b, -1 anything else
+	if i < 0 or sim.wet[i]: return -1
+	var t := sim.tile[i]; var m := 0
+	if t == Sim.RAIL: m = mask(i, Sim.is_rail)
+	elif t == Sim.ROAD or t == Sim.AVENUE:
+		for d in 4:
+			if sim.linked(i, d): m |= 1 << d
+	return 0 if m and not m & 12 else 1 if m and not m & 3 else -1
+func _line(i: int, x: int, end: int) -> float: # ground at the near (0) or far (1) line of cell i
+	var c := sim.corners_of(i); return (c[0] + c[3] if not end else c[1] + c[2]) / 2.0 if x == 0 else (c[0] + c[1] if not end else c[3] + c[2]) / 2.0
+func _even(i: int, x: int, end: int) -> float: # smoothed height there
+	var go := N if x == 0 else 1; var near := i - go if end == 0 else i; var far := near + go; var sum := _line(i, x, end); var n := 1
+	for k in 3:
+		var p := near - k * go; var q := far + k * go
+		if not _joins(p, x, p + go) or not _joins(q, x, q - go): break
+		sum += _line(p, x, 0) + _line(q, x, 1); n += 2
+	return sum / n
+func _joins(i: int, x: int, other: int) -> bool:
+	return i >= 0 and i < N * N and other >= 0 and other < N * N and (x == 0 or i / N == other / N) and _axis(i) == x and _axis(other) == x
+func _lifted(i: int) -> bool:
+	var x := _axis(i)
+	for e in 2:
+		if absf(_even(i, x, e) - _line(i, x, e)) > .01: return true
+	return false
+var climb := {} ## cell -> [axis, height at the near line, at the far line], filled while drawing
+func way_height(a: float, b: float) -> float: # where wheels touch the ground
+	var e = climb.get(Sim.at(int(a), int(b)))
+	if e == null: return height(a, b)
+	return lerpf(e[1], e[2], a - int(a) if e[0] == 0 else b - int(b))
+func _draw_climb(l: Layer, i: int, t: int) -> void:
+	var x := _axis(i); var h0 := _even(i, x, 0); var h1 := _even(i, x, 1); climb[i] = [x, h0, h1]; var a := i / N; var b := i % N; var q := PackedVector2Array(); var low := quad(i); var h := [h0, h1, h1, h0] if x == 0 else [h0, h0, h1, h1]; var o := [[0, 0], [1, 0], [1, 1], [0, 1]]
+	for k in 4: q.append(Vector2((a + o[k][0] - b - o[k][1]) * TW, (a + b + o[k][0] + o[k][1]) * TH - h[k] * LV))
+	var u := 3 if x == 0 else 1; var j := Sim.step(i, 3 if x == 0 else 0)
+	if j < 0 or not Sim.is_road(sim.tile[j]) and sim.anchor[j] < 0: # the bank on the visible side
+		var foot := Vector2(-10, 5) if x == 0 else Vector2(10, 5)
+		var p := low[u]; var r := low[2]; var up := q[u]; var vp := q[2]
+		if p.y - up.y > .5 or r.y - vp.y > .5:
+			var w := PackedVector2Array([up, vp]); if r.y - vp.y > .5: w.append(r + foot * minf(1, (r.y - vp.y) / 12))
+			if p.y - up.y > .5: w.append(p + foot * minf(1, (p.y - up.y) / 12))
+			if w.size() > 2: l.draw_colored_polygon(w, Color("a79c88") if x else Color("857b69"))
+	var n := _way_name(i, t); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0], m.r[1] - m.o[1]); var full := atlas.get_size(); var uv := PackedVector2Array()
+	for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * .985) / full)
+	var light: float = 1 + (.07 if x == 0 else -.05) * (h1 - h0); l.draw_polygon(q, PackedColorArray([Color(light, light, light)]), uv, atlas)
 
 func _way_name(i: int, t: int) -> String:
 	if t == Sim.CROSS_A: return "x0"
@@ -375,6 +429,13 @@ func _draw_top(l: Layer) -> void:
 		for i in dark:
 			var p := pos_i(i, sim.side(i)) + Vector2(0, -44 - 22 * sim.side(i)) if sim.anchor[i] == i else pos_i(i) + Vector2(0, -10)
 			if r.has_point(p): _bolt(l, p, z)
+	if not view or view == "water":
+		var z := 1.0 / maxf(cam.zoom.x, .25); var r := seen().grow(50)
+		if dark_old: _find_dark()
+		for i in dry:
+			var p := pos_i(i, sim.side(i)) + Vector2(0, -44 - 22 * sim.side(i))
+			if r.has_point(p): _drop(l, p, z)
+	for d in sim.doors: _door(l, d, sim.doors[d])
 	if sim.storm: _draw_storm(l)
 	if view == "traffic":
 		for k in Sim.M * Sim.M:
@@ -388,9 +449,13 @@ func _draw_top(l: Layer) -> void:
 		for i in plan.touched:
 			var a: int = i / N; var b: int = i % N; var q := PackedVector2Array()
 			for o in [[0, 0], [1, 0], [1, 1], [0, 1]]: q.append(Vector2((a + o[0] - b - o[1]) * TW, (a + b + o[0] + o[1]) * TH - plan.shape[(a + o[0]) * (N + 1) + b + o[1]] * LV))
-			q.append(q[0]); l.draw_polyline(q, Color("ff5a47") if plan.msg else Color("ffe9a8"), 2.5)
+			q.append(q[0]); l.draw_polyline(q, Color("ff5a47") if plan.msg else Color("ffe9a8", .4 if plan.tool in WAYS or plan.tool == "grid" else 1.0), 2.5)
 	if picked >= 0: var d := _outline(picked) if sim.over(picked) else diamond(picked, sim.side(picked) if sim.anchor[picked] == picked else 1); d.append(d[0]); l.draw_polyline(d, Color.WHITE, 4, true)
+	if picked >= 0 and plan.is_empty() and Sim.MOOD.has(sim.thing_at(picked)): _reach(l, sim.thing_at(picked), picked)
 	if plan.is_empty(): return
+	if plan.has("mood"):
+		_reach(l, plan.mood_of, plan.mood_at)
+		for q in _some(plan.mood): _face(l, _over(q[0]), q[1], 1.0 / maxf(cam.zoom.x, .35))
 	var c: Color = Color("ff5a47") if plan.msg else (ZONE_COLOR[(plan.opt.zone - 1) >> 1] if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
 	if plan.has("origin") and not plan.msg: var th: Dictionary = Sim.THINGS[plan.get("thing", plan.tool)]; sprite(l, ("u%d" if plan.has("old") and sim.level[plan.old] else "b%d") % th.tile, pos_i(plan.origin, th.size), Color(1, 1, 1, .75))
 	if plan.has("row") and Sim.THINGS.has(plan.tool):
@@ -401,9 +466,13 @@ func _draw_top(l: Layer) -> void:
 	if plan.cells.is_empty() and hover >= 0: var d := diamond(hover); d.append(d[0]); l.draw_polyline(d, c, 2)
 
 func _find_dark() -> void:
-	dark_old = false; dark.clear(); var seen_ := {}
+	dark_old = false; dark.clear(); dry.clear(); var seen_ := {}; var seen_dry := {}
 	for i in N * N:
-		if sim.powered[i]: continue
+		if sim.powered[i]:
+			if sim.anchor[i] == i and not sim.watered[i] and sim.state[i] == Sim.OK and sim.tile[i] not in Sim.DRY:
+				var g := i / N / 4 * N + i % N / 4
+				if not seen_dry.has(g): seen_dry[g] = true; dry.append(i)
+			continue
 		if sim.anchor[i] == i:
 			if sim.state[i] != Sim.BUILDING and sim.tile[i] not in [Sim.PARK, 213, 218, 219, 235]: dark.append(i)
 		elif sim.zone[i] and sim.anchor[i] < 0: # one sign per 4 x 4 empty cells
@@ -416,9 +485,57 @@ func _bolt(l: Layer, p: Vector2, z: float) -> void:
 	for j in b.size(): b[j] = p + b[j] * z
 	l.draw_colored_polygon(b, Color.WHITE)
 
+func _drop(l: Layer, p: Vector2, z: float) -> void: # no water here
+	l.draw_circle(p, 12 * z, Color("2f7fd6")); var b := PackedVector2Array([p + Vector2(0, -8.5) * z])
+	for k in 13: var w := -.45 + k * (PI + .9) / 12; b.append(p + Vector2(cos(w) * 5, 2.2 + sin(w) * 5) * z)
+	l.draw_colored_polygon(b, Color.WHITE); l.draw_line(p + Vector2(-7, 7) * z, p + Vector2(7, -7) * z, Color("2f7fd6"), 4 * z); l.draw_line(p + Vector2(-7, 7) * z, p + Vector2(7, -7) * z, Color.WHITE, 1.8 * z)
+func _door(l: Layer, d: int, i: int) -> void: # road sign to the neighbour, just outside the map
+	var z := 1.0 / maxf(cam.zoom.x, .3); var f: Font = ui.root.theme.default_font; var t: String = sim.towns[d]; var on: bool = sim.treaties.has(d); var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	var out := Vector2((DIR[d].x - DIR[d].y) * TW, (DIR[d].x + DIR[d].y) * TH); var p := pos_i(i) + out * (1 + .9 * z) + Vector2(0, -10 * z)
+	l.draw_set_transform(p, 0, Vector2.ONE * z); l.draw_style_box(sign_[0 if on else 1], Rect2(-w / 2 - 12, -14, w + 24, 28)); l.draw_string(f, Vector2(-w / 2, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE); l.draw_set_transform(Vector2.ZERO)
+var sign_ := [Color("23744a"), Color("4d5a63")].map(func(c): var b := StyleBoxFlat.new(); b.bg_color = c; b.set_corner_radius_all(6); b.set_border_width_all(2); b.border_color = Color(1, 1, 1, .85); return b)
+
+# --- what the neighbours think ------------------------------------------
+
+const GLAD := Color("37b765")
+const CROSS := Color("dc4a3c")
+func _ring(l: Layer, p: Vector2, r: float, c: Color, width: float) -> void: # a circle on the ground, r in cells
+	var q := PackedVector2Array()
+	for k in 65: var w := k * TAU / 64; q.append(p + Vector2(cos(w) * r * TW * sqrt(2), sin(w) * r * TH * sqrt(2)))
+	if width < 0: l.draw_colored_polygon(q.slice(0, 64), c)
+	else: l.draw_polyline(q, c, width, true)
+func _face(l: Layer, p: Vector2, mood: int, z: float, a := 1.0) -> void:
+	var c: Color = [CROSS, Color("8b979d"), GLAD][mood + 1]; var ink := Color(1, 1, 1, a)
+	l.draw_circle(p, 13 * z, Color(1, 1, 1, a)); l.draw_circle(p, 11.5 * z, Color(c, a))
+	for x in [-4, 4]:
+		l.draw_circle(p + Vector2(x, -2.5) * z, 1.7 * z, ink)
+		if mood < 0: l.draw_line(p + Vector2(x * 1.7, -7.5) * z, p + Vector2(x * .5, -5) * z, ink, 1.6 * z)
+	if mood == 0: l.draw_line(p + Vector2(-4, 4) * z, p + Vector2(4, 4) * z, ink, 1.8 * z)
+	else: l.draw_arc(p + Vector2(0, 1.0 if mood > 0 else 8.0) * z, 5.2 * z, .15 * PI if mood > 0 else 1.18 * PI, .85 * PI if mood > 0 else 1.82 * PI, 12, ink, 1.8 * z, true)
+func _over(i: int) -> Vector2: return pos_i(i, sim.side(i)) + Vector2(0, -34 - 26 * sim.side(i))
+func _some(list: Array) -> Array: # not more faces than the eye can take
+	var n := ceili(list.size() / 70.0); return list if n < 2 else range(0, list.size(), n).map(func(k): return list[k])
+func _reach(l: Layer, k: String, o: int) -> void:
+	var c := GLAD if Sim.MOOD[k][1] > 0 else CROSS; var p := pos_i(o, Sim.THINGS[k].size); _ring(l, p, Sim.MOOD[k][0], Color(c, .13), -1); _ring(l, p, Sim.MOOD[k][0], Color(c, .9), 2.5 / cam.zoom.x)
+func _wave(k: String, o: int, list: Array) -> void:
+	if not Sim.MOOD.has(k): return
+	var p := pos_i(o, Sim.THINGS[k].size); waves.append({"p": p, "r": float(Sim.MOOD[k][0]), "good": Sim.MOOD[k][1] > 0, "t": 0.0, "faces": _some(list).map(func(q): return [_over(q[0]), q[1], pos_i(q[0]).distance_to(p) / (Sim.MOOD[k][0] * TW * sqrt(2))])})
+	if waves.size() > 4: waves.pop_front()
+func _draw_fx(l: Layer) -> void:
+	var z := 1.0 / maxf(cam.zoom.x, .35)
+	for w in waves:
+		var c := GLAD if w.good else CROSS
+		for d in [0.0, .22]:
+			var f: float = clampf((w.t - d) / .9, 0, 1); var e := 1 - pow(1 - f, 3)
+			if f > 0 and f < 1: _ring(l, w.p, w.r * e, Color(c, .22 * (1 - f)), -1); _ring(l, w.p, w.r * e, Color(c, 1 - f), 5 / cam.zoom.x)
+		for q in w.faces:
+			var f: float = w.t - q[2] * .6
+			if f <= 0: continue
+			var pop := minf(f / .16, 1); _face(l, q[0] + Vector2(0, -26 * z * clampf((f - .9) / 1.2, 0, 1)), q[1], z * pop * (1 + .3 * sin(pop * PI)), clampf((2.1 - f) / .7, 0, 1))
+
 func redraw_all() -> void:
 	if N != Sim.N or not earth: _stack()
-	sim.changed.clear(); earth.show_city(sim); _find_decks(); _paint(); top.queue_redraw()
+	sim.changed.clear(); sim.find_exits(); earth.show_city(sim); _find_decks(); _paint(); top.queue_redraw()
 	for l in fixed + decks: l.queue_redraw()
 
 func _redraw_changed() -> void:
@@ -427,7 +544,7 @@ func _redraw_changed() -> void:
 		if sim.high.has(1):
 			for l in fixed + decks: l.queue_redraw()
 	if sim.changed.is_empty(): return
-	var ks := {}; var parts := {}; dark_old = true
+	var ks := {}; var parts := {}; dark_old = true; sim.find_exits()
 	for i in sim.changed:
 		parts[i / N / CHUNK * (N / CHUNK) + i % N / CHUNK] = true
 		for d in range(-3, 7): ks[i / N + i % N + d] = true
@@ -517,7 +634,7 @@ func _run_trains(dt: float, r: Rect2, small: bool) -> void:
 			var e: Array = q.log[j]
 			if j: way += absf(e[0] - q.log[j - 1][0]) + absf(e[1] - q.log[j - 1][1])
 			if way < next: continue
-			var v := Vector2((e[0] - e[1]) * TW, (e[0] + e[1]) * TH - height(e[0], e[1]) * LV)
+			var v := Vector2((e[0] - e[1]) * TW, (e[0] + e[1]) * TH - way_height(e[0], e[1]) * LV)
 			if r.has_point(v): live_used.get_or_add(int(e[0]) + int(e[1]), []).append(["z%d_%d" % [0 if n == 0 else 1, e[2]], v])
 			n += 1; next += .8
 			if n == 4: q.log.resize(j + 1); break
@@ -555,7 +672,7 @@ func _drive(dt: float) -> void:
 		var d: Vector2i = DIR[q.d]; var a: float = q.c.x + .5 + d.x * q.f - d.y * .17; var b: float = q.c.y + .5 + d.y * q.f + d.x * .17; var i := Sim.at(int(a), int(b))
 		if i < 0: continue
 		if Sim.is_round(sim.tile[i]): var e := _ring_pos(a, b, i); a = e.x; b = e.y
-		var h := height(a, b)
+		var h := way_height(a, b)
 		if Sim.is_ramp(sim.tile[i]):
 			var k: int = sim.tile[i] - Sim.RAMP; var w := [a - int(a), 1 - a + int(a), 1 - b + int(b), b - int(b)]; var e := sim.ramp_top(i, k); h = lerpf(h, (e[0] + e[1]) / 2, w[k])
 		var p := Vector2((a - b) * TW, (a + b) * TH - h * LV)
@@ -585,13 +702,24 @@ func _process(dt: float) -> void:
 	while speed and clock >= DAY[speed] and budget:
 		clock -= DAY[speed]; budget -= 1; sim.tick()
 		if sim.day % 25 == 5 and view or sim.day % 25 == 1: _paint(); top.queue_redraw()
+		if sim.day % 25 == 6: dark_old = true; top.queue_redraw()
 		if sim.day % 25 == 20: _spawn(); _spawn_trains()
 		if autosave and sim.month() / 12 > saved_year: saved_year = sim.month() / 12; sim.save(AUTO)
 	if budget == 0: clock = 0
 	earth.look.set_shader_parameter("clock", time)
 	_redraw_changed(); _drive(dt if speed else 0.0)
 	var m := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
-	if m and not ui.typing(): move(m * dt * 900 / cam.zoom.x)
+	var pull := 0.0
+	if not Input.is_key_pressed(KEY_META) and not Input.is_key_pressed(KEY_CTRL):
+		m += Vector2(_held(KEY_D) - _held(KEY_A), _held(KEY_S) - _held(KEY_W)); pull = _held(KEY_E) - _held(KEY_Q)
+	if (m or pull) and not ui.typing() and not ui.founding:
+		move(m.limit_length(1) * dt * 900 / cam.zoom.x)
+		if pull: zoom(pow(3.0, pull * dt), get_viewport_rect().size / 2)
+		if plan: _replan(get_viewport().get_mouse_position())
+	if waves:
+		for w in waves: w.t += dt
+		waves = waves.filter(func(w): return w.t < 3); fx.queue_redraw()
+func _held(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 
 func move(d: Vector2) -> void: cam.position = (cam.position + d).clamp(Vector2(-61 * N, -800), Vector2(61 * N, 62.5 * N)); top.queue_redraw()
 func zoom(f: float, at_: Vector2) -> void:
@@ -599,11 +727,17 @@ func zoom(f: float, at_: Vector2) -> void:
 	cam.position = before - (at_ - get_viewport_rect().size / 2) / cam.zoom; move(Vector2.ZERO)
 
 func set_tool(t: String, o := {}) -> void:
+	if t != "look" and picked >= 0: select(-1)
 	tool = t; opt = o; plan = {}; drag_from = -1; _paint(); top.queue_redraw()
 
 func _world(p: Vector2) -> Vector2: return cam.position + (p - get_viewport_rect().size / 2) / cam.zoom
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventWithModifiers:
+		var now: bool = e.pressed if e is InputEventKey and e.keycode == KEY_SHIFT else e.shift_pressed
+		if now != shift and not e is InputEventGesture:
+			shift = now
+			if tool != "look" and hover >= 0: _replan(e.position if e is InputEventMouse else get_viewport().get_mouse_position())
 	if e is InputEventPanGesture: move(e.delta * 14 / cam.zoom.x)
 	elif e is InputEventMagnifyGesture: zoom(e.factor, e.position)
 	elif e is InputEventMouseButton:
@@ -612,10 +746,15 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_LEFT and tool != "look":
 			if e.pressed: drag_from = _aim(e.position); _replan(e.position)
 			elif drag_from >= 0: _replan(e.position); _build()
-		elif e.pressed: panning = true; drag_from = -1
+		elif e.pressed:
+			panning = true
+			if drag_from >= 0: drag_from = -1; plan = {}; _dropped = true; ui.show_cost(e.position, plan); top.queue_redraw()
 		else:
 			panning = false
-			if e.button_index == MOUSE_BUTTON_LEFT and not _moved: select(pick_top(_world(e.position)))
+			if e.button_index == MOUSE_BUTTON_LEFT and not _moved:
+				var i := pick_top(_world(e.position)); var same := i >= 0 and picked == (sim.anchor[i] if sim.anchor[i] >= 0 else i); select(-1 if same else i) # a second click lets go
+			elif e.button_index == MOUSE_BUTTON_RIGHT and not _moved and not _dropped: ui.let_go()
+			_dropped = false
 		if e.pressed: _moved = false
 	elif e is InputEventMouseMotion:
 		if panning: move(-e.relative / cam.zoom.x); _moved = _moved or e.relative.length() > 1.5
@@ -624,19 +763,30 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_command_or_control_pressed():
 			if e.keycode == KEY_Z: sound.play("zurueck" if (sim.redo if e.shift_pressed else sim.undo).call() else "fehler")
 			elif e.keycode == KEY_S: ui.save_city()
-		elif e.keycode == KEY_ESCAPE: ui.close_founding(); ui.choose("look"); select(-1)
+		elif e.keycode == KEY_ESCAPE: ui.close_founding(); ui.let_go()
 		elif e.keycode == KEY_M: sound.set_volume("music", 0.0 if sound.volume.music > 0 else .6)
 		elif e.keycode == KEY_P: ui.pipette(pick_top(_world(get_viewport().get_mouse_position())))
 		elif e.keycode == KEY_SPACE: ui.set_speed(0 if speed else 1)
-		elif e.keycode >= KEY_1 and e.keycode <= KEY_3: ui.set_speed(e.keycode - KEY_0)
+		elif e.keycode == KEY_TAB: ui.next_choice(-1 if e.shift_pressed else 1)
+		elif e.keycode == KEY_F1: ui.toggle("keys")
+		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9 or e.keycode >= KEY_1 and e.keycode <= KEY_9:
+			var n: int = (e.physical_keycode if e.physical_keycode else e.keycode) - KEY_1
+			if e.shift_pressed: ui.show_view(ui.VIEWS[n][0])
+			elif n < 3: ui.set_speed(n + 1)
+		elif not ui.founding: ui.tool_key(OS.get_keycode_string(e.keycode))
 var _moved := false
 
 var _mark := []
 func _aim(p: Vector2) -> int: return pick_top(_world(p)) if tool in ["doze", "pick"] else pick(_world(p))
 func _replan(p: Vector2) -> void:
-	var now := _aim(p); var mark := [now, drag_from, sim.day, sim.history.size()]
+	var now := _aim(p); var mark := [now, drag_from, sim.day, sim.history.size(), shift, tool, opt]
 	if plan and mark == _mark: ui.show_cost(p, plan); return
-	_mark = mark; hover = now; plan = sim.plan(tool, drag_from if drag_from >= 0 else hover, hover, opt) if hover >= 0 and tool != "pick" else {}
+	_mark = mark; hover = now; var from := drag_from if drag_from >= 0 else hover; var o := opt
+	if shift and tool in WAYS and last >= 0 and last < N * N and (sim.exit_at(last) or sim.tile[last] == Sim.LINE): from = last
+	if shift and tool in Sim.FILLS and not opt.has("row"): o = opt.duplicate(); o.fill = true
+	plan = sim.plan(tool, from, hover, o) if hover >= 0 and tool != "pick" else {}
+	var k: String = plan.get("thing", tool); var at_: int = plan.get("origin", plan.cells[0] if tool == "park" and plan and plan.cells.size() == 1 else -1)
+	if at_ >= 0 and not plan.msg and Sim.MOOD.has(k) and not plan.has("hint"): plan.mood = sim.opinions(k, at_, plan.get("old", -1)); plan.mood_of = k; plan.mood_at = at_
 	ui.show_cost(p, plan); top.queue_redraw()
 
 func _build() -> void:
@@ -644,8 +794,13 @@ func _build() -> void:
 	if tool == "pick": plan = {}; ui.pipette(hover); return
 	if plan:
 		if plan.has("hint"): ui.toast(plan.hint)
-		if sim.apply(plan): sound.built(plan.tool)
-		elif plan.msg: ui.toast(plan.msg); sound.play("fehler")
+		if tool in WAYS and (not plan.msg or plan.msg == "Liegt schon"): last = hover
+		if sim.apply(plan):
+			sound.built(plan.tool); sim.find_exits()
+			if plan.has("mood"): _wave(plan.mood_of, plan.mood_at, plan.mood)
+			var gate := sim.new_exit(plan)
+			if gate >= 0: ui.offer(Sim.border(gate))
+		elif plan.msg and not (tool in WAYS and plan.msg == "Liegt schon"): ui.toast(plan.msg); sound.play("fehler")
 	plan = {}; _redraw_changed()
 
 func select(i: int) -> void:

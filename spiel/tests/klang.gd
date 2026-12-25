@@ -16,9 +16,10 @@ func level(bus: String, sec: float) -> float:
 	top = linear_to_db(maxf(top, 1e-6))
 	return top
 func play() -> void:
+	if OS.get_cmdline_user_args().is_empty(): print("FAILED: needs an output folder"); quit(1); return # without it the game would store settings
 	change_scene_to_file("res://main.tscn")
 	for i in 8: await process_frame
-	m = current_scene; var so: Sound = m.sound; var s: Sim = m.sim; m.ui.set_speed(0); so.wait = 1e9
+	m = current_scene; m.autosave = false; var so: Sound = m.sound; var s: Sim = m.sim; m.ui.set_speed(0); so.wait = 1e9
 	for n in so.mix: so.mix[n] = 0.0
 	for mode in [false, true]:
 		if mode and not so.has_classic(): print("no originals here, classic skipped"); break

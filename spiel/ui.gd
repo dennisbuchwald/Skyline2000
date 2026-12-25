@@ -4,6 +4,9 @@ extends CanvasLayer
 const DARK := Color("12232df0")
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["look", "Ansehen", ""], ["doze", "Abriss", ""], ["move", "Verschieben", ""], ["pick", "Pipette", ""], ["terrain", "Gelände", "i_land"], ["tree", "Bäume", "t4_1"], ["roads", "Straßen", "r3"], ["transit", "Bahn, Bus", "b237"], ["homes", "Wohnen", "b118"], ["shops", "Gewerbe", "b125"], ["work", "Industrie", "b133"], ["energy", "Strom", "b200"], ["waters", "Wasser", "b235"], ["safety", "Sicherheit", "b211"], ["care", "Bildung, Arzt", "b214"], ["green", "Freizeit", "b213"], ["gifts", "Besonderes", "b243"], ["district", "Viertel", "b140"], ["undo", "Zurück", ""], ["redo", "Vor", ""]]
+const VERSION := "0.8.0"
+const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
+const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
 	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"], ["grid", "Raster 6 × 6", {"gap": 6}, "i_raster"], ["grid", "Raster 4 × 4", {"gap": 4}, "i_raster"], ["round", "Kreisverkehr, 200 $", {}, "i_kreis"]],
@@ -26,6 +29,8 @@ var pop_label: Label
 var power_label: Label
 var money_button: Button
 var star_button: Button
+var city_button: Button
+var city_month := -1
 var cost: Label
 var toast_label: Label
 var toast_left := 0.0
@@ -97,14 +102,15 @@ func _top_bar() -> void:
 	for q in [["II", 0], ["1×", 1], ["2×", 2], ["3×", 3]]: speed_buttons.append(_button(h, q[0], set_speed.bind(q[1]), true))
 	date_label = _label(h, ""); date_label.custom_minimum_size.x = 76
 	var s := Control.new(); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(s)
-	power_label = _label(h, ""); water_label = _label(h, ""); pop_label = _label(h, ""); _button(h, "Stadt", func(): toggle("city")); _button(h, "Gesetze", func(): toggle("laws")); star_button = _button(h, "", func(): toggle("stars")); money_button = _button(h, "", func(): toggle("budget"))
+	power_label = _label(h, ""); water_label = _label(h, ""); pop_label = _label(h, ""); city_button = _button(h, "Stadt", func(): toggle("city")); _button(h, "Gesetze", func(): toggle("laws")); star_button = _button(h, "", func(): toggle("stars")); money_button = _button(h, "", func(): toggle("budget"))
 
 func _toolbar() -> void:
 	var p := PanelContainer.new(); _dock(p, Control.PRESET_TOP_LEFT, Vector2(14, 58)); var g := GridContainer.new(); g.columns = 2; p.add_child(g)
 	for t in TOOLS:
 		var b := _button(g, t[1], choose.bind(t[0]), true); b.custom_minimum_size = Vector2(84, 58 if t[2] else 32); b.add_theme_font_size_override("font_size", 12); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.expand_icon = true
 		if t[2]: b.icon = thumb(t[2])
-		tool_buttons[t[0]] = b
+		tool_buttons[t[0]] = b; b.tooltip_text = "%s, Taste %s" % [t[1], KEYS[t[0]]]
+		if t[2]: var l := _label(b, KEYS[t[0]], 10, Color(1, 1, 1, .5)); l.position = Vector2(6, 3); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.toggled.connect(func(on): l.modulate = Color(0, .15, .08) if on else Color.WHITE)
 	sub = PanelContainer.new(); _dock(sub, Control.PRESET_TOP_LEFT, Vector2(212, 58)); sub.hide()
 
 func _bottom() -> void:
@@ -158,13 +164,30 @@ func found() -> void:
 	var go := _button(r2, "Neu gründen, jetzige Stadt aufgeben" if played else "Stadt gründen", func(): main.new_city(new_map.level, draft); close_founding(); guide_off = false; guide_mark = ""; choose("look"); show_view(""); set_speed(1))
 	go.add_theme_stylebox_override("normal", box(Color("2f9e5b"), 7, 9)); go.add_theme_stylebox_override("hover", box(Color("38b86b"), 7, 9)); _preview()
 
-func _broke() -> void: # deep in debt: the player decides how to go on
-	var s: Sim = main.sim; open = ""; _side(); _old_speed = main.speed if main.speed else 1; set_speed(0)
+func _ask(title: String, text: String) -> VBoxContainer: # a question in the middle, the city waits
+	open = ""; _side(); _old_speed = main.speed; set_speed(0)
 	founding = ColorRect.new(); founding.color = Color(.02, .07, .1, .55); root.add_child(founding); founding.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var mid := CenterContainer.new(); founding.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", box(DARK, 14, 22)); mid.add_child(card)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); card.add_child(v); _label(v, "Deine Stadt ist pleite", 20); _label(v, "Du hast über 20.000 $ Schulden.\nDu kannst die Schulden streichen und mit 5.000 $ weiterspielen.")
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); card.add_child(v); _label(v, title, 20); _label(v, text); return v
+
+func _broke() -> void: # deep in debt: the player decides how to go on
+	var s: Sim = main.sim; var v := _ask("Deine Stadt ist pleite", "Du hast über 20.000 $ Schulden.\nDu kannst die Schulden streichen und mit 5.000 $ weiterspielen."); _old_speed = maxi(_old_speed, 1)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h)
 	_button(h, "Schulden streichen", func(): s.fresh_start(); close_founding(); toast("Neuer Anfang mit 5.000 $")); _button(h, "Neue Stadt …", func(): s.broke = false; close_founding(); found())
+
+## A street has reached the edge of the map: what shall it be good for?
+func offer(d: int) -> void:
+	if founding: return
+	var s: Sim = main.sim; var town: String = s.towns[d]
+	var v := _ask("Verbindung nach %s" % town, "Deine Strecke reicht bis zum Kartenrand. %s will mit dir\nzusammenarbeiten. Das kostet einmal %s $.\nDie Art kannst du später kostenlos wechseln." % [town, num(Sim.TREATY_PRICE)])
+	_treaties(v, d, close_founding); _button(v, "Nein danke", close_founding)
+func _treaties(v: Node, d: int, done: Callable) -> void:
+	var s: Sim = main.sim
+	for k in Sim.TREATIES:
+		var b := _button(v, "%s\n%s" % Sim.TREATIES[k], func():
+			if s.sign_treaty(d, k): done.call(); toast("%s: %s" % [s.towns[d], Sim.TREATIES[k][0]], true); main.top.queue_redraw()
+			else: toast("Dafür brauchst du %s $" % num(Sim.TREATY_PRICE)), true)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13); b.set_pressed_no_signal(s.treaties.get(d, "") == k)
 
 func close_founding() -> void:
 	if not founding: return
@@ -228,7 +251,23 @@ func choose(t: String) -> void:
 		_:
 			if GROUPS.has(t): _choices(v, GROUPS[t], 0)
 			else: main.set_tool(t)
+	if t in ["homes", "shops", "work", "tree", "green", "district"]: _label(v, "Shift + Klick füllt den ganzen Block", 12, Color("a8bcc2"))
+	elif t in ["roads", "transit"]: _label(v, "Shift + Klick baut am letzten Ende weiter", 12, Color("a8bcc2"))
+	sub.reset_size.call_deferred()
 	if t != "district" and main.view == "district": show_view("")
+
+func let_go() -> void: # tool, selection and side panel
+	choose("look"); main.select(-1)
+	if open: open = ""; _side()
+func tool_key(k: String) -> void:
+	for t in KEYS:
+		if KEYS[t] == k: choose(t); main.sound.play("klick", .6)
+func next_choice(way: int) -> void: # the next button in the list beside the toolbar
+	var list := []
+	for b in sub.find_children("*", "Button", true, false):
+		if b.button_group and b.modulate.a == 1.0: list.append(b)
+	for n in list.size():
+		if list[n].button_pressed: var b: Button = list[posmod(n + way, list.size())]; b.button_pressed = true; b.pressed.emit(); return
 
 ## Take the tool for whatever stands on this cell.
 func pipette(i: int) -> void:
@@ -293,6 +332,11 @@ func show_cost(p: Vector2, plan: Dictionary) -> void:
 	cost.visible = not plan.is_empty()
 	if not plan: return
 	cost.text = plan.msg if plan.msg else ("Kostenlos bis zum ersten Bau" if plan.has("free") else plan.hint if plan.has("hint") else "%d × %d Blöcke, %s $" % [plan.grid.x, plan.grid.y, num(plan.cost)] if plan.has("grid") else "%d Stück, %s $" % [plan.cells.size(), num(plan.cost)] if plan.has("row") else "%s $" % num(plan.cost) if plan.cost else "%d Felder" % plan.cells.size()); cost.add_theme_color_override("font_color", Color("ff9d8f") if plan.msg else Color.WHITE)
+	if plan.get("block") and not plan.msg: cost.text = "Ganzer Block, " + cost.text
+	if plan.has("smooth") and not plan.msg: cost.text = "Hang glätten, " + cost.text
+	if plan.get("mood"):
+		var n: int = plan.mood.filter(func(q): return q[1]).size()
+		cost.text += "\n%d Häuser %s" % [n, "freuen sich" if Sim.MOOD[plan.mood_of][1] > 0 else "ärgern sich"] if n else "\nHaben das hier schon"
 	cost.size = Vector2.ZERO; cost.position = p + Vector2(18, 18)
 
 func toast(t: String, good := false) -> void: toast_label.add_theme_stylebox_override("normal", box(Color("24704af5") if good else Color("a8322af5"), 8, 10)); toast_label.text = t; toast_label.size = Vector2.ZERO; toast_label.position = Vector2((root.size.x - toast_label.get_minimum_size().x) / 2, 64); toast_label.show(); toast_left = 3.0
@@ -300,6 +344,7 @@ func save_city() -> void: toast("Gespeichert" if main.sim.save(main.SAVE) else "
 
 func toggle(what: String, force := false) -> void:
 	open = "" if open == what and not force else what; _side()
+	if main.picked >= 0: main.picked = -1; main.top.queue_redraw()
 
 func show_info(i: int) -> void:
 	open = "info" if i >= 0 else ("" if open == "info" else open); _side()
@@ -311,7 +356,7 @@ func _side() -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 7); side_panel.add_child(v); side_panel.reset_size.call_deferred(); var s: Sim = main.sim
 	match open:
 		"menu":
-			_button(v, "Speichern", save_city)
+			_title(v, "Version %s" % VERSION); _button(v, "Speichern", save_city)
 			_button(v, "Laden", func():
 				if FileAccess.file_exists(main.SAVE) and s.restore(main.SAVE): main.sound.forget(); main.redraw_all(); choose("look"); toggle("menu"); toast("Geladen")
 				else: toast("Kein Spielstand gefunden"))
@@ -329,15 +374,14 @@ func _side() -> void:
 			var hs := HBoxContainer.new(); v.add_child(hs)
 			if so.has_classic(): _button(hs, "Klang: %s" % ("Nostalgie" if so.classic else "Modern"), func(): so.set_classic(not so.classic); _side()).tooltip_text = "Schaltet auf die alten Töne von deinem Mac um"
 			_button(hs, "Nächstes Lied", func(): so.skip())
-			_button(v, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("menu"))
+			_button(v, "Tasten zeigen (F1)", func(): toggle("keys")); _button(v, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("menu"))
 		"city":
-			_label(v, "Stadt", 17); _row(v, "Zufriedenheit", "%d %%" % s.approval)
-			for c in s.complaints: _label(v, "• " + c, 14, Color("ffc27a"))
+			_title(v, "Stadt"); _row(v, "Zufriedenheit", "%d %%" % s.approval)
+			for q in s.city_needs(): _bar(v, q[0], q[1])
 			_row(v, "Einwohner", num(s.residents())); _row(v, "Arbeitsplätze", num((s.units[1] + s.units[2]) * 10)); _row(v, "Leere Wohnungen", num(s.empty_homes * 10))
-			_row(v, "Bildung", "%d von 150" % s.eq); _row(v, "Gesundheit", "%d von 100" % s.health); _row(v, "Fahrgäste im Monat", num(s.riders))
-			_row(v, "Strom", "%d von %d" % [s.power_use, s.power_max]); _row(v, "Wasser", "%d von %d" % [s.water_use, s.water_max])
+			if s.riders: _row(v, "Fahrgäste im Monat", num(s.riders))
 			if s.ages.size() == 18 and s.residents() > 0:
-				_label(v, "Lebensläufe", 15); var py := Control.new(); py.custom_minimum_size = Vector2(270, 130); v.add_child(py)
+				_label(v, "Lebensläufe", 15); var py := Control.new(); py.custom_minimum_size = Vector2(270, 130); v.add_child(py); py.tooltip_text = "Wer als Kind lernt, arbeitet später besser.\nZwei Lebensjahre dauern ein Spieljahr."
 				py.draw.connect(func():
 					var most := 1.0
 					for n in 18: most = maxf(most, s.ages[n])
@@ -345,18 +389,31 @@ func _side() -> void:
 					for n in [0, 4, 13]: py.draw_string(root.theme.default_font, Vector2(0, 129 - n * 7), ["Kinder", "", "", "", "ab 20"][n] if n < 5 else "ab 65", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("a8bcc2")))
 				_label(v, "Grün: gut gebildet. Orange: wenig Schule.", 12, Color("a8bcc2"))
 				_row(v, "Kinder, Rentner", "%d %%, %d %%" % [roundi(s.share(0, 3) * 100), roundi(s.share(13, 17) * 100)]); _row(v, "Lebenserwartung", "%d Jahre" % s.lifespan)
-			_label(v, "Wer als Kind lernt, arbeitet später besser.\nZwei Lebensjahre dauern ein Spieljahr.", 12, Color("a8bcc2"))
-			_button(v, "Auto-Abriss: %s" % ("an" if s.tidy else "aus"), func(): s.tidy = not s.tidy; _side()).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
+			var pair := HBoxContainer.new(); v.add_child(pair); _button(pair, "Nachbarstädte", func(): toggle("towns"))
+			_button(pair, "Auto-Abriss: %s" % ("an" if s.tidy else "aus"), func(): s.tidy = not s.tidy; _side()).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
 			if s.wrecks and s.repair_cost(): _button(v, "Zerstörte Straßen reparieren, %s $" % num(s.repair_cost()), func():
 				if s.repair(): _side(); toast("Repariert")
 				else: toast("Zu teuer"))
+		"keys":
+			_title(v, "Tasten")
+			for q in HELP: _row(v, q[1], q[0])
+			_label(v, "Die Taste für jedes Werkzeug steht auf seinem Knopf.", 12, Color("a8bcc2"))
+		"towns":
+			_title(v, "Nachbarstädte")
+			for d in 4:
+				_label(v, s.towns[d], 15)
+				if s.treaties.has(d):
+					if not s.joined[d]: _label(v, "Der Weg ist unterbrochen.", 13, Color("ffc27a"))
+					elif s.treaties[d] == "goods": _label(v, "Bringt %s $ im Jahr" % num(s.goods_money() / maxi(s.deals("goods"), 1)), 13, Color("8fe0ae"))
+				if s.joined[d]: _treaties(v, d, _side)
+				elif not s.treaties.has(d): _label(v, "Baue eine Straße zum Kartenrand.", 13, Color("a8bcc2"))
 		"laws":
-			_label(v, "Gesetze", 17)
+			_title(v, "Gesetze")
 			for k in Sim.LAWS:
 				var l: Array = Sim.LAWS[k]
 				var b := _button(v, "%s, %s $ im Jahr\n%s" % [l[0], signed(s.law_money(k)), l[1]], func(): s.laws[k] = not s.law(k), true); b.set_pressed_no_signal(s.law(k)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 12); b.add_theme_stylebox_override("normal", box(Color(1, 1, 1, .08), 7, 4)); b.add_theme_stylebox_override("pressed", box(Color("d9f0e2"), 7, 4))
 		"budget":
-			_label(v, "Haushalt im Jahr", 17); var f := s.forecast(); var sums := {}
+			_title(v, "Haushalt im Jahr"); var f := s.forecast(); var sums := {}
 			var tell := func():
 				var g := s.forecast()
 				for k in 3: sums[k].text = "%d %%   %s $" % [s.tax[k], num(s.tax_money(k))]
@@ -376,7 +433,7 @@ func _side() -> void:
 				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.FUNDS[k], 13).custom_minimum_size.x = 112
 				var sl := HSlider.new(); sl.max_value = 120; sl.step = 10; sl.value = s.funds[k]; sl.custom_minimum_size = Vector2(96, 20); h.add_child(sl); sums[k] = _label(h, "", 13)
 				sl.value_changed.connect(func(x): s.funds[k] = int(x); tell.call())
-			for q in [["Straßen, Schienen", "roads"], ["Gesetze", "laws"], ["Stromhandel", "trade"], ["Zinsen", "loans"], ["Ergebnis", "total"]]:
+			for q in [["Straßen, Schienen", "roads"], ["Gesetze", "laws"], ["Stromhandel", "trade"], ["Nachbarstädte", "goods"], ["Zinsen", "loans"], ["Ergebnis", "total"]]:
 				if f[q[1]] or q[1] == "total": var h := HBoxContainer.new(); v.add_child(h); _label(h, q[0], 14, Color("a8bcc2")).size_flags_horizontal = Control.SIZE_EXPAND_FILL; sums[q[1]] = _label(h, "", 14 if q[1] != "total" else 17)
 			sums["hint"] = _label(v, "", 12, Color("a8bcc2")); f["hint"] = ""
 			tell.call()
@@ -389,7 +446,7 @@ func _side() -> void:
 				if s.repay(): _side()
 				else: toast("Dafür brauchst du 10.000 $"))
 		"stars":
-			_label(v, "Meilensteine", 17); _label(v, "Du hast %d Punkte." % s.points)
+			_title(v, "Meilensteine"); _label(v, "Du hast %d Punkte." % s.points)
 			if s.reached < Sim.MILESTONES.size(): _label(v, "Nächster: %s ab %s Einwohnern" % [Sim.MILESTONES[s.reached][1], num(Sim.MILESTONES[s.reached][0])], 13, Color("a8bcc2"))
 			for k in Sim.UNLOCKS:
 				var u: Array = Sim.UNLOCKS[k]; var b := _button(v, "%s  %s" % [u[0], "frei" if s.has(k) else "%d Punkt%s" % [u[1], "" if u[1] == 1 else "e"]], func():
@@ -398,6 +455,13 @@ func _side() -> void:
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.modulate.a = 1.0 if s.has(k) or s.points >= u[1] else .6
 		"info": _info(v, s)
 
+func _title(v: Node, t: String) -> void:
+	var h := HBoxContainer.new(); v.add_child(h); _label(h, t, 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := _button(h, "×", func(): if open == "info": main.select(-1) else: toggle(open)); b.custom_minimum_size = Vector2(30, 0); b.tooltip_text = "Schließen, Esc"
+func _bar(v: Node, t: String, n: int) -> void:
+	var h := HBoxContainer.new(); v.add_child(h); _label(h, t, 13, Color("a8bcc2")).custom_minimum_size.x = 100; var c := Control.new(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c)
+	c.draw.connect(func(): var y := c.size.y / 2 - 4; c.draw_style_box(box(Color(1, 1, 1, .12), 4, 0), Rect2(0, y, c.size.x, 8)); c.draw_style_box(box(tone(n), 4, 0), Rect2(0, y, maxf(8, c.size.x * n / 100.0), 8)))
+static func tone(n: int) -> Color: return Color("5cc98a") if n >= 60 else Color("f0b04f") if n >= 30 else Color("ef6a58")
 func _row(v: Node, a: String, b: String) -> void:
 	var h := HBoxContainer.new(); v.add_child(h); var l := _label(h, a, 14, Color("a8bcc2")); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _label(h, b)
 
@@ -417,7 +481,7 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	elif Sim.is_rubble(t): name_ = "Schutt"
 	elif t == Sim.LINE: name_ = "Stromleitung"
 	elif Sim.is_tree(t): name_ = "Bäume"
-	_label(v, name_, 17)
+	_title(v, name_)
 	if s.anchor[i] == i:
 		var r := TextureRect.new(); r.texture = thumb(("u%d" if s.level[i] else "b%d") % t); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.custom_minimum_size = Vector2(270, 130); v.add_child(r)
 	if s.stage[i]: _row(v, "Zustand", ["Bewohnt" if s.kind(i) == 0 else "In Betrieb", "Baustelle", "Steht leer"][s.state[i]]); _row(v, "Einwohner" if s.kind(i) == 0 else "Arbeitsplätze", str(Sim.UNITS[s.stage[i]] * 10 if s.state[i] == Sim.OK else 0))
@@ -429,8 +493,14 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	if s.over(i): _row(v, "Verkehr", str(s.way_traffic[Sim.block(i)])); _row(v, "Darunter", "Schiene" if t == Sim.RAIL else "Straße" if Sim.is_road(t) else "Wasser" if s.wet[i] else "Freies Land")
 	elif Sim.is_road(t): _row(v, "Verkehr", str(s.traffic[i]))
 	if s.district[i]: _row(v, "Viertel", s.districts[s.district[i] - 1].name)
-	for q in [["Landwert", s.value], ["Schmutz", s.dirt], ["Kriminalität", s.crime]]: _row(v, q[0], str(s.coarse(q[1], i)))
-	for w in s.why(i): _label(v, "• " + w, 14, Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var needs := s.needs(i)
+	if needs:
+		var low: Array = needs[0]; _label(v, "Das stört hier am meisten:\n%s" % low[2] if low[1] < 60 else "Den Leuten hier geht es gut", 15, tone(low[1]))
+		for q in needs: _bar(v, q[0], q[1])
+	for q in [["Landwert", s.value]] if needs else [["Landwert", s.value], ["Schmutz", s.dirt], ["Kriminalität", s.crime]]: _row(v, q[0], str(s.coarse(q[1], i)))
+	var side_ := Sim.border(i)
+	if side_ >= 0 and s.exit_at(i): _label(v, "Weg nach %s" % s.towns[side_], 15); _treaties(v, side_, _side)
+	for w in s.why(i).filter(func(q): return not needs or not q.begins_with("Kein Strom") and not q.begins_with("Kein Wasser")): _label(v, "• " + w, 14, Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if k or s.stage[i]: _button(v, "Nochmal bauen (P)", pipette.bind(i))
 	if k in Sim.EXTENDABLE:
 		if s.level[i]: _label(v, "Ausgebaut: 50 % mehr Leistung", 13, Color("8fe0ae"))
@@ -467,7 +537,12 @@ func refresh() -> void:
 	money_button.text = "%s $  %s im Monat" % [num(s.money), signed(monthly)]; money_button.add_theme_color_override("font_color", Color("ff9d8f") if s.money < 0 or monthly < 0 and s.money < -monthly * 12 else Color("eef3f2"))
 	if s.broke and not founding: _broke()
 	star_button.text = "%d Punkte" % s.points
-	water_label.text = "Wasser %d / %d" % [s.water_use, s.water_max]
+	water_label.text = "Wasser %d / %d" % [s.water_use, s.water_max]; water_label.add_theme_color_override("font_color", Color("ffc27a") if main.dry else Color("eef3f2"))
+	if s.month() != city_month or not s.day or not s.residents():
+		city_month = s.month(); var list := s.city_needs(); var low := 100; var word := ""
+		for q in list:
+			if q[1] < low: low = q[1]; word = q[2]
+		city_button.text = "Stadt" if not list or not s.residents() else "Stadt %d %%%s" % [s.approval, ": " + word if low < 45 else ""]; city_button.add_theme_color_override("font_color", tone(low).lightened(.25) if low < 45 and s.residents() else Color("eef3f2"))
 	_guide()
 	for b in bars: b.queue_redraw()
 	var mark := "%d %s %d" % [s.feed.size(), s.feed[0].text if s.feed else "", d / 200]

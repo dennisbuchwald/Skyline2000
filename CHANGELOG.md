@@ -1,0 +1,72 @@
+# Changelog
+
+Alles, was sich an Skyline 2000 ändert. Neueste Version oben.
+Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen Paket.
+
+Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
+
+## 0.8.0 - 25.12.2026: Erste Testrunde
+
+### Neu
+- Tastatur: WASD bewegt die Karte, Q und E zoomen, jedes Werkzeug hat eine Taste, F1 zeigt alle
+- Shift + Klick füllt einen ganzen Block mit Zone, Bäumen, Parks oder Viertel
+- Shift bei Straßen, Schienen und Leitungen baut am letzten Ende weiter
+- Nachbarstädte: Eine Straße zum Kartenrand bringt ein Angebot für Waren, Pendler oder Besucher
+- Bedürfnisse je Haus: Oben steht, was am meisten stört, darunter ein Balken je Thema
+- Bedürfnisse der ganzen Stadt im Fenster „Stadt“, das größte Problem steht immer oben in der Leiste
+- Radius beim Bauen: Der Kreis zeigt die Reichweite, Smileys zeigen, wer sich freut oder ärgert
+- Beliebte und unbeliebte Gebäude ändern jetzt den Landwert in ihrer Nähe
+- Blaues Tropfen-Zeichen über Häusern ohne Wasser
+
+### Besser
+- Straßen am Hang: Das Gelände wird beim Bauen angepasst, die Straße steigt gleichmäßig und kippt nicht zur Seite
+- Straße noch einmal über einen alten Hang ziehen glättet ihn
+- Fenster haben einen Knopf zum Schließen
+
+### Behoben
+- Die weiße Auswahl ließ sich nicht mehr entfernen. Jetzt gehen Esc, Rechtsklick oder ein zweiter Klick
+- „Leicht“ und „Dicht“ hatten keinen Hintergrund
+
+## 0.7.0 - 25.12.2026: Komfort-Werkzeuge
+
+- Straßenraster in 4 × 4 und 6 × 6
+- Kreisverkehr auf Kreuzungen, weniger Stau
+- Gebäude verschieben, Pipette, Bäume und Parks in Reihe
+- Auto-Abriss für Ruinen und Schutt, abschaltbar
+- Lebensläufe: Bürger werden älter, lernen und gehen in Rente
+- Große Karte mit vierfacher Fläche
+- Strom, Wasser und Verkehr rechnen deutlich schneller
+
+## 0.6.0 - 25.12.2026: Geld und Schwierigkeit
+
+- Drei Schwierigkeitsgrade mit eigenem Startgeld
+- Abrechnung jeden Monat, Ausgaben je Bereich regelbar
+- Kredite mit steigenden Zinsen, Hilfe vom Land, Neustart nach der Pleite
+
+## 0.5.0 - 25.12.2026: Autobahn
+
+- Autobahn auf Stelzen, Straßen und Schienen laufen darunter durch
+- Auffahrten und eigener Verkehr, Anschluss am Kartenrand
+
+## 0.4.0 - 25.12.2026: Gelände und Karten
+
+- Fünf Kartenarten mit Reglern für Berge, Wasser und Bäume
+- Gelände anheben, absenken, einebnen, Wasser anlegen
+- Neuer Boden mit weichen Übergängen und bewegtem Wasser
+
+## 0.3.0 - 24.12.2026: Ton und Musik
+
+- Eigene Musik, Geräusche und Stadtklang mit Reglern
+- Umschalter für eigene, private Klänge außerhalb des Spiels
+
+## 0.2.0 - 24.12.2026: Moderne Mechaniken
+
+- Meilensteine, Stadtviertel, Handel mit Nachbarn, Bürger-Meldungen
+- Umbauen durch Drüberziehen, Straßen bringen Strom mit, Gebäude ausbauen
+- Bauen am Hang mit Sockel, „Erste Schritte“ und Gründe, warum nichts wächst
+
+## 0.1.0 - 24.12.2026: Erster spielbarer Stand
+
+- Engine Godot 4 gewählt, eigene Gebäude in Blender gebaut
+- Zonen, Strom, Verkehr, Nachfrage, Landwert, Schmutz und Kriminalität
+- Speichern, Laden, Zurücknehmen
