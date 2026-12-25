@@ -5,6 +5,11 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.11.1 - 25.12.2026: Häuser sitzen richtig
+
+### Behoben
+- 48 Gebäude standen bis zu einem halben Feld zu weit rechts und ragten über Grundstück und Straße
+
 ## 0.11.0 - 25.12.2026: Neue Symbole und Auswahl mit Bildern
 
 ### Neu
