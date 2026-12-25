@@ -158,7 +158,10 @@ static func _stories(s: Sim) -> Array:
 	if s.empty_homes * 8 > s.units[0] and p > 200: out.append(["empty", 6, "Immer mehr Häuser stehen leer", "Nur die Katzen sind geblieben.", -1])
 	if s.eq > 105: out.append(["smart", 4, "Stadt der klugen Köpfe", "Im Bus wird jetzt über Quanten gestritten.", -1])
 	if p > 1000 and not s.counts.get("school", 0): out.append(["dumb", 7, "Kinder rechnen mit Steinen", "Ohne Schule sind zwei plus zwei ungefähr fünf.", -1])
-	if p > 3000 and not s.counts.get("dump", 0): out.append(["trash", 5, "Der Müll stapelt sich", "Die Stadt hat keine Deponie. Die Ratten finden das gut.", -1])
+	if s.litter > .1: out.append(["trash", 7, "Der Müll stapelt sich", "Die Ratten sprechen von einem goldenen Jahr." if s.waste_room() else "Die Stadt hat keine Deponie. Die Ratten finden das gut.", s.litter_at])
+	if did.call("burn"): out.append(["burn", 8, "Aus Müll wird Strom", "%s kocht jetzt Kaffee mit alten Socken." % name_, -1])
+	if did.call("main") > 5: out.append(["main", 6, "Vier Spuren für alle", "%s hat sofort die falsche genommen." % name_, -1])
+	if did.call("quiet") > 5: out.append(["quiet", 6, "Ruhe in der Wohnstraße", "Man hört jetzt wieder den Nachbarn schnarchen.", -1])
 	if s.party: out.append(["party", 9, PARTIES[s.party.kind][0] + " in " + s.title, PARTIES[s.party.kind][1], s.party.cell if s.party.kind != "schiff" else -1])
 	if s.fires.size(): out.append(["fire", 9, "Es brennt!", "Schaulustige bitte hinten anstellen.", s.fires.keys()[0]])
 	for q in s.districts.size():

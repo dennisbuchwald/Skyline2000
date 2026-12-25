@@ -15,6 +15,8 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 | Bedarf | Drei Balken | Ein Balken je offenem Gebiet, mit Grund | 0.12.0 |
 | Verkehr | Zufällige Autos | Autos fahren von A nach B und weichen Staus aus | 0.13.0 |
 | Nahverkehr | Haltestellen setzen | Dazu eigene Linien mit sichtbaren Fahrzeugen | 0.13.0 |
+| Straßen | Eine Straße, dazu die Autobahn | Dazu Wohnstraße, Allee und Hauptstraße, umbauen durch Drüberziehen | 0.14.0 |
+| Müll | Kein Thema | Deponie, Müllverbrennung mit Strom und sichtbare Müllautos | 0.14.0 |
 | Zeitung | Feste Textbausteine | Schlagzeilen aus deiner Stadt, ein Klick zeigt den Ort | 0.13.0 |
 | Abrechnung | Einmal im Jahr | Jeden Monat | 0.6.0 |
 | Karte | 128 × 128 Felder | Dazu eine große Karte mit vierfacher Fläche | 0.7.0 |
@@ -25,6 +27,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Vorschau mit Preis:** Beim Ziehen siehst du sofort, was entsteht und was es kostet.
 - **Zurück und Vor:** Fehler nimmst du mit ⌘Z zurück. *(0.1.0)*
 - **Bauen am Hang:** Gebäude bekommen einen Sockel, Straßen passen das Gelände an. *(0.2.0, 0.8.0)*
+- **Wohnstraße und Hauptstraße:** Die eine ist leise und hält Durchfahrer fern, die andere schluckt doppelt so viele Autos. Keine Spuren und keine Ampeln einstellen. *(0.14.0)*
 - **Straßenraster:** Ein Rechteck ziehen, und Straßen mit Blöcken in 4 × 4 oder 6 × 6 entstehen. *(0.7.0)*
 - **Kreisverkehr:** Auf eine Kreuzung klicken, der Stau wird weniger. *(0.7.0)*
 - **Verschieben:** Gebäude umsetzen statt abreißen. *(0.7.0)*
@@ -76,6 +79,8 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Verträge:** Eine Straße zum Kartenrand bringt Waren, Pendler oder Besucher. *(0.8.0)*
 - **Kredite in Stufen:** Jeder weitere Kredit kostet mehr Zinsen. *(0.6.0)*
 - **Neustart nach der Pleite:** Du kannst Schulden streichen und weiterspielen. *(0.6.0)*
+- **Müllabfuhr:** Ab 1.500 Einwohnern braucht die Stadt eine Deponie oder eine Müllverbrennung. Die Ansicht Müll zeigt in Rot und Grün, wo er liegen bleibt. *(0.14.0)*
+- **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
 
 ## Karte und Bedienung
 

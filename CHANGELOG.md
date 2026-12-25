@@ -5,6 +5,21 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.14.0 - 25.12.2026: Müllabfuhr und neue Straßen
+
+### Neu
+- Wohnstraße: leise, mit Bäumen. Durchfahrer bleiben weg, der Landwert steigt
+- Hauptstraße: vier Spuren, schluckt doppelt so viele Autos, ist aber laut
+- Straßen umbauen: einfach mit der neuen Art darüberziehen, Kreuzungen und Einbahnstraßen bleiben
+- Müllabfuhr ab 1.500 Einwohnern: Müllautos fahren sichtbar los. Bleibt der Müll liegen, stehen Säcke vor den Häusern und die Stimmung sinkt
+- Müllverbrennung: Müllabfuhr für 25.000 Einwohner, dazu Strom
+- Ansicht Müll: Grün wird abgeholt, Rot bleibt liegen
+- Verwaltung: Große Städte zahlen im Jahr 200 $ je 1.000 Einwohner, aber erst ab dem 10.001. Einwohner
+
+### Besser
+- Müll hat einen eigenen Knopf in der Werkzeugleiste. Ein Klick auf die Meldung führt direkt dorthin
+- Fehlt der Deponie die Straße zur Stadt oder ist sie voll, sagt das Spiel es
+
 ## 0.13.3 - 25.12.2026: Härtetest
 
 Automatische Spieler haben Städte über Jahrzehnte gebaut und wild auf alles geklickt.

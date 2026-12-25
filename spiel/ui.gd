@@ -9,27 +9,28 @@ const MONTH_NAMES := ["Januar", "Februar", "März", "April", "Mai", "Juni", "Jul
 const SEASONS := [["Winter", "snow"], ["Frühling", "bloom"], ["Sommer", "sun"], ["Herbst", "leaf"]]
 const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "fire", "wreck", "storm", "quake", "flood"] ## what the newspaper prints, the rest are voices
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
-const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser, Müll", "tap"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
+const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.13.3"
-const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
+const VERSION := "0.14.0"
+const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
-	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"], ["grid", "Raster 6 × 6", {"gap": 6}, "i_raster"], ["grid", "Raster 4 × 4", {"gap": 4}, "i_raster"], ["round", "Kreisverkehr, 200 $", {}, "i_kreis"], ["tunnel", "Tunnel, 150 $", {}, "tu1"], ["oneway", "Einbahnstraße, 5 $", {}, "@oneway"], ["buslane", "Busspur, 5 $", {}, "@buslane"]],
+	"roads": [["road", "Straße, 10 $", {}, "r3"], ["quiet", "Wohnstraße, 15 $", {}, "wo3"], ["avenue", "Allee, 40 $", {}, "a3"], ["main", "Hauptstraße, 60 $", {}, "ha3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"], ["grid", "Raster 6 × 6", {"gap": 6}, "i_raster"], ["grid", "Raster 4 × 4", {"gap": 4}, "i_raster"], ["round", "Kreisverkehr, 200 $", {}, "i_kreis"], ["tunnel", "Tunnel, 150 $", {}, "tu1"], ["oneway", "Einbahnstraße, 5 $", {}, "@oneway"], ["buslane", "Busspur, 5 $", {}, "@buslane"]],
 	"tree": [["tree", "Wald, 3 $", {}, "@wood", "Rechteck ziehen"], ["tree", "Reihe", {"row": 1}, "@row"], ["tree", "Reihe mit Abstand", {"row": 2}, "@gaps"]],
 	"transit": [["lines", "Buslinie, 50 $ je Halt", {"kind": "bus"}, "bu0", "Klicke Halte auf der Straße an. Letzten Halt nochmal klicken: fertig."], ["lines", "Straßenbahn, 150 $ je Halt", {"kind": "tram"}, "tr0", "Fährt am Stau vorbei. Halte anklicken, letzten Halt nochmal klicken."], ["lines", "U-Bahn-Linie, 600 $ je Halt", {"kind": "metro"}, "metro", "Fährt unter allem durch. Halte anklicken, letzten Halt nochmal klicken."], ["rail", "Schiene, 25 $", {}, "s3"], ["station"], ["bus"], ["metro"], ["harbor"], ["airport"]],
 	"energy": [["gas"], ["coal"], ["oil"], ["wind"], ["solar"], ["atom"], ["micro"], ["fusion"], ["line", "Leitung, 2 $", {}, "p1"]],
-	"waters": [["pump"], ["tower"], ["clean"], ["dump"]],
+	"waters": [["pump"], ["tower"], ["clean"]],
+	"waste": [["dump"], ["burn"]],
 	"safety": [["police"], ["fire"], ["prison"]],
 	"care": [["school"], ["hospital"], ["college"], ["library"], ["museum"]],
 	"green": [["park", "Kleiner Park, 20 $", {}], ["park", "Parks in Reihe", {"row": 1}], ["bigpark"], ["zoo"], ["stadium"], ["promenade"], ["hotel"]],
 	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
 }
-const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau", "tunnel": "Von einer Seite des Berges zur anderen ziehen", "oneway": "In Fahrtrichtung über die Straße ziehen, weniger Stau. Nochmal ziehen nimmt sie weg", "buslane": "Über die Straße ziehen. Buslinien werden schneller und beliebter"}
+const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "quiet": "Leise und langsam, schöner wohnen. Durchfahrer bleiben weg", "main": "Vier Spuren: schluckt doppelt so viele Autos, ist aber laut", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau", "tunnel": "Von einer Seite des Berges zur anderen ziehen", "oneway": "In Fahrtrichtung über die Straße ziehen, weniger Stau. Nochmal ziehen nimmt sie weg", "buslane": "Über die Straße ziehen. Buslinien werden schneller und beliebter"}
 const ZONE_KEYS := ["homes", "shops", "work", "office"]
 const AREAS := {1: ["@home1", "Freistehende Häuser mit Garten"], 7: ["@home2", "Reihenhäuser und Altbauten"], 2: ["@home3", "Wohntürme, brauchen viel Strom und Wasser"], 3: ["@shop2", "Läden und Kaufhäuser, wachsen mit der Stadt"], 5: ["@work2", "Höfe, Fabriken und Werke, viel Arbeit, viel Schmutz"], 10: ["@shop3", "Saubere Arbeit, braucht gebildete Leute"]}
-const VIEWS := [["", "Normal", "look"], ["power", "Strom", "bolt"], ["water", "Wasser", "drop"], ["traffic", "Verkehr", "car"], ["dirt", "Schmutz", "dirt"], ["value", "Landwert", "value"], ["crime", "Kriminalität", "crime"], ["fire_cover", "Brandschutz", "flame"], ["district", "Viertel", "dist"], ["lines", "Linien", "lines"], ["noise", "Lärm", "noise"], ["soil", "Boden", "soil"]]
+const VIEWS := [["", "Normal", "look"], ["power", "Strom", "bolt"], ["water", "Wasser", "drop"], ["traffic", "Verkehr", "car"], ["dirt", "Schmutz", "dirt"], ["value", "Landwert", "value"], ["crime", "Kriminalität", "crime"], ["fire_cover", "Brandschutz", "flame"], ["district", "Viertel", "dist"], ["lines", "Linien", "lines"], ["noise", "Lärm", "noise"], ["soil", "Boden", "soil"], ["trash", "Müll", "trash"]]
 const LEVEL_NOTE := {"easy": "Leicht: hohe Steuern, das Land hilft zweimal, 8 Jahre kaum Katastrophen", "normal": "Mittel: gute Steuern, das Land hilft einmal, 5 Jahre kaum Katastrophen", "hard": "Schwer: Startgeld ist geliehen, wenig Steuern, keine Hilfe"}
 var main
 var root: Control
@@ -474,7 +475,7 @@ func let_go() -> void: # tool, selection and side panel
 	if open: open = ""; _side()
 func tool_key(k: String) -> void:
 	for t in KEYS:
-		if KEYS[t] == k: choose(t); main.sound.play("klick", .6)
+		if KEYS[t] == k or k == "Period" and KEYS[t] == ".": choose(t); main.sound.play("klick", .6)
 func next_choice(way: int) -> void: # the next button in the list beside the toolbar
 	var list := []
 	for b in sub.find_children("*", "Button", true, false):
@@ -492,6 +493,8 @@ func pipette(i: int) -> void:
 	elif Sim.is_ramp(t): id = "ramp"
 	elif Sim.is_tunnel(t): id = "tunnel"
 	elif t == Sim.AVENUE: id = "avenue"
+	elif t == Sim.QUIET: id = "quiet"
+	elif t == Sim.MAIN: id = "main"
 	elif t == Sim.RAIL: id = "rail"
 	elif Sim.is_road(t): id = "road"
 	elif t == Sim.LINE: id = "line"
@@ -504,7 +507,7 @@ func pipette(i: int) -> void:
 			if q[0] == id and not group: group = g
 	wanted = [id, o_]; choose(group); wanted = []; main.sound.play("klick", .6)
 	if id == "zone": toast(Sim.ZONES[s.zone[i]][0], true)
-	else: toast(Sim.THINGS[id].name if Sim.THINGS.has(id) else {"road": "Straße", "avenue": "Allee", "rail": "Schiene", "line": "Stromleitung", "tree": "Bäume", "highway": "Autobahn", "ramp": "Auffahrt", "round": "Kreisverkehr", "tunnel": "Tunnel"}[id], true)
+	else: toast(Sim.THINGS[id].name if Sim.THINGS.has(id) else {"road": "Straße", "avenue": "Allee", "quiet": "Wohnstraße", "main": "Hauptstraße", "rail": "Schiene", "line": "Stromleitung", "tree": "Bäume", "highway": "Autobahn", "ramp": "Auffahrt", "round": "Kreisverkehr", "tunnel": "Tunnel"}[id], true)
 var wanted := [] ## tool and options the pipette asks for
 
 var used := {} ## what was chosen last in each group
@@ -613,15 +616,18 @@ func note(p: Vector2, t: String) -> void: cost.show(); cost.text = t; cost.add_t
 var cover_label: Label
 var _auto := false
 func auto_view(t: String, _o := {}) -> void:
-	var v := "cover" if More.COVER.has(t) else "lines" if t == "lines" else "water" if t in ["pump", "tower"] else ""
+	var v := "cover" if More.COVER.has(t) else "lines" if t == "lines" else "water" if t in ["pump", "tower"] else "trash" if t in ["dump", "burn"] else ""
 	if v:
 		if main.view != v: show_view(v)
 		_auto = true
-	elif _auto: _auto = false; if main.view in ["cover", "lines", "water"]: show_view("")
+	elif _auto: _auto = false; if main.view in ["cover", "lines", "water", "trash"]: show_view("")
 	if v == "cover": main.more.find_cover()
 	tell_cover()
 func tell_cover() -> void:
 	if not is_instance_valid(cover_label): return
+	if main.view == "trash" and main.tool in ["dump", "burn"]:
+		var s: Sim = main.sim; var room := s.waste_room(); var bad: bool = s.litter > .04 or not room and s.residents() >= Sim.MESSY
+		cover_label.show(); cover_label.text = s.litter_note().replace("Klicke hier und setze", "Setze") if bad else "Noch kümmern sich die Leute selbst darum." if not room else "Müllabfuhr für %s von %s Einwohnern. Alles gut!" % [num(mini(room, s.residents())), num(s.residents())]; cover_label.add_theme_color_override("font_color", Color("ffc27a") if bad else Color("8fe0ae")); return
 	cover_label.visible = main.view == "cover" and More.COVER.has(main.tool)
 	if cover_label.visible: cover_label.text = main.more.cover_text(); var n: int = main.more.share; cover_label.add_theme_color_override("font_color", SOFT if n < 0 else Color("8fe0ae") if n > 80 and not main.more.full else Color("ffc27a") if n > 45 else Color("ff9d8f"))
 
@@ -706,7 +712,7 @@ func _side() -> void:
 			elif s.papers: _paper(v)
 			for m in s.feed:
 				if is_event(m) != (open == "paper") or some >= (3 if open == "paper" and s.papers else 7 - s.quests.size()): continue
-				some += 1; _label(v, _when(m.day), 12, SOFT); var b := _button(v, m.text, func(): if m.cell >= 0: main.jump(m.cell)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13)
+				some += 1; _label(v, _when(m.day), 12, SOFT); var b := _button(v, m.text, func(): _answer(m)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13)
 			if not some: _label(v, "Noch ist es still in %s." % s.title if open == "voices" else "Die erste Ausgabe kommt bald.")
 		"city":
 			_title(v, "Stadt"); var called := LineEdit.new(); called.text = s.title; called.max_length = 24; called.tooltip_text = "Stadtname ändern"; v.add_child(called)
@@ -772,7 +778,7 @@ func _side() -> void:
 				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.FUNDS[k], 13).custom_minimum_size.x = 112
 				var sl := HSlider.new(); sl.max_value = 120; sl.step = 10; sl.value = s.funds[k]; sl.custom_minimum_size = Vector2(96, 20); h.add_child(sl); sums[k] = _label(h, "", 13)
 				sl.value_changed.connect(func(x): s.funds[k] = int(x); tell.call())
-			for q in [["Straßen, Schienen", "roads"], ["Gesetze", "laws"], ["Stromhandel", "trade"], ["Nachbarstädte", "goods"], ["Besucher", "guests"], ["Zinsen", "loans"], ["Ergebnis", "total"]]:
+			for q in [["Straßen, Schienen", "roads"], ["Gesetze", "laws"], ["Stromhandel", "trade"], ["Nachbarstädte", "goods"], ["Besucher", "guests"], ["Verwaltung ab 10.000 Einw.", "city"], ["Zinsen", "loans"], ["Ergebnis", "total"]]:
 				if f[q[1]] or q[1] == "total": var h := HBoxContainer.new(); v.add_child(h); _label(h, q[0], 14, SOFT).size_flags_horizontal = Control.SIZE_EXPAND_FILL; sums[q[1]] = _label(h, "", 14 if q[1] != "total" else 17)
 			sums["hint"] = _label(v, "", 12, SOFT); f["hint"] = ""
 			tell.call()
@@ -829,6 +835,8 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	elif Sim.is_ramp(t): name_ = "Auffahrt"
 	elif Sim.is_tunnel(t): name_ = "Tunnel"
 	elif t == Sim.AVENUE: name_ = "Allee"
+	elif t == Sim.QUIET: name_ = "Wohnstraße"
+	elif t == Sim.MAIN: name_ = "Hauptstraße"
 	elif t == Sim.ROAD: name_ = "Straße"
 	elif t == Sim.RAIL: name_ = "Schiene"
 	elif Sim.is_rail(t): name_ = "Bahnübergang"
@@ -882,10 +890,14 @@ func _feed() -> void:
 		if open != k: badges[k].text = str(int(badges[k].text) + 1); badges[k].show()
 	if bubbles.size() > 3: bubbles.resize(3)
 	_bubbles()
+func _answer(m: Dictionary) -> void: # a click on a message leads to its place, or to the tool that helps
+	if m.cell >= 0: main.jump(m.cell)
+	if m.get("key", "") == "dump": choose("waste")
+	elif m.get("key", "") == "carts": show_view("trash")
 func _bubbles() -> void:
 	for c in feed_box.get_children(): feed_box.remove_child(c); c.queue_free()
 	for q in bubbles:
-		var m: Dictionary = q.m; var b := _button(feed_box, m.text, func(): bubbles.erase(q); _bubbles(); if m.cell >= 0: main.jump(m.cell)); b.custom_minimum_size.x = 300; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_stylebox_override("normal", glass(8, 10)); b.add_theme_stylebox_override("hover", box(Color("345363"), 8, 10))
+		var m: Dictionary = q.m; var b := _button(feed_box, m.text, func(): bubbles.erase(q); _bubbles(); _answer(m)); b.custom_minimum_size.x = 300; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_stylebox_override("normal", glass(8, 10)); b.add_theme_stylebox_override("hover", box(Color("345363"), 8, 10))
 	feed_box.reset_size()
 
 func _guide() -> void:

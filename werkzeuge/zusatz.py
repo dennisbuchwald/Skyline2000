@@ -29,6 +29,10 @@ def tunnel(d):
 def wheels(X, xs, w): [rad(*((.5+a, .5+q) if X else (.5+q, .5+a)), .034, .021, .016, 1 if X else 0) for a in xs for q in (-w, w)]
 def lorry(X, c, back):
     b = ax_(X); b('dunkel', .3, .455, .03, .4, .09, .016); b('weiss', .28, .443, .05, .27, .114, .13); b(c, .279, .441, .085, .272, .118, .035); b(c, .57, .447, .035, .1, .106, .1); b('glas', .6, .445, .088, .072, .11, .034); b('licht', .668, .455, .05, .004, .02, .012); b('licht', .668, .525, .05, .004, .02, .012); b('rot', .277, .455, .05, .004, .02, .012); wheels(X, (-.17,-.09,.12), .047); back and turn()
+def waste_truck(X, back):
+    b = ax_(X); b('dunkel', .29, .455, .03, .42, .09, .018); b('oran', .6, .444, .045, .095, .112, .112); b('glas', .632, .442, .098, .064, .116, .038); b('weiss', .6, .446, .157, .08, .108, .008)
+    b('white', .335, .438, .055, .255, .124, .118); b('oran', .333, .436, .085, .259, .128, .022); [b('grau', .36+i*.05, .434, .056, .008, .132, .118) for i in range(5)]; b('oran', .283, .442, .05, .055, .116, .135); b('dunkel', .28, .455, .062, .01, .09, .055); b('sonne', .278, .452, .05, .008, .096, .01)
+    b('sonne', .645, .47, .165, .016, .06, .016); [b(m, x, y, .055, .003, .02, .014) for m, x in (('licht',.695),('rot',.281)) for y in (.455,.525)]; wheels(X, (-.16,-.09,.14), .05); back and turn()
 def coach(X, c, stripe='weiss'):
     b = ax_(X); b(c, .29, .445, .03, .42, .11, .115); b('glas', .3, .443, .078, .4, .114, .042); [b(c, .3+i*.057, .442, .078, .007, .116, .042) for i in range(8)]; b(stripe, .289, .444, .052, .422, .112, .012); b('weiss', .3, .455, .145, .4, .09, .01); b('grau', .42, .47, .155, .12, .06, .014); [b(m, x, y, .045, .003, .02, .014) for m, x in (('licht',.709),('rot',.288)) for y in (.455,.525)]; wheels(X, (-.13,.13), .046)
 def tram(X):
@@ -82,6 +86,17 @@ def dump(ext=False):
     if ext: box('white', 1.95, .3, .02, .85, 1.0, .42); kit.vault('rgreen', 1.93, .28, .44, .89, 1.04, .2, 1); [wb('laub1', L1(.3), 2.02+i*.26, .03, .2, .26, 0, .012) for i in range(3)]; row(R1(2.8), .3, 1.0, .17, .13, 5, .13, sill=None); [box(c, 2.05+i*.2, .1, .02, .14, .12, .1) for i, c in enumerate(('hblau','sonne','laub1','rot'))]
     else: box('white', 2.2, .4, .02, .5, .4, .24); rf(2.2, .4, .26, .5, .4, 'blue', 1); [box(c, 2.05+i*.2, .1, .02, .14, .12, .1) for i, c in enumerate(('hblau','sonne','laub1'))]
     [mensch(*p, 'oran', h='sonne') for p in ((1.2,.7),(1.9,1.4),(2.5,1.7),(1.0,.55))]; crowd(4, n=3)
+def burner(ext=False): # clean lines, a green roof and one tall white chimney
+    lot(3, 'walk'); H = 1.05; box('white', .35, 1.1, .02, 1.5, 1.45, H); kit.vault('rgreen', .32, 1.07, H+.02, 1.56, 1.51, .3, 1); F, G = L1(1.1), R1(1.85)
+    [wb('glasb', F, .47+i*.24, .3, .19, .6, 0, .008) for i in range(5)] if not ext else [wb('glasb', F, .47+i*.24, .3, .19, .6, 0, .008) for i in range(5)]; [wb(('laub1','laub2','mint')[i%3], G, 1.18+i*.215, .06, .17, .93, 0, .01) for i in range(6)]
+    box('white', .6, .62, .02, 1.05, .5, .34); [wb('dunkel', L1(.62), .67+i*.32, .03, .25, .22, 0, .006) for i in range(3)]; box('oran', .58, .6, .35, 1.09, .54, .035)
+    x, y = 2.25, 2.2; cyl('white', x, y, .02, .15, 2.35, .1, 34); [cyl('rot', x, y, z, .125, .1, .122, 34) for z in (1.95,2.17)]; cyl('dunkel', x, y, 2.35, .085, .03, .085, 24); kit.EM.append((x, y, 2.42)); beam('alu', (1.8,2.1,.8), (x,y,.95), .1)
+    [(cyl('alu', 2.2+i*.36, 1.35, .02, .15, .62, n=28), ball('alu', 2.2+i*.36, 1.35, .64, .15, .45, 24, 9, half=True)) for i in range(2)]
+    if ext: box('white', 2.05, .3, .02, .75, .72, .62); kit.vault('rgreen', 2.03, .28, .64, .79, .76, .18, 1); [wb('glasb', L1(.3), 2.12+i*.22, .12, .17, .36, 0, .008) for i in range(3)]; cyl('white', 2.72, 2.2, .02, .11, 1.9, .08, 30); cyl('rot', 2.72, 2.2, 1.62, .096, .1, .092, 30); kit.EM.append((2.72, 2.2, 1.98))
+    else: box('gras', 2.0, .25, .02, .8, .75, .02); [baum(a, b, 1, 'oak') for a, b in ((2.2,.45),(2.55,.7),(2.6,.35))]
+    b = [(m, len(v)) for m, (v, f) in B.items()]; waste_truck(True, False)
+    for m, (v, f) in list(B.items()): n = dict(b).get(m, 0); B[m] = (v[:n]+[(x+.55, y-.18, z) for x, y, z in v[n:]], f)
+    [baum(q, 2.85, 1.1, 'oak') for q in (.3,.8,1.3,1.8,2.6)]; hecke(.08, .08, 1.0, .06); [mensch(*p, 'oran', h='sonne') for p in ((.5,.45),(1.8,.5),(1.75,.9))]; crowd(5, n=3)
 def metro(): # stairs down, beside a street
     box('dunkel', .3, .44, .015, .4, .1, .004); [box('kante', .3+i*.05, .44, .016, .05, .1, .012+.0*i) for i in range(3)]; [box('glas', .28, y, .02, .44, .008, .07) for y in (.43,.545)]; box('hblau', .27, .42, .15, .3, .14, .014); [beam('eisen', (a,b,.02), (a,b,.15), .008) for a in (.28,.56) for b in (.43,.55)]; beam('eisen', (.74,.49,.02), (.74,.49,.26), .012); box('hblau', .69, .48, .22, .1, .02, .1); box('weiss', .72, .477, .245, .01, .003, .05); box('weiss', .76, .477, .245, .01, .003, .05); beam('weiss', (.725,.478,.29), (.74,.478,.26), .006); beam('weiss', (.755,.478,.29), (.74,.478,.26), .006)
 def halt(c): # bus stop with a shelter
@@ -184,12 +199,12 @@ def tech3():
 def jobs():
     J = [('py%d%s' % (1-X, 'fb'[1-f]), 1, (lambda X=X, f=f: pylon(X, f))) for X in (1, 0) for f in (1, 0)]+[('tu%d' % d, 1, (lambda d=d: tunnel(d))) for d in range(4)]
     for X in (1, 0):
-        a = 1-X; J += [('lk%d_%d%s' % (a, i, b), 1, (lambda X=X, c=c, b=b: lorry(X, c, b))) for i, c in enumerate(('rot','hblau','laub1')) for b in ('', '_b')]+[('bu%d' % a, 1, lambda X=X: coach(X, 'rot')), ('sb_%d' % a, 1, lambda X=X: coach(X, 'sonne', 'dunkel')), ('tr%d' % a, 1, lambda X=X: tram(X)), ('ship%d' % a, 4, lambda X=X: ship(X))]+[('bk%d_%d%s' % (a, i, b), 1, (lambda X=X, i=i, b=b: bike(X, i, b))) for i in range(3) for b in ('', '_b')]
-    J += [('markt', 1, market), ('fest', 1, party), ('ballon', 1, balloon), ('b303', 2, hotel), ('b304', 1, promenade), ('b305', 3, dump), ('u305', 3, lambda: dump(True)), ('metro', 1, metro), ('halt', 1, lambda: halt('hblau')), ('halt2', 1, lambda: halt('rot'))]+[('u%d' % i, g.size(i), (lambda i=i: extended(i))) for i in EXT]
-    J += [('b%d' % i, s, (lambda f=f, k=k: f(k))) for i, s, f, k in ((370,1,alt1,0),(371,1,alt1,1),(372,1,alt1,2),(376,1,alt1,3),(373,2,alt2,0),(374,2,alt2,1),(380,1,eco1,0),(381,1,eco1,1),(382,2,eco2,0),(383,2,eco2,1),(390,1,tech1,0),(391,1,tech1,1),(392,2,tech2,0),(393,2,tech2,1))]+[('b384', 3, eco3), ('b394', 3, tech3)]
+        a = 1-X; J += [('lk%d_%d%s' % (a, i, b), 1, (lambda X=X, c=c, b=b: lorry(X, c, b))) for i, c in enumerate(('rot','hblau','laub1')) for b in ('', '_b')]+[('mu%d%s' % (a, b), 1, (lambda X=X, b=b: waste_truck(X, b))) for b in ('', '_b')]+[('bu%d' % a, 1, lambda X=X: coach(X, 'rot')), ('sb_%d' % a, 1, lambda X=X: coach(X, 'sonne', 'dunkel')), ('tr%d' % a, 1, lambda X=X: tram(X)), ('ship%d' % a, 4, lambda X=X: ship(X))]+[('bk%d_%d%s' % (a, i, b), 1, (lambda X=X, i=i, b=b: bike(X, i, b))) for i in range(3) for b in ('', '_b')]
+    J += [('markt', 1, market), ('fest', 1, party), ('ballon', 1, balloon), ('b303', 2, hotel), ('b304', 1, promenade), ('b306', 3, burner), ('u306', 3, lambda: burner(True)), ('sack', 1, wege.bags), ('b305', 3, dump), ('u305', 3, lambda: dump(True)), ('metro', 1, metro), ('halt', 1, lambda: halt('hblau')), ('halt2', 1, lambda: halt('rot'))]+[('u%d' % i, g.size(i), (lambda i=i: extended(i))) for i in EXT]
+    J += [('b%d' % i, s, (lambda f=f, k=k: f(k))) for i, s, f, k in ((370,1,alt1,0),(371,1,alt1,1),(372,1,alt1,2),(376,1,alt1,3),(373,2,alt2,0),(374,2,alt2,1),(380,1,eco1,0),(381,1,eco1,1),(382,2,eco2,0),(383,2,eco2,1),(390,1,tech1,0),(391,1,tech1,1),(392,2,tech2,0),(393,2,tech2,1))]+[('b384', 3, eco3), ('b394', 3, tech3)]+wege.STREETS
     return J
 if __name__ == '__main__':
     old = neu.materials2
     def materials():
-        old(); F = fein.fine; F('bruecke', (.4,.022,.012), r=.45, var=.08); F('bruecke2', (.25,.015,.01), r=.5, var=.08); F('schwarz', (.012,.013,.016), r=1, ao=0, bev=0); F('tram', (.75,.06,.05), r=.35, var=.02)
+        old(); F = fein.fine; F('bruecke', (.4,.022,.012), r=.45, var=.08); F('bruecke2', (.25,.015,.01), r=.5, var=.08); F('schwarz', (.012,.013,.016), r=1, ao=0, bev=0); F('tram', (.75,.06,.05), r=.35, var=.02); F('wohn', (.42,.2,.14), 'pave', .88, var=.12, bev=0)
     neu.materials2 = materials; neu.main(jobs)

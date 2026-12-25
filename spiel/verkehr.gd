@@ -24,7 +24,7 @@ var routes := [] ## the latest trips, the view sends real cars along them: {p, k
 var seed_ := 0
 
 func _road_cost(s: Sim, i: int) -> float:
-	var t := s.tile[i]; return (1.55 if t == Sim.AVENUE else 2.0 if not s.lane[i] else 2.3 if s.lane[i] == 8 else 1.7) * (1 + pow(s.traffic[i] / 80.0, 2))
+	var t := s.tile[i]; return (1.55 if t == Sim.AVENUE else 1.15 if t == Sim.MAIN else 4.0 if t == Sim.QUIET else 2.0 if not s.lane[i] else 2.3 if s.lane[i] == 8 else 1.7) * (1 + pow(s.traffic[i] / 80.0, 2))
 
 func build(s: Sim) -> void:
 	if s.goals_dirty: s._find_goals()
@@ -80,7 +80,7 @@ func drive(s: Sim, p: PackedInt32Array, load: int, kind: String) -> void:
 	for i in p:
 		if i >= size: s.way_traffic[i - size] = mini(255, s.way_traffic[i - size] + load)
 		elif not s.calm[i] or s.rng.randf() > .45:
-			var more := float(load) * (.6 if s.lane[i] in [1, 2, 3, 4] else 1.2 if s.lane[i] == 8 else 1.0) * (1 - .5 * s.fund("transit") if s.bus_near[i] else 1.0); s.traffic[i] = mini(255, s.traffic[i] + int(more + s.rng.randf()))
+			var more := float(load) * (.6 if s.lane[i] in [1, 2, 3, 4] else 1.2 if s.lane[i] == 8 else 1.0) * (1 - .5 * s.fund("transit") if s.bus_near[i] else 1.0) * (.5 if s.tile[i] == Sim.MAIN else 1.2 if s.tile[i] == Sim.QUIET else 1.0); s.traffic[i] = mini(255, s.traffic[i] + int(more + s.rng.randf()))
 	if p.size() > 3: show_route(p, kind)
 func show_route(p: PackedInt32Array, kind: String) -> void:
 	routes.push_front({"p": p, "k": kind})
@@ -147,6 +147,20 @@ func _lorry(s: Sim, i: int) -> void:
 		if not s.bare.has(i): s.bare[i] = s.month()
 		if s.bare.size() > 2: s.say("bare", "Der Lieferwagen steht im Stau. Unsere Regale sind leer!" if p else "Zu uns führt keine Straße für den Lieferwagen.", i, 8)
 	else: s.bare.erase(i); drive(s, p, 2, "van")
+
+## The dustcarts: one round a day in a small town, more in a big one.
+func collect(s: Sim) -> void:
+	if homes.is_empty(): return
+	var from := s.sites("dump") + s.sites("burn")
+	if from.is_empty(): return
+	for n in clampi(s.units[0] / 1500 + 1, 1, 3):
+		var o := homes[s.rng.randi_range(0, homes.size() - 1)]
+		if s.anchor[o] != o or not s.stage[o]: continue
+		var to := front(s, o); var c := s.haul[to] - 1 if to >= 0 else -1; var best := -1; var far := INF
+		if c < 0 or c > s.haul_max: continue
+		for q in from: var e := s._middle(q).distance_squared_to(s._middle(o)); if e < far: far = e; best = q
+		var p := way(s, front(s, best), to)
+		if p: drive(s, p, 1, "waste")
 
 # --- lines ------------------------------------------------------------------
 

@@ -63,9 +63,10 @@ var plan := {}
 var picked := -1
 var hover := -1
 var time := 0.0
-const WAYS := ["road", "avenue", "rail", "line", "highway"]
+const WAYS := ["road", "avenue", "quiet", "main", "rail", "line", "highway"]
 var shift := false ## fills blocks and goes on from the last piece of street
 var last := -1 ## where the last street ended
+var messy := PackedInt32Array() ## the same for rubbish on the pavement
 var dry := PackedInt32Array() ## one cell per group of buildings without water
 var fx: Layer ## waves and faces after building something
 var waves := [] ## {p, r, good, t, faces}
@@ -225,6 +226,11 @@ func use_art(new_: bool) -> void:
 var extra: Texture2D
 func sheet(q: Dictionary) -> Texture2D: return extra if q.has("z") else atlas
 func dense(q: Dictionary) -> float: return 2.0 if q.has("z") else den
+func surface(n: String, points: Array) -> PackedVector2Array: ## where these points of a tile, seen from its middle, are in the sheet
+	var m: Dictionary = art[n]; var e := dense(m); var c := Vector2(m.r[0] - m.o[0] * e, m.r[1] - m.o[1] * e); var full := sheet(m).get_size(); var part := .965 if m.has("z") else inset; var uv := PackedVector2Array()
+	for d in points: uv.append((c + d * part * e) / full)
+	return uv
+const TILE := [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]
 const LOOK := {"walk": [Color("cfd1d1"), Color("ccc8c6")], "tar": [Color("747e8a"), Color("7b8089")], "lawn": [Color("6d9147"), Color("6d9147")]} ## what the game paints itself
 var walk: Color; var tar: Color; var lawn: Color
 func _look(n: String, i: int) -> String: # four versions of a straight street, so that nothing repeats
@@ -267,10 +273,9 @@ func _draw_cell(l: Layer, i: int, t: int) -> void:
 	if not sim.wet[i] and _axis(i) >= 0 and _lifted(i): _draw_climb(l, i, t); return
 	if sim.slope[i] and not sim.wet[i]:
 		if not Sim.is_ramp(t) and Sim.is_road(t) or Sim.is_rail(t):
-			var n := _flat(_way_name(i, t)); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0] * den, m.r[1] - m.o[1] * den); var size_ := atlas.get_size(); var uv := PackedVector2Array()
-			for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * inset * den) / size_)
+			var n := _flat(_way_name(i, t))
 			var h := sim.corners_of(i); var light: float = 1 + .07 * (h[1] - h[3]) - .05 * (h[2] - h[0])
-			l.draw_polygon(quad(i), PackedColorArray([Color(light, light, light)]), uv, atlas); return
+			l.draw_polygon(quad(i), PackedColorArray([Color(light, light, light)]), surface(n, TILE), sheet(art[n])); return
 		if t == Sim.PARK: _plinth(l, i, 1)
 		else: p = Vector2(p.x, p.y + sim.ground(i, 1).y * LV - height(i / N + .5, i % N + .5) * LV)
 	if Sim.is_ramp(t): _draw_ramp(l, i, t - Sim.RAMP); return
@@ -298,7 +303,7 @@ func _axis(i: int) -> int: # 0 straight along a, 1 along b, -1 anything else
 	if i < 0 or sim.wet[i]: return -1
 	var t := sim.tile[i]; var m := 0
 	if t == Sim.RAIL: m = mask(i, Sim.is_rail)
-	elif t == Sim.ROAD or t == Sim.AVENUE:
+	elif Sim.is_street(t):
 		for d in 4:
 			if sim.linked(i, d): m |= 1 << d
 	return 0 if m and not m & 12 else 1 if m and not m & 3 else -1
@@ -334,9 +339,8 @@ func _draw_climb(l: Layer, i: int, t: int) -> void:
 			var w := PackedVector2Array([up, vp]); if r.y - vp.y > .5: w.append(r + foot * minf(1, (r.y - vp.y) / 12))
 			if p.y - up.y > .5: w.append(p + foot * minf(1, (p.y - up.y) / 12))
 			if w.size() > 2: l.draw_colored_polygon(w, Color("a79c88") if x else Color("857b69"))
-	var n := _flat(_way_name(i, t)); var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0] * den, m.r[1] - m.o[1] * den); var full := atlas.get_size(); var uv := PackedVector2Array()
-	for d in [Vector2(0, -32), Vector2(64, 0), Vector2(0, 32), Vector2(-64, 0)]: uv.append((c + d * inset * den) / full)
-	var light: float = 1 + (.07 if x == 0 else -.05) * (h1 - h0); l.draw_polygon(q, PackedColorArray([Color(light, light, light)]), uv, atlas)
+	var n := _flat(_way_name(i, t))
+	var light: float = 1 + (.07 if x == 0 else -.05) * (h1 - h0); l.draw_polygon(q, PackedColorArray([Color(light, light, light)]), surface(n, TILE), sheet(art[n]))
 
 func _way_name(i: int, t: int) -> String:
 	if t == Sim.CROSS_A: return "x0"
@@ -347,7 +351,7 @@ func _way_name(i: int, t: int) -> String:
 		for d in 4:
 			if sim.linked(i, d): m |= 1 << d
 	if sim.wet[i]: return ("sb" if t == Sim.RAIL else "br") + ("0" if m & 3 else "1")
-	return {Sim.RAIL: "s%d", Sim.AVENUE: "a%d"}.get(t, "r%d") % m
+	return {Sim.RAIL: "s%d", Sim.AVENUE: "a%d", Sim.QUIET: "wo%d", Sim.MAIN: "ha%d"}.get(t, "r%d") % m
 
 ## Retaining walls from the building's level down to the slope.
 func _plinth(l: Layer, i: int, s: int) -> void:
@@ -377,6 +381,8 @@ func _draw_building(l: Layer, i: int, s: int, k: int) -> void:
 	var p := pos_i(i, s); var n := ("u%d" if sim.level[i] else "b%d") % sim.tile[i]
 	if more.growing.has(i): return # it rises in the layer above
 	sprite(l, n, p, Color(.45, .43, .42) if sim.state[i] == Sim.ABANDONED and s == 1 else Color.WHITE)
+	if sim.trash[i] >= 50 and sim.state[i] != Sim.BUILDING:
+		for q in [Vector2(-30, 17), Vector2(26, 19)] if sim.trash[i] >= 85 else [Vector2(-30, 17)]: sprite(l, "sack", p + q * s)
 	if sim.powered[i] and sim.state[i] == Sim.OK:
 		for e in art[n].e: smoke[k].append([p + Vector2(e[0], e[1]), 11.0 if s > 3 else 6.0, i / N])
 
@@ -406,9 +412,7 @@ func _draw_island(l: Layer, i: int) -> void:
 
 const CONC := Color("b9b3a6")
 func _tex(l: Layer, n: String, q: PackedVector2Array, uv: Array, size_: float, tint: Color) -> void: # part of a sprite, laid over any four points
-	var m: Dictionary = art[n]; var c := Vector2(m.r[0] - m.o[0] * den, m.r[1] - m.o[1] * den); var full := atlas.get_size(); var t := PackedVector2Array()
-	for e in uv: t.append((c + Vector2((e.x - e.y) * TW, (e.x + e.y - size_) * TH) * inset * den) / full)
-	l.draw_polygon(q, PackedColorArray([tint]), t, atlas)
+	l.draw_polygon(q, PackedColorArray([tint]), surface(n, uv.map(func(e): return Vector2((e.x - e.y) * TW, (e.x + e.y - size_) * TH))), sheet(art[n]))
 
 func _draw_ramp(l: Layer, i: int, d: int, tint := Color.WHITE) -> void:
 	var a := i / N; var b := i % N; var g: float = sim.land[i]; var top_ := sim.ramp_top(i, d); var h := [g, g, g, g] # back, right, front, left
@@ -499,7 +503,7 @@ func _draw_storm(l: Layer) -> void:
 
 func _draw_ground(l: Layer, part: int) -> void:
 	var a0 := part / (N / CHUNK) * CHUNK; var b0 := part % (N / CHUNK) * CHUNK
-	var strong := tool in ["zone", "road", "avenue", "rail", "highway", "ramp", "grid", "round", "tunnel", "oneway", "buslane"]
+	var strong := tool in ["zone", "road", "avenue", "quiet", "main", "rail", "highway", "ramp", "grid", "round", "tunnel", "oneway", "buslane"]
 	if view in VIEWS_COARSE:
 		var src: PackedInt32Array = sim.get(view)
 		for e in CHUNK * CHUNK / 4:
@@ -520,6 +524,9 @@ func _draw_ground(l: Layer, part: int) -> void:
 				if sim.traffic[i] > 2: c = Color.from_hsv(.36 * (1 - minf(1, sim.traffic[i] / 130.0)), .85, .95, .8)
 			"cover":
 				if more.cover[i] and not sim.wet[i]: c = [Color(.95, .22, .18), Color(1, .75, .1), Color(.2, .82, .4)][more.cover[i] % 4 - 1]; c.a = .72 if more.cover[i] > 3 else .26
+			"trash":
+				var q := sim.trash_mark(i)
+				if q and not sim.wet[i]: c = [Color(.95, .22, .18), Color(1, .75, .1), Color(.2, .82, .4)][q % 4 - 1]; c.a = .74 if q > 3 else .5
 			"district":
 				if sim.district[i]: c = Color(DISTRICT_COLOR[sim.district[i] - 1], .55)
 			_:
@@ -551,6 +558,11 @@ func _draw_top(l: Layer) -> void:
 		for i in sim.bare:
 			var p := pos_i(i, sim.side(i)) + Vector2(0, -44 - 22 * sim.side(i))
 			if r.has_point(p): _crate(l, p, z)
+	if (not view or view == "trash") and sim.litter_at >= 0:
+		var z := 1.0 / maxf(cam.zoom.x, .25); var r := seen().grow(50)
+		for i in messy:
+			var p := pos_i(i, sim.side(i)) + Vector2(0, -44 - 22 * sim.side(i))
+			if r.has_point(p): _can(l, p, z)
 	for d in sim.doors: _door(l, d, sim.doors[d])
 	if view == "lines" or tool == "lines": more.draw_lines(l)
 	if sim.storm: _draw_storm(l)
@@ -589,10 +601,13 @@ var _dark_new := []
 var _dark_wait := 0.0
 func _find_dark() -> void: # an eighth of the map per frame
 	var size := N * N / 8; var from := _dark_part * size
-	if not _dark_part: dark_old = false; _dark_wait = 0; _dark_new = [[], [], {}, {}]
+	if not _dark_part: dark_old = false; _dark_wait = 0; _dark_new = [[], [], {}, {}, [], {}]
 	var dark_: Array = _dark_new[0]; var dry_: Array = _dark_new[1]; var seen_: Dictionary = _dark_new[2]; var seen_dry: Dictionary = _dark_new[3]
 	_dark_part = (_dark_part + 1) % 8
 	for i in range(from, from + size):
+		if sim.trash[i] >= 85:
+			var g := i / N / 4 * N + i % N / 4
+			if not _dark_new[5].has(g): _dark_new[5][g] = true; _dark_new[4].append(i)
 		if sim.powered[i]:
 			if sim.anchor[i] == i and not sim.watered[i] and sim.state[i] == Sim.OK and sim.tile[i] not in Sim.DRY:
 				var g := i / N / 4 * N + i % N / 4
@@ -603,7 +618,7 @@ func _find_dark() -> void: # an eighth of the map per frame
 		elif sim.zone[i] and sim.anchor[i] < 0: # one sign per 4 x 4 empty cells
 			var k := i / N / 4 * N + i % N / 4
 			if not seen_.has(k): seen_[k] = true; dark_.append(i)
-	if not _dark_part: dark = PackedInt32Array(dark_); dry = PackedInt32Array(dry_); top.queue_redraw()
+	if not _dark_part: dark = PackedInt32Array(dark_); dry = PackedInt32Array(dry_); messy = PackedInt32Array(_dark_new[4]); top.queue_redraw()
 
 func _outline(i: int) -> PackedVector2Array: var a := i / N; var b := i % N; return PackedVector2Array([deck_pos(a, b), deck_pos(a + 1, b), deck_pos(a + 1, b + 1), deck_pos(a, b + 1)])
 func _bolt(l: Layer, p: Vector2, z: float) -> void:
@@ -618,6 +633,11 @@ func _drop(l: Layer, p: Vector2, z: float) -> void: # no water here
 func _crate(l: Layer, p: Vector2, z: float) -> void: # no goods
 	l.draw_circle(p, 13 * z, Color.WHITE); l.draw_circle(p, 12 * z, Color("e0821f")); l.draw_rect(Rect2(p + Vector2(-6, -4.5) * z, Vector2(12, 10) * z), Color.WHITE); l.draw_rect(Rect2(p + Vector2(-7, -6.5) * z, Vector2(14, 3) * z), Color.WHITE)
 	l.draw_line(p + Vector2(-3, -.5) * z, p + Vector2(3, 4) * z, Color("e0821f"), 2 * z); l.draw_line(p + Vector2(3, -.5) * z, p + Vector2(-3, 4) * z, Color("e0821f"), 2 * z)
+func _can(l: Layer, p: Vector2, z: float) -> void: # nobody collects the rubbish
+	var c := Color("7a5a3a"); l.draw_circle(p, 13 * z, Color.WHITE); l.draw_circle(p, 12 * z, c); var b := PackedVector2Array([Vector2(-5.5, -3), Vector2(5.5, -3), Vector2(4.2, 7.5), Vector2(-4.2, 7.5)])
+	for j in 4: b[j] = p + b[j] * z
+	l.draw_colored_polygon(b, Color.WHITE); l.draw_rect(Rect2(p + Vector2(-6.8, -6) * z, Vector2(13.6, 2) * z), Color.WHITE); l.draw_rect(Rect2(p + Vector2(-2, -8) * z, Vector2(4, 2.2) * z), Color.WHITE)
+	for x in [-1.8, 1.8]: l.draw_line(p + Vector2(x, -.8) * z, p + Vector2(x, 5.4) * z, c, 1.4 * z)
 func _door(l: Layer, d: int, i: int) -> void: # road sign to the neighbour, just outside the map
 	var z := 1.0 / maxf(cam.zoom.x, .3); var f: Font = ui.root.theme.default_font; var t: String = sim.towns[d]; var on: bool = sim.treaties.has(d); var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	var out := Vector2((DIR[d].x - DIR[d].y) * TW, (DIR[d].x + DIR[d].y) * TH); var p := pos_i(i) + out * (1 + .9 * z) + Vector2(0, -10 * z)

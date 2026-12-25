@@ -118,6 +118,7 @@ func _name(k: String, d: int, n: int) -> String:
 	match k:
 		"car": return m._car(d, n)
 		"van": return "lk%d_%d%s" % [a, n, back]
+		"waste": return "mu%d%s" % [a, back]
 		"bike": return "bk%d_%d%s" % [a, n, back]
 		"schule": return "sb_%d" % a
 		"tram": return "tr%d" % a

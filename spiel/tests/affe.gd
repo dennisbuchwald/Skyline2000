@@ -40,7 +40,7 @@ func _init() -> void:
 	s = Sim.new(MapMaker.make(["plain", "islands", "river", "hills"][r.randi() % 4], int(a[0]), r.randf(), r.randf(), r.randf(), size), int(a[0])); if a.size() > 2: s.restore(a[2])
 	s.all_unlocked = true; s.money = 500000; focus = Vector2i(s.start / Sim.N, s.start % Sim.N)
 	var tools: Array = Sim.THINGS.keys() + Sim.SHAPING
-	for q in ["road", "road", "road", "road", "avenue", "rail", "line", "zone", "zone", "zone", "zone", "zone", "tree", "park", "district", "doze", "doze", "move", "move", "grid", "round", "tunnel", "oneway", "buslane", "highway", "ramp", "ramp"]: for g in 2: tools.append(q)
+	for q in ["road", "road", "road", "quiet", "main", "avenue", "rail", "line", "zone", "zone", "zone", "zone", "zone", "tree", "park", "district", "doze", "doze", "move", "move", "grid", "round", "tunnel", "oneway", "buslane", "highway", "ramp", "ramp"]: for g in 2: tools.append(q)
 	s.districts = [{"name": "A", "quiet": false, "relief": false}, {"name": "B", "quiet": true, "relief": true}]
 	var began := Time.get_ticks_msec(); var steps := 0
 	while Time.get_ticks_msec() - began < int(a[1]) * 1000:
