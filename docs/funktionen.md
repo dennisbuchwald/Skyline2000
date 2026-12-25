@@ -13,6 +13,9 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 | Wasser | Rohre in einer eigenen Ansicht verlegen | Straßen bringen das Wasser mit | 0.3.0 |
 | Gebiete | Drei Zonen, leicht und dicht | Sechs Gebiete: Einfamilienhäuser, Stadthäuser, Hochhäuser, Gewerbe, Industrie, Büro | 0.12.0 |
 | Bedarf | Drei Balken | Ein Balken je offenem Gebiet, mit Grund | 0.12.0 |
+| Verkehr | Zufällige Autos | Autos fahren von A nach B und weichen Staus aus | 0.13.0 |
+| Nahverkehr | Haltestellen setzen | Dazu eigene Linien mit sichtbaren Fahrzeugen | 0.13.0 |
+| Zeitung | Feste Textbausteine | Schlagzeilen aus deiner Stadt, ein Klick zeigt den Ort | 0.13.0 |
 | Abrechnung | Einmal im Jahr | Jeden Monat | 0.6.0 |
 | Karte | 128 × 128 Felder | Dazu eine große Karte mit vierfacher Fläche | 0.7.0 |
 | Oberfläche | Menüleiste und Werkzeugkasten | Beides bleibt, dazu Leisten unten mit allen Werten der Stadt | 0.10.0 |
@@ -32,7 +35,11 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Letzte Auswahl:** Jede Gruppe merkt sich, was du zuletzt gebaut hast. *(0.9.0)*
 - **Auto-Abriss:** Ruinen und Schutt verschwinden von selbst, abschaltbar. *(0.7.0)*
 - **Überbauen:** Neue Gebäude dürfen auf Häuser gesetzt werden. Du siehst vorher, wie viele weichen. *(0.10.1)*
-- **Gebäude erweitern:** Kohlekraftwerk, Gaskraftwerk und Polizei lassen sich einmal ausbauen. *(0.2.0)*
+- **Gebäude erweitern:** Dienste sowie Kohle-, Gas- und Ölkraftwerk lassen sich einmal ausbauen, etwa mit Sporthalle oder Notaufnahme. *(0.2.0, 0.13.0)*
+- **Versorgung in Grün und Rot:** Beim Platzieren siehst du, wo Schule, Feuerwehr oder Park fehlen. *(0.13.0)*
+- **Brücken nach Länge:** Flach, mit Bögen oder als Hängebrücke. *(0.13.0)*
+- **Tunnel:** Einmal durch den Berg ziehen. *(0.13.0)*
+- **Bauen zum Anfassen:** Gerüst, Staub und Klang bei jedem Bau. *(0.13.0)*
 - **Umbauen durch Drüberziehen:** Zieh ein dichteres Gebiet über die alte. Du zahlst nur den Unterschied. *(0.2.0)*
 
 ## Bürger
@@ -43,12 +50,28 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Lebensläufe:** Bürger werden älter, lernen und gehen in Rente. *(0.7.0)*
 - **Bürger-Meldungen:** Die Stadt erzählt dir, was gerade los ist. *(0.2.0)*
 
+## Verkehr
+
+- **Autos mit Ziel:** Sie fahren zur Arbeit und nehmen bei Stau eine Nebenstraße. *(0.13.0)*
+- **Einbahnstraßen und Busspuren:** Über die Straße ziehen, nochmal ziehen nimmt sie weg. *(0.13.0)*
+- **Linien:** Halte anklicken, dann fahren Bus, Straßenbahn oder U-Bahn. *(0.13.0)*
+- **Lieferungen:** Läden brauchen Waren. Kommt der Lieferwagen nicht durch, bleiben die Regale leer. *(0.13.0)*
+
+## Leben in der Stadt
+
+- **Aufgaben:** Bürger bitten dich um etwas, dafür gibt es Geld und gute Laune. *(0.13.0)*
+- **Feste:** Wochenmarkt, Stadtfest, Schulbus-Parade und Kreuzfahrtschiff. *(0.13.0)*
+- **Besucher:** Wahrzeichen locken Gäste an, Hotels und Läden verdienen daran. *(0.13.0)*
+- **Lärm und Boden:** Eigene Ansichten. Bäume und Läden schirmen Wohnhäuser ab. *(0.13.0)*
+- **Zeitraffer:** Ein Film zeigt, wie deine Stadt gewachsen ist. *(0.13.0)*
+
 ## Stadt und Umland
 
 - **Meilensteine:** Deine Stadt steigt vom Dorf zur Weltstadt auf. Mit Punkten schaltest du Neues frei. *(0.2.0)*
 - **Gebiete freischalten:** Stadthäuser ab 500 Einwohnern, Büro ab 1.500, Hochhäuser ab 4.000. *(0.12.0)*
 - **Büros:** Sie brauchen gebildete Bürger, machen keinen Schmutz und haben eine eigene Steuer. *(0.12.0)*
 - **Stadtviertel:** Orte benennen und eigene Regeln festlegen. *(0.2.0)*
+- **Looks für Viertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt. *(0.13.0)*
 - **Stromhandel:** Strom an die Nachbarn verkaufen oder dort kaufen. *(0.2.0)*
 - **Verträge:** Eine Straße zum Kartenrand bringt Waren, Pendler oder Besucher. *(0.8.0)*
 - **Kredite in Stufen:** Jeder weitere Kredit kostet mehr Zinsen. *(0.6.0)*
@@ -66,7 +89,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Viele Städte:** Jede Stadt hat Namen, Bild und eine eigene automatische Sicherung. *(0.10.0)*
 - **Freies Bauen:** Unbegrenztes Geld und alles freigeschaltet, wenn du magst. *(0.10.0)*
 - **Stimmungsbarometer:** Fünf Gesichter zeigen, wie zufrieden die Stadt ist. *(0.10.0)*
-- **Ansichten mit einem Klick:** Strom, Wasser, Verkehr und fünf weitere liegen unten in der Leiste. *(0.10.0)*
+- **Ansichten mit einem Klick:** Strom, Wasser, Verkehr und acht weitere liegen unten in der Leiste. *(0.10.0)*
 - **Zeitung und Meldungen:** Alles zum Nachlesen, ein Klick springt zum Ort. *(0.10.0)*
 - **Nur die Stadt:** Ein Klick blendet die ganze Oberfläche aus. *(0.10.0)*
 

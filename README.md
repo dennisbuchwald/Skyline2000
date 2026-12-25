@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.11.1.jpg)
 
-**Stand:** Version 0.12.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.13.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -30,7 +30,11 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 - **Gebiete:** Einfamilienhäuser, Stadthäuser, Hochhäuser, Gewerbe, Industrie und Büro. Neue öffnen sich, wenn die Stadt wächst, und jedes zeigt seinen eigenen Bedarf
 - **Zwei Grafiksets:** Neu mit vielen Details oder Klassisch, umschaltbar in den Einstellungen
 - **Versorgung:** Strom und Wasser laufen über die Straßen mit
-- **Verkehr:** Straßen, Alleen, Kreisverkehre, Autobahnen, Bahn, Bus und U-Bahn
+- **Verkehr:** Autos und Lieferwagen mit echtem Ziel, Brücken, Tunnel, Einbahnstraßen, Autobahnen und Bahn
+- **Eigene Linien:** Bus, Straßenbahn und U-Bahn, Halt für Halt angeklickt
+- **Hilfe beim Platzieren:** Grün und Rot zeigen, wo eine Schule oder Feuerwehr fehlt
+- **Stadtleben:** Feste, Aufgaben der Bürger, Besucher, eine Zeitung und ein Zeitraffer der Stadt
+- **Stadtviertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
 - **Nachbarstädte:** Straße zum Kartenrand bauen, Vertrag wählen
 - **Geld:** Steuern, Kredite, Gesetze, drei Schwierigkeitsgrade
@@ -72,6 +76,9 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 | `spiel/main.gd` | Zeichnen, Kamera, Maus und Tastatur |
 | `spiel/ui.gd` | Oberfläche der laufenden Stadt |
 | `spiel/menue.gd` | Startmenü, neue Stadt, Spielstände |
+| `spiel/verkehr.gd` | Wege, Linien und Lieferungen |
+| `spiel/leben.gd` | Besucher, Aufgaben, Feste und Zeitung |
+| `spiel/mehr.gd` | Zeichnet Brücken, Linien, Effekte und Versorgung |
 | `spiel/karten.gd` | Erzeugt neue Karten |
 | `spiel/boden.gd`, `boden.gdshader` | Gelände und Wasser |
 | `spiel/sound.gd` | Musik und Geräusche |

@@ -5,6 +5,33 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.13.0 - 25.12.2026: Die Stadt lebt
+
+### Neu
+- **Versorgung in Grün und Rot:** Nimm eine Schule, Feuerwehr oder einen Park in die Hand. Die Stadt zeigt sofort, wo das fehlt und wie viele Häuser versorgt sind
+- **Brücken:** Kurze Brücken sind flach, mittlere bekommen Bögen, lange werden rote Hängebrücken
+- **Tunnel:** Von einer Seite des Berges zur anderen ziehen
+- **Verkehr mit Ziel:** Autos fahren von der Wohnung zur Arbeit und weichen Staus aus
+- **Einbahnstraßen und Busspuren** zum Drüberziehen
+- **Eigene Linien:** Halte für Bus, Straßenbahn und U-Bahn anklicken, Fahrzeuge fahren die farbige Linie ab
+- **Lieferwagen:** Industrie, Hafen und Umland beliefern die Läden. Bei Stau bleiben Regale leer
+- **Ausbau für alle Dienste:** Sporthalle, Notaufnahme und mehr, sichtbar am Gebäude
+- **Lärm und Boden:** Zwei neue Ansichten. Bäume und Läden dämpfen Lärm, belasteter Boden erholt sich langsam
+- **Vier Looks für Stadtviertel:** Altstadt, Öko-Viertel, High-Tech und Fahrradstadt
+- **Besucher:** Wahrzeichen und Freizeit locken Gäste an, Hotels geben ihnen Betten
+- **Aufgaben:** Bürger bitten um etwas, du nimmst an und bekommst Geld
+- **Feste:** Wochenmarkt, Stadtfest mit Feuerwerk, Schulbus-Parade und Kreuzfahrtschiff
+- **Skyline Kurier:** Eine richtige Zeitung mit Schlagzeilen aus deiner Stadt
+- **Zeitraffer:** Alle zwei Jahre entsteht ein Bild. Unter Fenster läuft daraus ein Film
+- Mülldeponie, Hotel und Promenade
+
+### Besser
+- Häuser wachsen aus dem Gerüst, Bauen gibt Staub, Klang und ein sattes Klacken
+- Lange Fenster lassen sich scrollen und laufen nicht mehr aus dem Bild
+
+### Gut zu wissen
+- Alte Städte laden weiter. Ist dort viel Stau, melden sich jetzt leere Läden
+
 ## 0.12.0 - 25.12.2026: Neue Grafik und Gebiete, die mit der Stadt wachsen
 
 ### Neu
