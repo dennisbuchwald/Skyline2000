@@ -25,6 +25,7 @@ var ui
 var atlas: Texture2D
 var art: Dictionary
 var cam: Camera2D
+var earth: Ground
 var ground: Layer
 var top: Layer
 var fixed: Array[Layer] = []
@@ -50,9 +51,7 @@ func _ready() -> void:
 	var room := DisplayServer.screen_get_usable_rect(); w.size = Vector2i(mini(int(1440 * scale_), room.size.x), mini(int(860 * scale_), room.size.y - int(30 * scale_))); w.position = room.position + (room.size - w.size) / 2
 	w.min_size = Vector2i(Vector2(1180, 700) * scale_)
 	atlas = load("res://grafik/atlas.png"); art = JSON.parse_string(FileAccess.get_file_as_string("res://daten/atlas.json"))
-	for c in JSON.parse_string(FileAccess.get_file_as_string("res://daten/gelaende.json")):
-		var s := Sprite2D.new(); s.texture = load("res://grafik/gelaende/%d_%d.webp" % [c[0], c[1]]); s.centered = false
-		s.position = Vector2(c[0], c[1]) * 2048; s.scale = Vector2.ONE * 1.0007; add_child(s)
+	earth = Ground.new(); add_child(earth)
 	ground = _layer(_draw_ground)
 	for k in 2 * N - 1:
 		fixed.append(_layer(_draw_fixed.bind(k))); live.append(_layer(_draw_live.bind(k))); smoke.append([])
@@ -72,11 +71,11 @@ func _notification(what: int) -> void:
 		if autosave and sim and sim.history.size() + sim.residents() > 0: sim.save(AUTO)
 		get_tree().quit()
 
-func new_city(level := "easy") -> void:
-	sim = Sim.new(JSON.parse_string(FileAccess.get_file_as_string("res://daten/karte.json")))
+func new_city(level := "easy", map := {}) -> void:
+	sim = Sim.new(map if map else JSON.parse_string(FileAccess.get_file_as_string("res://daten/karte.json")))
 	sim.game_level = level; sim.money = Sim.LEVELS[level][1]; trains.clear(); saved_year = 0
 	if sound: sound.forget(); sound.play("neu")
-	picked = -1; cars.clear(); cam.position = pos(84, 88); cam.zoom = Vector2.ONE * .55; redraw_all()
+	picked = -1; cars.clear(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55; redraw_all()
 
 # --- geometry -----------------------------------------------------------
 
@@ -99,7 +98,7 @@ func diamond(i: int, s := 1) -> PackedVector2Array:
 	var p := pos_i(i, s); return PackedVector2Array([p + Vector2(0, -TH * s), p + Vector2(TW * s, 0), p + Vector2(0, TH * s), p + Vector2(-TW * s, 0)])
 func pick(p: Vector2) -> int:
 	var best := -1
-	for n in range(16, 48):
+	for n in range(earth.low * 4, earth.high * 4 + 1):
 		var h := n / 4.0; var u := (p.y + h * LV) / TH; var v := p.x / TW; var a := (u + v) / 2; var b := (u - v) / 2; var i := Sim.at(floori(a), floori(b))
 		if i >= 0 and absf(height(a, b) - h) < .13: best = i
 	return best
@@ -267,6 +266,11 @@ func _draw_top(l: Layer) -> void:
 						if r.has_point(p): _bolt(l, p, z)
 						break
 	if sim.storm: _draw_storm(l)
+	if plan.has("shape"): # the land as it will be
+		for i in plan.touched:
+			var a: int = i / N; var b: int = i % N; var q := PackedVector2Array()
+			for o in [[0, 0], [1, 0], [1, 1], [0, 1]]: q.append(Vector2((a + o[0] - b - o[1]) * TW, (a + b + o[0] + o[1]) * TH - plan.shape[(a + o[0]) * (N + 1) + b + o[1]] * LV))
+			q.append(q[0]); l.draw_polyline(q, Color("ff5a47") if plan.msg else Color("ffe9a8"), 2.5)
 	if picked >= 0: var d := diamond(picked, sim.side(picked) if sim.anchor[picked] == picked else 1); d.append(d[0]); l.draw_polyline(d, Color.WHITE, 4, true)
 	if plan.is_empty(): return
 	var c: Color = Color("ff5a47") if plan.msg else (ZONE_COLOR[(plan.opt.zone - 1) >> 1] if plan.tool == "zone" else Color("ff9a6b") if plan.tool == "doze" else Color.WHITE)
@@ -281,10 +285,11 @@ func _bolt(l: Layer, p: Vector2, z: float) -> void:
 	l.draw_colored_polygon(b, Color.WHITE)
 
 func redraw_all() -> void:
-	sim.changed.clear(); ground.queue_redraw(); top.queue_redraw()
+	sim.changed.clear(); earth.show_city(sim); ground.queue_redraw(); top.queue_redraw()
 	for l in fixed: l.queue_redraw()
 
 func _redraw_changed() -> void:
+	if sim.terrain_dirty: earth.show_city(sim)
 	if sim.changed.is_empty(): return
 	var ks := {}
 	for i in sim.changed:
@@ -392,11 +397,12 @@ func _process(dt: float) -> void:
 		if sim.day % 25 == 20: _spawn(); _spawn_trains()
 		if autosave and sim.month() / 12 > saved_year: saved_year = sim.month() / 12; sim.save(AUTO)
 	if budget == 0: clock = 0
+	earth.look.set_shader_parameter("clock", time)
 	_redraw_changed(); _drive(dt if speed else 0.0)
 	var m := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	if m and not ui.typing(): move(m * dt * 900 / cam.zoom.x)
 
-func move(d: Vector2) -> void: cam.position = (cam.position + d).clamp(Vector2(-7800, -400), Vector2(7800, 8000)); top.queue_redraw()
+func move(d: Vector2) -> void: cam.position = (cam.position + d).clamp(Vector2(-7800, -800), Vector2(7800, 8000)); top.queue_redraw()
 func zoom(f: float, at_: Vector2) -> void:
 	var before := cam.position + (at_ - get_viewport_rect().size / 2) / cam.zoom; cam.zoom = Vector2.ONE * clampf(cam.zoom.x * f, .1, 1.6)
 	cam.position = before - (at_ - get_viewport_rect().size / 2) / cam.zoom; move(Vector2.ZERO)
@@ -427,14 +433,17 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_command_or_control_pressed():
 			if e.keycode == KEY_Z: sound.play("zurueck" if (sim.redo if e.shift_pressed else sim.undo).call() else "fehler")
 			elif e.keycode == KEY_S: ui.save_city()
-		elif e.keycode == KEY_ESCAPE: ui.choose("look"); select(-1)
+		elif e.keycode == KEY_ESCAPE: ui.close_founding(); ui.choose("look"); select(-1)
 		elif e.keycode == KEY_M: sound.set_volume("music", 0.0 if sound.volume.music > 0 else .6)
 		elif e.keycode == KEY_SPACE: ui.set_speed(0 if speed else 1)
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_3: ui.set_speed(e.keycode - KEY_0)
 var _moved := false
 
+var _mark := []
 func _replan(p: Vector2) -> void:
-	hover = pick(_world(p)); plan = sim.plan(tool, drag_from if drag_from >= 0 else hover, hover, opt) if hover >= 0 else {}
+	var now := pick(_world(p)); var mark := [now, drag_from, sim.day, sim.history.size()]
+	if plan and mark == _mark: ui.show_cost(p, plan); return
+	_mark = mark; hover = now; plan = sim.plan(tool, drag_from if drag_from >= 0 else hover, hover, opt) if hover >= 0 else {}
 	ui.show_cost(p, plan); top.queue_redraw()
 
 func _build() -> void:

@@ -146,6 +146,9 @@ var complaints := []
 var approval := 60
 var riders := 0
 var corner := PackedByteArray() ## terrain height at the (N + 1)² cell corners
+var terrain_dirty := true ## the view has to rebuild the ground
+var founded := false ## shaping the land is free until the first building
+var start := at(84, 88) ## a good place for the first street
 var hub := PackedInt32Array() ## per road cell: transit net within reach, 0 none
 var nets := {} ## net -> road cells next to its stops
 var bus_near := PackedByteArray()
@@ -162,7 +165,10 @@ func _init(map := {}, seed_ := 0) -> void:
 	for arr in [dirt, value, crime, dense, fire_cover, police_cover]: arr.resize(M * M)
 	if by_tile.is_empty():
 		for k in THINGS: by_tile[THINGS[k].tile] = k
-	if map:
+	if map.has("corner"):
+		corner = map.corner.duplicate(); wet = map.wet.duplicate()
+		for i in N * N: tile[i] = map.tree[i] + 5 if map.tree[i] else 0
+	elif map:
 		for a in N:
 			for b in N:
 				var i := a * N + b
@@ -170,9 +176,28 @@ func _init(map := {}, seed_ := 0) -> void:
 				slope[i] = 1 if int(map.XTER[a][b]) == 1 else 0
 				var t := int(map.BAUM[a][b]); tile[i] = t + 5 if t else 0
 	for n in ["Altstadt", "Nordviertel", "Südviertel", "Hafenviertel", "Neustadt"]: districts.append({"name": n, "quiet": false, "relief": false})
-	_corners(); _environment()
+	if map.has("corner"): _shape(range(N * N)); _find_start()
+	else: _corners()
+	_environment()
 
-func _corners() -> void:
+## Best flat spot near the middle, with water not far away.
+func _find_start() -> void:
+	var best := -INF
+	for a in range(20, 109, 4):
+		for b in range(20, 109, 4):
+			var good := 0.0; var h := land[at(a, b)]; var shore := 0
+			for x in range(-10, 11, 2):
+				for y in range(-10, 11, 2):
+					var j := at(a + x, b + y); good += 1 if not wet[j] and not slope[j] and land[j] == h else 0; shore = 1 if wet[j] else shore
+			good += shore * 8 - (absi(a - 70) + absi(b - 70)) * .12
+			if good > best: best = good; start = at(a, b)
+
+func _shape(cells: Array) -> void: # flat or sloped, from the corner heights
+	for i in cells:
+		var c: int = i / N * (N + 1) + i % N; var lo := mini(mini(corner[c], corner[c + 1]), mini(corner[c + N + 1], corner[c + N + 2])); var hi := maxi(maxi(corner[c], corner[c + 1]), maxi(corner[c + N + 1], corner[c + N + 2]))
+		land[i] = lo; slope[i] = 1 if hi > lo else 0
+
+func _corners() -> void: # for maps and old saves that only know heights per cell
 	corner.resize((N + 1) * (N + 1))
 	for a in N + 1:
 		for b in N + 1:
@@ -182,6 +207,11 @@ func _corners() -> void:
 				any = maxi(any, land[j])
 				if not slope[j]: flat = maxi(flat, land[j])
 			corner[a * (N + 1) + b] = flat if flat >= 0 else any
+	for i in N * N:
+		if wet[i]:
+			for c in _corner_ids(i): corner[c] = land[i]
+	_shape(range(N * N))
+func _corner_ids(i: int) -> Array: var c := i / N * (N + 1) + i % N; return [c, c + 1, c + N + 1, c + N + 2]
 func corners_of(i: int) -> Array: # order: back, right, front, left
 	if not slope[i]: return [land[i], land[i], land[i], land[i]]
 	var c := i / N * (N + 1) + i % N; return [corner[c], corner[c + N + 1], corner[c + N + 2], corner[c + 1]]
@@ -795,6 +825,7 @@ func why(i: int) -> Array:
 
 # --- building -----------------------------------------------------------
 
+const SHAPING := ["raise", "lower", "level", "water", "dry"]
 func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
 	var p := {"tool": tool, "cells": PackedInt32Array(), "cost": 0, "msg": "", "opt": opt}
 	if from < 0 or to < 0: return p
@@ -819,6 +850,7 @@ func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
 				for j in [at(o / N - 1, o % N + e), at(o / N + s, o % N + e), at(o / N + e, o % N - 1), at(o / N + e, o % N + s)]:
 					if j >= 0 and wet[j]: shore = true
 			if not shore: p.msg = "Muss direkt am Wasser stehen"
+	elif tool in SHAPING: _plan_shape(p, mini(a, c), mini(b, d), maxi(a, c), maxi(b, d), from)
 	elif tool in ["road", "avenue", "line", "rail"]:
 		p.over = {}
 		var path := []; var along := absi(c - a) >= absi(d - b)
@@ -834,8 +866,62 @@ func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
 		for x in range(mini(a, c), maxi(a, c) + 1):
 			for y in range(mini(b, d), maxi(b, d) + 1): _plan_area(p, at(x, y))
 		if p.cells.is_empty() and not p.msg: p.msg = "Hier nicht möglich"
+	if not founded and (tool in SHAPING or tool == "tree"): p.cost = 0; p.free = true
 	if not p.msg and p.cost > money: p.msg = "Zu teuer"
 	return p
+
+## Raise, lower, level, flood or drain an area. Slopes around it adjust, no step is higher than one.
+func _plan_shape(p: Dictionary, x0: int, y0: int, x1: int, y1: int, from: int) -> void:
+	var w := N + 1; p.corners = {}; p.touched = {}
+	if (x1 - x0 + 1) * (y1 - y0 + 1) > 1600: p.msg = "Höchstens 40 × 40 Felder auf einmal"; return
+	if p.tool == "water" or p.tool == "dry":
+		for x in range(x0, x1 + 1):
+			for y in range(y0, y1 + 1):
+				var i := at(x, y); var t := tile[i]
+				if p.tool == "dry" and wet[i]: p.cells.append(i); p.cost += 50
+				elif p.tool == "water" and not wet[i] and not slope[i] and anchor[i] < 0 and not is_road(t) and not is_rail(t) and t != LINE: p.cells.append(i); p.cost += 100
+		for i in p.cells: p.touched[i] = true
+		if p.cells.is_empty(): p.msg = "Hier ist kein Wasser" if p.tool == "dry" else "Wasser braucht ebenes, freies Land"
+		return
+	var h := corner.duplicate(); var queue := PackedInt32Array(); var goal: int = 0; var lock := {}
+	for v in corners_of(from): goal = maxi(goal, v)
+	for x in range(x0, x1 + 1):
+		for y in range(y0, y1 + 1): p.cells.append(at(x, y))
+	for x in range(x0, x1 + 2):
+		for y in range(y0, y1 + 2):
+			var c := x * w + y; h[c] = clampi(goal if p.tool == "level" else h[c] + (1 if p.tool == "raise" else -1), 1, 15); queue.append(c)
+	var edge := queue.duplicate()
+	if p.tool != "lower": _slide(h, edge, 1)
+	if p.tool != "raise": _slide(h, queue, -1)
+	if p.tool != "raise": # a shore keeps its height
+		var back := PackedInt32Array()
+		for x in range(maxi(0, x0 - 16), mini(N, x1 + 17)):
+			for y in range(maxi(0, y0 - 16), mini(N, y1 + 17)):
+				if wet[at(x, y)]:
+					for c in _corner_ids(at(x, y)):
+						if h[c] < corner[c]: h[c] = corner[c]; back.append(c)
+		_slide(h, back, 1)
+	for x in range(maxi(0, x0 - 16), mini(w, x1 + 18)):
+		for y in range(maxi(0, y0 - 16), mini(w, y1 + 18)):
+			var c := x * w + y
+			if h[c] == corner[c]: continue
+			p.corners[c] = h[c]; p.cost += absi(h[c] - corner[c]) * 10
+			for j in [at(x - 1, y - 1), at(x - 1, y), at(x, y - 1), at(x, y)]:
+				if j < 0 or p.touched.has(j): continue
+				p.touched[j] = true
+				if wet[j]: p.cost += 50
+				if anchor[j] >= 0: p.msg = "Gebäude im Weg"
+	p.shape = h
+	if p.corners.is_empty(): p.msg = {"raise": "Höher geht es nicht", "lower": "Tiefer geht es hier nicht", "level": "Ist schon eben"}[p.tool]
+
+func _slide(h: PackedByteArray, queue: PackedInt32Array, up: int) -> void: # pull neighbours along until every step is one or less
+	var w := N + 1; var head := 0
+	while head < queue.size():
+		var c := queue[head]; head += 1; var v := h[c] - up; var a := c / w; var b := c % w
+		for x in range(maxi(0, a - 1), mini(w, a + 2)):
+			for y in range(maxi(0, b - 1), mini(w, b + 2)):
+				var n := x * w + y
+				if (v - h[n]) * up > 0: h[n] = v; queue.append(n)
 
 func _plan_way(p: Dictionary, path: Array, n: int) -> void:
 	var i: int = path[n]; var t := tile[i]
@@ -853,8 +939,9 @@ func _plan_way(p: Dictionary, path: Array, n: int) -> void:
 		p.over[i] = (CROSS_B if along_a else CROSS_A) if rail else (CROSS_A if along_a else CROSS_B); p.cost += 50; p.cells.append(i); return
 	if wet[i]:
 		if is_road(t): return
-		if n == 0 or n == path.size() - 1: p.msg = "Brücke muss am Ufer enden"; return
-		if path[n + 1] - i != i - path[n - 1]: p.msg = "Brücken sind gerade"; return
+		var end: bool = n == 0 or n == path.size() - 1
+		if end and (path.size() < 2 or not _on_edge(i)): p.msg = "Brücke muss am Ufer oder am Kartenrand enden"; return
+		if not end and path[n + 1] - i != i - path[n - 1]: p.msg = "Brücken sind gerade"; return
 		p.cost += 75 if rail else 50; p.cells.append(i); return
 	if slope[i]: p.cost += 25
 	if rail: p.cost += 25; p.cells.append(i); return
@@ -886,6 +973,8 @@ func _plan_area(p: Dictionary, i: int) -> void:
 
 func apply(p: Dictionary) -> bool:
 	if p.msg or p.cells.is_empty(): return false
+	if p.tool in SHAPING: return _apply_shape(p)
+	if p.tool not in ["tree", "district"]: founded = true
 	var touched := {}
 	for i in p.cells:
 		if p.tool == "doze" and anchor[i] == i:
@@ -910,6 +999,15 @@ func apply(p: Dictionary) -> bool:
 	_log(before, touched.keys(), p.cost)
 	return true
 
+func _apply_shape(p: Dictionary) -> bool:
+	var cells: Array = p.touched.keys(); var before := _snap(cells); var ground_ := {}
+	for c in p.corners: ground_[c] = [corner[c], p.corners[c]]; corner[c] = p.corners[c]
+	_shape(cells)
+	for i in cells:
+		if p.tool == "water": wet[i] = 1; _clear(i, false); district[i] = 0
+		else: wet[i] = 0 # drained, or lifted out of the water
+	money -= p.cost; terrain_dirty = true; _log(before, cells, p.cost); history.back().ground = ground_; return true
+
 func extend(i: int) -> bool:
 	var k := thing_at(i)
 	if k not in EXTENDABLE or level[i]: return false
@@ -923,7 +1021,7 @@ func _clear(i: int, keep_zone: bool) -> void:
 
 func _snap(cells: Array) -> Dictionary:
 	var d := {}
-	for i in cells: d[i] = [tile[i], zone[i], anchor[i], stage[i], state[i], level[i], district[i]]
+	for i in cells: d[i] = [tile[i], zone[i], anchor[i], stage[i], state[i], level[i], district[i], wet[i], corners_of(i)]
 	return d
 
 func _log(before: Dictionary, cells: Array, cost: int) -> void:
@@ -935,11 +1033,13 @@ func _swap(from: Array, to: Array, want: String, set_: String, sign_: int) -> bo
 	if from.is_empty(): return false
 	var h: Dictionary = from.back(); var now := _snap(h[want].keys())
 	for i in now: # the city may have grown on these cells since
-		if now[i] != h[want][i] and not (now[i][1] == h[want][i][1] and h[set_][i][1] == 0 and h[want][i][2] < 0 and now[i][2] < 0):
+		if now[i] != h[want][i] and not (now[i][7] == h[want][i][7] and now[i][8] == h[want][i][8] and now[i][1] == h[want][i][1] and h[set_][i][1] == 0 and h[want][i][2] < 0 and now[i][2] < 0):
 			from.pop_back(); return false
+	for c in h.get("ground", {}): corner[c] = h.ground[c][0 if sign_ > 0 else 1]
+	if h.has("ground"): _shape(now.keys()); terrain_dirty = true
 	from.pop_back(); to.append(h); money += sign_ * h.cost; goals_dirty = true
 	for i in h[set_]:
-		var v: Array = h[set_][i]; tile[i] = v[0]; zone[i] = v[1]; anchor[i] = v[2]; stage[i] = v[3]; state[i] = v[4]; level[i] = v[5]; district[i] = v[6]; changed[i] = true
+		var v: Array = h[set_][i]; tile[i] = v[0]; zone[i] = v[1]; anchor[i] = v[2]; stage[i] = v[3]; state[i] = v[4]; level[i] = v[5]; district[i] = v[6]; wet[i] = v[7]; changed[i] = true
 	for k in built.keys():
 		if THINGS[k].tile not in tile: built.erase(k)
 	return true
@@ -948,7 +1048,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover"]
+const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "founded", "start"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -962,6 +1062,7 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
-	_corners(); history.clear(); redo_stack.clear(); goals_dirty = true
+	if not d.has("corner"): _corners(); founded = true
+	terrain_dirty = true; history.clear(); redo_stack.clear(); goals_dirty = true
 	for i in N * N: changed[i] = true
 	return true

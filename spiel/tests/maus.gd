@@ -49,5 +49,18 @@ func play() -> void:
 	var miss := 0
 	for i in range(0, 16384, 7): if m.pick(m.pos_i(i) if not s.slope[i] else m.pos(i / 128, i % 128)) != i: miss += 1
 	check("mouse hits the right field", miss < 60, "%d of 2341 hidden behind hills" % miss)
+	# shape the land and found a new city, all by mouse
+	ui.choose("terrain"); ui.sub.hide(); var c: int = s.start; m.cam.position = m.pos_i(c); m.cam.zoom = Vector2.ONE * .8; await frames(3); var before := s.land[c]
+	for n in 3: await mouse(screen(c - 128 * 2), null); await mouse(screen(c - 128 * 2), true); await mouse(screen(c + 128 * 2 + 3), null); await mouse(screen(c + 128 * 2 + 3), false)
+	check("hill by mouse", s.land[c] > before, s.land[c] - before); m.set_tool("water"); await click(screen(c)); check("lake on the hill by mouse", s.wet[c] == 1)
+	m.set_tool("lower"); await mouse(screen(c + 128 * 7 - 2), null); await mouse(screen(c + 128 * 7 - 2), true); await mouse(screen(c + 128 * 10 + 2), null); await frames(3); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/maus-formen.png"); await mouse(screen(c + 128 * 10 + 2), false)
+	ui.found(); await frames(3); var all: Array = buttons(ui.founding); check("dialog fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect())))
+	for q in all:
+		if q.text.begins_with("Inseln"): await click(q.get_global_rect().get_center())
+	var pic: Texture2D = ui.founding.get_meta("pic").texture
+	for q in all:
+		if q.text.begins_with("Andere"): await click(q.get_global_rect().get_center())
+	check("dice give a new preview", ui.founding.get_meta("pic").texture != pic and ui.new_map.kind == "islands"); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/maus-neu.png")
+	var want: PackedByteArray = ui.draft.corner; await click(all[-1].get_global_rect().get_center()); await frames(3); check("the city stands on the previewed map", m.sim.corner == want and ui.founding == null and m.speed == 1)
 	m.new_city("hard"); check("new city, hard", m.sim.money == 5000)
 	print("FAILED %d" % bad if bad else "ALL PASSED"); quit()

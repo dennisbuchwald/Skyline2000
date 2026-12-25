@@ -3,18 +3,19 @@ extends CanvasLayer
 
 const DARK := Color("12232df0")
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
-const TOOLS := [["look", "Ansehen", ""], ["doze", "Abriss", ""], ["roads", "Straßen", "r3"], ["transit", "Bahn, Bus", "b237"], ["homes", "Wohnen", "b118"], ["shops", "Gewerbe", "b125"], ["work", "Industrie", "b133"], ["energy", "Strom", "b200"], ["waters", "Wasser", "b235"], ["safety", "Sicherheit", "b211"], ["care", "Bildung, Arzt", "b214"], ["green", "Freizeit", "b213"], ["gifts", "Besonderes", "b243"], ["district", "Viertel", "b140"], ["undo", "Zurück", ""], ["redo", "Vor", ""]]
+const TOOLS := [["look", "Ansehen", ""], ["doze", "Abriss", ""], ["terrain", "Gelände", "i_land"], ["tree", "Bäume", "t4_1"], ["roads", "Straßen", "r3"], ["transit", "Bahn, Bus", "b237"], ["homes", "Wohnen", "b118"], ["shops", "Gewerbe", "b125"], ["work", "Industrie", "b133"], ["energy", "Strom", "b200"], ["waters", "Wasser", "b235"], ["safety", "Sicherheit", "b211"], ["care", "Bildung, Arzt", "b214"], ["green", "Freizeit", "b213"], ["gifts", "Besonderes", "b243"], ["district", "Viertel", "b140"], ["undo", "Zurück", ""], ["redo", "Vor", ""]]
 const GROUPS := {
+	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
 	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"]],
 	"transit": [["rail", "Schiene, 25 $", {}, "s3"], ["station"], ["bus"], ["metro"], ["harbor"], ["airport"]],
 	"energy": [["gas"], ["coal"], ["oil"], ["wind"], ["solar"], ["atom"], ["micro"], ["fusion"], ["line", "Leitung, 2 $", {}, "p1"]],
 	"waters": [["pump"], ["tower"], ["clean"]],
 	"safety": [["police"], ["fire"], ["prison"]],
 	"care": [["school"], ["hospital"], ["college"], ["library"], ["museum"]],
-	"green": [["park"], ["bigpark"], ["zoo"], ["stadium"], ["tree", "Bäume, 3 $", {}, "t4_1"]],
+	"green": [["park"], ["bigpark"], ["zoo"], ["stadium"]],
 	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
 }
-const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "tree": "Heben den Landwert"}
+const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land"}
 const VIEWS := [["", "Normal"], ["power", "Strom"], ["water", "Wasser"], ["traffic", "Verkehr"], ["dirt", "Schmutz"], ["value", "Landwert"], ["crime", "Kriminalität"], ["fire_cover", "Brandschutz"], ["district", "Viertel"]]
 var main
 var root: Control
@@ -59,10 +60,12 @@ func _ready() -> void:
 	side_panel = PanelContainer.new(); _dock(side_panel, Control.PRESET_TOP_RIGHT, Vector2(-14, 58)); side_panel.custom_minimum_size.x = 290; side_panel.hide()
 	feed_box = VBoxContainer.new(); _dock(feed_box, Control.PRESET_TOP_RIGHT, Vector2(-14, 58)); feed_box.custom_minimum_size.x = 290
 	cost = _label(root, ""); cost.add_theme_stylebox_override("normal", box(Color("0e1b22f5"), 6, 7)); cost.hide(); cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_label = _label(root, ""); toast_label.add_theme_stylebox_override("normal", box(Color("a8322af5"), 8, 10)); toast_label.hide(); toast_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); toast_label.position.y = 64
+	toast_label = _label(root, ""); toast_label.add_theme_stylebox_override("normal", box(Color("a8322af5"), 8, 10)); toast_label.hide(); toast_label.z_index = 10; toast_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); toast_label.position.y = 64
 	guide_box = PanelContainer.new(); _dock(guide_box, Control.PRESET_CENTER_TOP, Vector2(0, 58)); guide_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	choose("look"); set_speed(1); refresh()
-	if main.autosave and FileAccess.file_exists(main.AUTO): toggle("menu")
+	if main.autosave:
+		if FileAccess.file_exists(main.AUTO): toggle("menu")
+		else: found()
 
 func _dock(c: Control, preset: int, at: Vector2) -> void:
 	root.add_child(c); c.set_anchors_preset(preset); c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if at.x < 0 else Control.GROW_DIRECTION_END; c.grow_vertical = Control.GROW_DIRECTION_BEGIN if at.y < 0 else Control.GROW_DIRECTION_END
@@ -72,7 +75,8 @@ func _label(p: Node, t: String, size := 14, c := Color("eef3f2")) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); p.add_child(l); return l
 func _button(p: Node, t: String, job: Callable, toggle := false) -> Button:
 	var b := Button.new(); b.text = t; b.toggle_mode = toggle; b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(func(): main.sound.play("klick", .6); job.call()); p.add_child(b); return b
-func thumb(n: String, square := false) -> AtlasTexture:
+func thumb(n: String, square := false) -> Texture2D:
+	if n.begins_with("i_"): return load("res://grafik/%s.png" % n)
 	var t := AtlasTexture.new(); var r: Array = main.art[n].r; t.atlas = main.atlas; t.region = Rect2(r[0], r[1], r[2], r[3])
 	if square: var q := maxf(r[2], r[3]); t.margin = Rect2((q - r[2]) / 2, (q - r[3]) / 2, q - r[2], q - r[3])
 	return t
@@ -112,6 +116,57 @@ func _bottom() -> void:
 		if e is InputEventMouse and e.button_mask & 1: main.cam.position = Vector2((e.position.x / 208 - .5) * 16384, e.position.y / 104 * 8192 - 190); main.move(Vector2.ZERO))
 	frame = Control.new(); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; frame.clip_contents = true; mini_map.add_child(frame); frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.draw.connect(func(): var q: Rect2 = main.seen(); frame.draw_rect(Rect2((q.position.x / 16384 + .5) * 208, (q.position.y + 190) / 8192 * 104, q.size.x / 16384 * 208, q.size.y / 8192 * 104), Color.WHITE, false, 1.5))
+
+# --- new city -----------------------------------------------------------
+
+var founding: Control
+var new_map := {"kind": "river", "seed": 1, "hills": .5, "water": .5, "trees": .5, "level": "easy"}
+var draft := {}
+var _old_speed := 1
+
+func found() -> void:
+	if founding: return
+	open = ""; _side(); _old_speed = main.speed; set_speed(0); new_map.seed = randi() % 1000000
+	founding = ColorRect.new(); founding.color = Color(.02, .07, .1, .55); root.add_child(founding); founding.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) # also keeps clicks away from the map
+	var mid := CenterContainer.new(); founding.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", box(DARK, 14, 18)); mid.add_child(card)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); card.add_child(h)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 7); v.custom_minimum_size.x = 270; h.add_child(v); _label(v, "Neue Stadt", 20)
+	var group := ButtonGroup.new()
+	for k in MapMaker.KINDS:
+		var b := _button(v, "%s\n%s" % MapMaker.KINDS[k], func(): new_map.kind = k; _preview(), true); b.button_group = group; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13); b.set_pressed_no_signal(k == new_map.kind)
+	for q in [["hills", "Berge"], ["water", "Wasser"], ["trees", "Bäume"]]:
+		var r := HBoxContainer.new(); v.add_child(r); _label(r, q[1]).custom_minimum_size.x = 70
+		var sl := HSlider.new(); sl.max_value = 1; sl.step = .1; sl.value = new_map[q[0]]; sl.custom_minimum_size = Vector2(190, 22); r.add_child(sl); sl.value_changed.connect(func(x): new_map[q[0]] = x; _preview())
+	var w := VBoxContainer.new(); w.add_theme_constant_override("separation", 10); h.add_child(w)
+	var pic := TextureRect.new(); pic.custom_minimum_size = Vector2(560, 320); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; w.add_child(pic); founding.set_meta("pic", pic)
+	var r1 := HBoxContainer.new(); w.add_child(r1); _button(r1, "Andere Karte würfeln", func(): new_map.seed = randi() % 1000000; _preview())
+	var gap := Control.new(); gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(gap); var hard := ButtonGroup.new()
+	for k in Sim.LEVELS: var b := _button(r1, "%s, %s $" % [Sim.LEVELS[k][0], num(Sim.LEVELS[k][1])], func(): new_map.level = k, true); b.button_group = hard; b.set_pressed_no_signal(k == new_map.level)
+	_label(w, "Das Gelände kannst du kostenlos umformen, bis du das erste Mal baust.", 13, Color("a8bcc2"))
+	var r2 := HBoxContainer.new(); r2.alignment = BoxContainer.ALIGNMENT_END; w.add_child(r2)
+	var played: bool = main.sim.history.size() + main.sim.residents() > 0
+	_button(r2, "Abbrechen", close_founding)
+	var go := _button(r2, "Neu gründen, jetzige Stadt aufgeben" if played else "Stadt gründen", func(): main.new_city(new_map.level, draft); close_founding(); guide_off = false; guide_mark = ""; choose("look"); show_view(""); set_speed(1))
+	go.add_theme_stylebox_override("normal", box(Color("2f9e5b"), 7, 9)); go.add_theme_stylebox_override("hover", box(Color("38b86b"), 7, 9)); _preview()
+
+func close_founding() -> void:
+	if not founding: return
+	founding.queue_free(); founding = null; draft = {}; set_speed(_old_speed)
+
+func _preview() -> void:
+	draft = MapMaker.make(new_map.kind, new_map.seed, new_map.hills, new_map.water, new_map.trees); founding.get_meta("pic").texture = ImageTexture.create_from_image(relief(draft))
+
+static func relief(map: Dictionary) -> Image: # small picture of a landscape, back to front
+	var im := Image.create(1120, 640, false, Image.FORMAT_RGBA8); var w := Sim.N + 1
+	for k in 2 * Sim.N - 1:
+		for a in range(maxi(0, k - Sim.N + 1), mini(Sim.N, k + 1)):
+			var b := k - a; var i := a * Sim.N + b; var c := a * w + b; var h: int = map.corner[c]; var ga: int = map.corner[c + w] - h; var gb: int = map.corner[c + 1] - h; var x := 560 + int((a - b) * 4.3) - 4; var y := 62 + int((a + b) * 2.15) - (h - 4) * 5
+			var col := Color("6f9a49").lightened((h - 4) * .035)
+			if map.wet[i]: col = Color("4b8fc4")
+			elif ga or gb: col = Color("a5754f").lightened(clampf(.12 * (ga - gb), 0, .3)).darkened(clampf(.12 * (gb - ga), 0, .3))
+			im.fill_rect(Rect2i(x, y, 9, 6 + (9 if h > 4 else 0)), col)
+			if map.tree[i] and not map.wet[i]: im.fill_rect(Rect2i(x + 2, y - 2, 4, 5), Color("35682f") if (a + b) % 3 else Color("467d38"))
+	return im
 
 func _paint_map() -> void:
 	var im := Image.create(208, 104, false, Image.FORMAT_RGBA8); var s: Sim = main.sim
@@ -194,7 +249,7 @@ func _districts(v: VBoxContainer) -> void:
 func show_cost(p: Vector2, plan: Dictionary) -> void:
 	cost.visible = not plan.is_empty()
 	if not plan: return
-	cost.text = plan.msg if plan.msg else ("%s $" % num(plan.cost) if plan.cost else "%d Felder" % plan.cells.size()); cost.add_theme_color_override("font_color", Color("ff9d8f") if plan.msg else Color.WHITE)
+	cost.text = plan.msg if plan.msg else ("Kostenlos bis zum ersten Bau" if plan.has("free") else "%s $" % num(plan.cost) if plan.cost else "%d Felder" % plan.cells.size()); cost.add_theme_color_override("font_color", Color("ff9d8f") if plan.msg else Color.WHITE)
 	cost.size = Vector2.ZERO; cost.position = p + Vector2(18, 18)
 
 func toast(t: String) -> void: toast_label.text = t; toast_label.size = Vector2.ZERO; toast_label.position = Vector2((root.size.x - toast_label.get_minimum_size().x) / 2, 64); toast_label.show(); toast_left = 3.0
@@ -219,8 +274,7 @@ func _side() -> void:
 				else: toast("Kein Spielstand gefunden"))
 			if FileAccess.file_exists(main.AUTO): _button(v, "Weiterspielen, wo du warst", func():
 				if s.restore(main.AUTO): main.sound.forget(); main.saved_year = s.month() / 12; main.redraw_all(); choose("look"); toggle("menu"); toast("Weiter geht's"))
-			_label(v, "Neue Stadt. Die jetzige geht verloren.", 13, Color("a8bcc2")); var h := HBoxContainer.new(); v.add_child(h)
-			for k in Sim.LEVELS: _button(h, "%s, %s $" % [Sim.LEVELS[k][0], num(Sim.LEVELS[k][1])], func(): main.new_city(k); guide_off = false; choose("look"); toggle("menu"))
+			_button(v, "Neue Stadt …", found)
 			var c := _button(v, "Zufällige Katastrophen: %s" % ("an" if s.disasters else "aus"), func(): s.disasters = not s.disasters; _side())
 			c.tooltip_text = "Brände, Stürme, Erdbeben, Hochwasser"
 			_label(v, "Katastrophe auslösen", 13, Color("a8bcc2")); var g := GridContainer.new(); g.columns = 3; v.add_child(g)
