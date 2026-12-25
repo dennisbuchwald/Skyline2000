@@ -11,13 +11,13 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "fire", "wr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["homes", "Wohnen", "homes"], ["shops", "Gewerbe", "shops"], ["work", "Industrie", "work"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.10.1"
+const VERSION := "0.11.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
 	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"], ["grid", "Raster 6 × 6", {"gap": 6}, "i_raster"], ["grid", "Raster 4 × 4", {"gap": 4}, "i_raster"], ["round", "Kreisverkehr, 200 $", {}, "i_kreis"]],
-	"tree": [["tree", "Fläche, 3 $", {}, "t4_1"], ["tree", "Reihe", {"row": 1}, "t2_1"], ["tree", "Reihe mit Abstand", {"row": 2}, "t1_1"]],
+	"tree": [["tree", "Wald, 3 $", {}, "@wood", "Rechteck ziehen"], ["tree", "Reihe", {"row": 1}, "@row"], ["tree", "Reihe mit Abstand", {"row": 2}, "@gaps"]],
 	"transit": [["rail", "Schiene, 25 $", {}, "s3"], ["station"], ["bus"], ["metro"], ["harbor"], ["airport"]],
 	"energy": [["gas"], ["coal"], ["oil"], ["wind"], ["solar"], ["atom"], ["micro"], ["fusion"], ["line", "Leitung, 2 $", {}, "p1"]],
 	"waters": [["pump"], ["tower"], ["clean"]],
@@ -28,9 +28,9 @@ const GROUPS := {
 }
 const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau"}
 const DENSITY := [ ## kind -> density -> what grows there, picture
-	[["Leicht: Häuser mit Garten", "b116", "Dorf"], ["Mittel: Häuser wie in Berlin oder München", "b321", "Altstadt"], ["Dicht: Hochhäuser wie in London", "b339", "Skyline"]],
-	[["Leicht: kleine Läden", "b126", "Dorf"], ["Mittel: Kaufhäuser und Cafés", "b349", "Altstadt"], ["Dicht: Bürotürme", "b361", "Skyline"]],
-	[["Leicht: Höfe und Werkstätten", "b365", "Dorf"], ["Mittel: Fabriken und Hallen", "b368", "Fabriken"], ["Dicht: große Werke", "b190", "Werke"]],
+	[["Geringe Dichte: freistehende Häuser mit Garten", "@home1", "Einfamilienhäuser"], ["Mittlere Dichte: Reihenhäuser und Altbauten", "@home2", "Stadthäuser"], ["Hohe Dichte: Wohntürme, braucht viel Strom und Wasser", "@home3", "Hochhäuser"]],
+	[["Geringe Dichte: Läden, Tankstellen, Imbisse", "@shop1", "Kleine Läden"], ["Mittlere Dichte: Kaufhäuser und Cafés", "@shop2", "Kaufhäuser"], ["Hohe Dichte: Büros aus Glas", "@shop3", "Bürotürme"]],
+	[["Geringe Dichte: Bauernhöfe und Werkstätten", "@work1", "Höfe"], ["Mittlere Dichte: Fabriken und Hallen", "@work2", "Fabriken"], ["Hohe Dichte: große Werke, viel Arbeit, viel Schmutz", "@work3", "Großwerke"]],
 ]
 const VIEWS := [["", "Normal", "look"], ["power", "Strom", "bolt"], ["water", "Wasser", "drop"], ["traffic", "Verkehr", "car"], ["dirt", "Schmutz", "dirt"], ["value", "Landwert", "value"], ["crime", "Kriminalität", "crime"], ["fire_cover", "Brandschutz", "flame"], ["district", "Viertel", "dist"]]
 const LEVEL_NOTE := {"easy": "Leicht: hohe Steuern, das Land hilft zweimal, 8 Jahre kaum Katastrophen", "normal": "Mittel: gute Steuern, das Land hilft einmal, 5 Jahre kaum Katastrophen", "hard": "Schwer: Startgeld ist geliehen, wenig Steuern, keine Hilfe"}
@@ -160,6 +160,7 @@ func _head(p: PanelContainer, t: String, pic: String, shut: Callable, tip: Strin
 	var m := MarginContainer.new(); for e in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + e, 11)
 	all.add_child(m); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); m.add_child(v); v.set_meta("title", l); v.set_meta("pic", i); return v
 func thumb(n: String, square := false) -> Texture2D:
+	if n.begins_with("@"): return sym(n.substr(1))
 	if n.begins_with("i_"): return load("res://grafik/%s.png" % n)
 	var t := AtlasTexture.new(); var r: Array = main.art[n].r; t.atlas = main.atlas; t.region = Rect2(r[0], r[1], r[2], r[3])
 	if square: var q := maxf(r[2], r[3]); t.margin = Rect2((q - r[2]) / 2, (q - r[3]) / 2, q - r[2], q - r[3])
@@ -469,7 +470,7 @@ func tool_key(k: String) -> void:
 func next_choice(way: int) -> void: # the next button in the list beside the toolbar
 	var list := []
 	for b in sub.find_children("*", "Button", true, false):
-		if b.button_group and b.modulate.a == 1.0: list.append(b)
+		if b.button_group and b.get_meta("ok", true): list.append(b)
 	for n in list.size():
 		if list[n].button_pressed: var b: Button = list[posmod(n + way, list.size())]; b.button_pressed = true; b.pressed.emit(); return
 
@@ -500,14 +501,13 @@ var wanted := [] ## tool and options the pipette asks for
 var used := {} ## what was chosen last in each group
 var sub_title: Label
 var _choice := [] ## name and price of the chosen thing
-## Tabs with the names, below them picture, price and note of the chosen one.
+## Tiles with picture and name, locked ones as a dark shape. Below them price and note of the chosen one.
 func _choices(v: VBoxContainer, list: Array) -> void:
 	var group := ButtonGroup.new(); var picked := false; var first: int = used.get(current, 0); var tool_name := sub_title.text
-	var grid := GridContainer.new(); grid.columns = mini(list.size(), 3 if list.size() in [3, 5, 6, 9] else 4); v.add_child(grid)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 14); v.add_child(row); var pic_box := PanelContainer.new(); pic_box.add_theme_stylebox_override("panel", box(Color(1, 1, 1, .07), 5, 4)); row.add_child(pic_box)
-	var pic := TextureRect.new(); pic.custom_minimum_size = Vector2(108, 74); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic_box.add_child(pic)
+	var grid := GridContainer.new(); grid.columns = [1, 1, 2, 3, 4, 5, 3, 4, 4, 5][mini(list.size(), 9)]; grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6); v.add_child(grid)
+	var row := HBoxContainer.new(); v.add_child(row)
 	var facts := VBoxContainer.new(); facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL; facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(facts)
-	var price_row := HBoxContainer.new(); facts.add_child(price_row); var what := _label(price_row, "Preis", 14, SOFT); what.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var price := _label(price_row, ""); var text := _label(facts, ""); text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; text.custom_minimum_size.x = 212
+	var price_row := HBoxContainer.new(); facts.add_child(price_row); var what := _label(price_row, "", 15); what.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var price := _label(price_row, ""); var text := _label(facts, ""); text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; text.custom_minimum_size.x = 212
 	if first and not main.sim.has(list[first][0]): first = 0
 	for n in list.size():
 		var q: Array = list[n]; var id: String = q[0]; var ok: bool = main.sim.has(id); var o: Dictionary = q[2] if q.size() > 2 else {}
@@ -522,14 +522,44 @@ func _choices(v: VBoxContainer, list: Array) -> void:
 			if th.has("upkeep"): note += ", %d $ im Jahr" % th.upkeep
 		if not ok and Sim.UNLOCKS.has(id): note = "Gesperrt: %d Punkt%s" % [Sim.UNLOCKS[id][1], "" if Sim.UNLOCKS[id][1] == 1 else "e"]
 		var art_: String = q[3] if q.size() > 3 else ("b%d" % Sim.THINGS[id].tile if Sim.THINGS.has(id) else "")
-		var show_ := func(): pic.texture = thumb(art_) if art_ else null; pic_box.visible = art_ != ""; price.text = cost_; price_row.visible = cost_ != ""; text.text = note; sub_title.text = "%s / %s" % [tool_name, name_]; _choice = [name_, cost_]; _chip()
+		var show_ := func(): what.text = name_; price.text = cost_; text.text = note; _choice = [name_, cost_]; _chip()
 		var b := _button(grid, name_, func():
 			if main.sim.has(id): used[current] = n; main.set_tool(id, o); show_.call()
 			elif Sim.UNLOCKS.has(id): toast("Erst mit Punkten freischalten"); toggle("stars", true); choose(current)
 			else: toast(note); choose(current), true)
-		b.button_group = group; b.add_theme_font_size_override("font_size", 13); b.modulate.a = 1.0 if ok else .5; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.tooltip_text = note if not ok else ""
+		b.button_group = group; _tile(b, art_, ok); b.tooltip_text = note
 		if ok and not picked and (n >= first if not wanted else id == wanted[0] and o == wanted[1]): picked = true; b.button_pressed = true; main.set_tool(id, o); used[current] = n; show_.call()
 	if not picked: main.set_tool("look"); row.hide()
+
+## The picture without its empty border, so that every building fills its tile.
+var _cut := {}
+var _sheet: Image
+func _close_up(n: String) -> Texture2D:
+	if n.begins_with("@"): return sym(n.substr(1))
+	if _cut.has(n): return _cut[n]
+	var t := thumb(n); var a := t as AtlasTexture; var src: Texture2D = a.atlas if a else t; var part := a.region if a else Rect2(Vector2.ZERO, t.get_size()); var im: Image
+	if a:
+		if not _sheet: _sheet = src.get_image()
+		im = _sheet.get_region(Rect2i(part))
+	else: im = src.get_image()
+	if im.is_compressed(): im.decompress()
+	var f := minf(1, 48 / maxf(part.size.x, part.size.y)); im.resize(maxi(1, int(part.size.x * f)), maxi(1, int(part.size.y * f)), Image.INTERPOLATE_BILINEAR); var u := Rect2()
+	for y in im.get_height(): for x in im.get_width():
+		if im.get_pixel(x, y).a > .75: u = Rect2(x, y, 1, 1) if not u.has_area() else u.merge(Rect2(x, y, 1, 1)) # leaves out the shadow
+	var c := AtlasTexture.new(); c.atlas = src; c.region = Rect2(part.position + u.position / f, u.size / f) if u.has_area() else part
+	var q := maxf(c.region.size.x, c.region.size.y); c.margin = Rect2((Vector2(q, q) - c.region.size) / 2, Vector2(q, q) - c.region.size); _cut[n] = c; return c
+
+func _tile(b: Button, art_: String, ok: bool) -> void:
+	b.custom_minimum_size = Vector2(118, 104); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_meta("ok", ok)
+	b.add_theme_font_size_override("font_size", 12); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.icon = _close_up(art_) if art_ else null; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.add_theme_constant_override("icon_max_width", 68); b.add_theme_constant_override("h_separation", 2)
+	var on := box(Color("2f8fd0"), 7, 6); on.border_color = Color("8fd4ff"); on.set_border_width_all(1)
+	b.add_theme_stylebox_override("normal", box(Color(1, 1, 1, .06), 7, 6)); b.add_theme_stylebox_override("hover", box(Color(1, 1, 1, .15), 7, 6))
+	for q in ["pressed", "hover_pressed"]: b.add_theme_stylebox_override(q, on)
+	for q in ["font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(q, Color.WHITE)
+	if ok: return
+	for q in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]: b.add_theme_color_override(q, Color("33454f"))
+	b.add_theme_color_override("font_color", SOFT); var l := TextureRect.new(); l.texture = sym("lock"); l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.size = Vector2(22, 22); l.offset_left = 20; l.offset_right = 42; l.offset_top = 50; l.offset_bottom = 72
 
 func _districts(v: VBoxContainer) -> void:
 	var group := ButtonGroup.new()

@@ -799,6 +799,8 @@ func _drive(dt: float) -> void:
 # --- loop and input -----------------------------------------------------
 
 func _process(dt: float) -> void:
+	if direct and get_window().has_focus():
+		var w := get_window(); _ask_mouse(DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT != 0, Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position()) / w.content_scale_factor)
 	if speed: time += dt; clock += dt
 	var budget := 4
 	var began := Time.get_ticks_usec()
@@ -839,7 +841,36 @@ func set_tool(t: String, o := {}) -> void:
 
 func _world(p: Vector2) -> Vector2: return cam.position + (p - get_viewport_rect().size / 2) / cam.zoom
 
+## macOS holds back mouse events for about half a second after a press. So the running game asks the system itself, every frame.
+var direct := OS.get_cmdline_user_args().is_empty() ## tests send their own events
+var _was_down := false
+var _held_left := false ## what the map knows about the left button
+var _early := [0, 0] ## releases and presses that were seen before their event came
+var _early_at := 0
+var _spot := Vector2.INF
+var _open_map := false ## nothing lay over the map in the last frame
+func _ask_mouse(down: bool, p: Vector2) -> void:
+	var rose := down and not _was_down; var fell := _was_down and not down; _was_down = down
+	if Time.get_ticks_msec() - _early_at > 1500: _early = [0, 0]
+	var now := get_viewport().gui_get_hovered_control() == null and get_viewport_rect().has_point(p) and get_viewport().get_embedded_subwindows().is_empty() and DisplayServer.get_window_list().size() < 2
+	var free := now and _open_map; _open_map = now # an open menu may vanish with this very click
+	if rose and not _held_left and free: _tell_button(true, p)
+	if p != _spot and (_held_left or panning or now):
+		var e := InputEventMouseMotion.new(); e.position = p; e.relative = p - _spot if _spot.is_finite() else Vector2.ZERO; e.shift_pressed = Input.is_key_pressed(KEY_SHIFT); _handle(e)
+	_spot = p
+	if fell and _held_left: _tell_button(false, p)
+func _tell_button(down: bool, p: Vector2) -> void:
+	var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = p; e.shift_pressed = Input.is_key_pressed(KEY_SHIFT)
+	_held_left = down; _early[int(down)] += 1; _early_at = Time.get_ticks_msec(); _handle(e)
+
 func _unhandled_input(e: InputEvent) -> void:
+	if direct and e is InputEventMouseMotion and _spot.is_finite(): return
+	if direct and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if _early[int(e.pressed)]: _early[int(e.pressed)] -= 1; return
+		if e.pressed == _held_left: return
+		_held_left = e.pressed
+	_handle(e)
+func _handle(e: InputEvent) -> void:
 	if ui.founding: # menu or question: the city waits
 		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: ui.close_founding()
 		return

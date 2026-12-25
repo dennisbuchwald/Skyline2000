@@ -10,9 +10,9 @@ Deine Bürger ziehen ein, werden älter und sagen dir ehrlich, was sie stört. S
 
 Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und die Frage: Was baust du zuerst?
 
-![Eine Stadt in Skyline 2000](docs/stadt-0.10.jpg)
+![Eine Stadt in Skyline 2000](docs/stadt-0.11.jpg)
 
-**Stand:** Version 0.10.1, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.11.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -27,7 +27,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 
 ## Was das Spiel kann
 
-- **Zonen:** Wohnen, Gewerbe und Industrie, je als Dorf (leicht), Altstadt (mittel) oder Skyline (dicht)
+- **Zonen:** Wohnen, Gewerbe und Industrie, je in drei Dichten: vom Einfamilienhaus über Stadthäuser bis zum Hochhaus
 - **Versorgung:** Strom und Wasser laufen über die Straßen mit
 - **Verkehr:** Straßen, Alleen, Kreisverkehre, Autobahnen, Bahn, Bus und U-Bahn
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
@@ -39,11 +39,11 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 
 **Was ist neu gegenüber dem Klassiker?** Alle Unterschiede stehen in der [Funktionsliste](docs/funktionen.md).
 
-![Das Startmenü](docs/start-0.10.jpg)
+![Das Startmenü](docs/start-0.11.jpg)
 
-![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.10.jpg)
+![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.11.jpg)
 
-![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.10.jpg)
+![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.11.jpg)
 
 ## Tasten
 
@@ -75,7 +75,7 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 | `spiel/boden.gd`, `boden.gdshader` | Gelände und Wasser |
 | `spiel/sound.gd` | Musik und Geräusche |
 | `spiel/tests/` | Prüfungen und Test-Spieler |
-| `werkzeuge/` | Baut Grafiken (Blender) und Klänge (Python) |
+| `werkzeuge/` | Baut Gebäude (Blender), Symbole und Klänge (Python) |
 
 ## Prüfen
 

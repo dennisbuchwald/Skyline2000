@@ -11,7 +11,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 | --- | --- | --- | --- |
 | Strom | Leitungen verbinden alles | Straßen bringen den Strom mit, Leitungen gehen weiterhin | 0.2.0 |
 | Wasser | Rohre in einer eigenen Ansicht verlegen | Straßen bringen das Wasser mit | 0.3.0 |
-| Zonen | Leicht und dicht | Leicht, mittel und dicht mit eigenen Gebäuden: Dorf, Altstadt, Skyline | 0.9.0 |
+| Zonen | Leicht und dicht | Leicht, mittel und dicht mit eigenen Gebäuden, vom Einfamilienhaus bis zum Hochhaus | 0.9.0 |
 | Abrechnung | Einmal im Jahr | Jeden Monat | 0.6.0 |
 | Karte | 128 × 128 Felder | Dazu eine große Karte mit vierfacher Fläche | 0.7.0 |
 | Oberfläche | Menüleiste und Werkzeugkasten | Beides bleibt, dazu Leisten unten mit allen Werten der Stadt | 0.10.0 |
@@ -27,6 +27,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Pipette:** Ein Klick auf die Stadt nimmt das passende Werkzeug. *(0.7.0)*
 - **Reihe setzen:** Bäume und Parks im gleichen Abstand. *(0.7.0)*
 - **Block füllen:** Shift + Klick füllt alles bis zur nächsten Straße. *(0.8.0)*
+- **Auswahl mit Bildern:** Jede Möglichkeit ist eine Kachel mit Bild, Gesperrtes trägt ein Schloss. *(0.11.0)*
 - **Letzte Auswahl:** Jede Gruppe merkt sich, was du zuletzt gebaut hast. *(0.9.0)*
 - **Auto-Abriss:** Ruinen und Schutt verschwinden von selbst, abschaltbar. *(0.7.0)*
 - **Überbauen:** Neue Gebäude dürfen auf Häuser gesetzt werden. Du siehst vorher, wie viele weichen. *(0.10.1)*

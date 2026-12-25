@@ -5,6 +5,19 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.11.0 - 25.12.2026: Neue Symbole und Auswahl mit Bildern
+
+### Neu
+- Alle Symbole der Oberfläche sind neu gezeichnet: klare Formen, ein Stil, auch klein gut lesbar
+- Die Auswahl zeigt jede Möglichkeit als Kachel mit Bild und Name. Gesperrtes bleibt dunkel und trägt ein Schloss
+- Eigene Bilder für jede Dichte von Wohnen, Gewerbe und Industrie
+
+### Besser
+- Klare Namen statt Dorf, Altstadt und Skyline: Einfamilienhäuser, Stadthäuser, Hochhäuser, Kleine Läden, Kaufhäuser, Bürotürme, Höfe, Fabriken, Großwerke
+
+### Behoben
+- Die halbe Sekunde Pause beim Ziehen auf dem Mac. Fenster-Helfer wie Magnet halten Mausbewegungen kurz zurück, das Spiel fragt die Maus jetzt selbst ab
+
 ## 0.10.1 - 25.12.2026: Überbauen und direkter ziehen
 
 ### Neu
