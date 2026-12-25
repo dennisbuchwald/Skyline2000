@@ -131,6 +131,10 @@ var dense := PackedInt32Array()
 
 var day := 0
 var money := 20000
+var title := "Meine Stadt"
+var slot := "" ## file name of this city, empty until it is saved for the first time
+var rich := false ## unlimited money
+const RICH := 999999999
 var tax := [7, 7, 7]
 var demand := [0.0, 0.0, 0.0]
 var units := [0, 0, 0] ## tens of residents, shop jobs, industry jobs
@@ -332,6 +336,7 @@ func side(i: int) -> int:
 func thing_at(i: int) -> String:
 	return by_tile.get(tile[i], "")
 func month() -> int: return day / 25
+func rank() -> String: return MILESTONES[mini(reached, MILESTONES.size()) - 1][1] if reached else "Gründung"
 func residents() -> int: return units[0] * 10 + arc_people
 func fund(k: String) -> float: return funds[k] / 100.0
 func law(k: String) -> bool: return laws.get(k, false)
@@ -372,11 +377,12 @@ func tick() -> void:
 
 func rule(n: int) -> float: return LEVELS[game_level][n]
 func begin(l: String) -> void:
-	game_level = l; money = LEVELS[l][1]; loans = [3] if l == "hard" else [] # hard starts with borrowed money
+	game_level = l; money = RICH if rich else LEVELS[l][1]; loans = [3] if l == "hard" and not rich else [] # hard starts with borrowed money
 
 ## The town is paid every month, a twelfth of the yearly sum.
 func _month_start() -> void:
 	if day == 0: return
+	if rich: money = RICH; purse = 0.0; year_sum = 0; return
 	purse += forecast().total / 12.0; var whole := int(purse); purse -= whole; money += whole; year_sum += whole
 	if month() % 12 == 0: say("year", "Jahresabschluss: %+d $." % year_sum, -1, 1); year_sum = 0
 	var stuck := money < 0 or power_max == 0 and money < 2000 and residents() > 0
@@ -1718,7 +1724,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan"]
+const SAVED := ["title", "slot", "rich", "all_unlocked", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -1730,7 +1736,7 @@ func restore(path: String) -> bool:
 	if not f: return false
 	var d = f.get_var()
 	if not d is Dictionary or d.get("version") != 1: return false
-	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
 	if not d.has("corner"): _corners(); founded = true

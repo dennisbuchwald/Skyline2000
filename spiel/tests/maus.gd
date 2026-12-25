@@ -24,6 +24,9 @@ func under(n: Node, p: Vector2) -> Array: # visible controls that catch the mous
 		o.append_array(under(k, p))
 		if k is Control and k.is_visible_in_tree() and k.mouse_filter != Control.MOUSE_FILTER_IGNORE and k.get_global_rect().has_point(p): o.append([k.get_class(), k.get("text"), k.get_global_rect()])
 	return o
+func go_button(ui) -> Button:
+	for q in buttons(ui.founding): if q.text == "Stadt gründen": return q
+	return null
 func play() -> void:
 	out = OS.get_cmdline_user_args()[0]; root.mouse_passthrough = true; root.unfocusable = true; change_scene_to_file("res://main.tscn"); await frames(8); root.add_child(preload("res://tests/nur_test.gd").new()); m = current_scene; var ui = m.ui; ui.set_speed(0); var s: Sim = m.sim; s.disasters = false
 	var size: Vector2 = m.get_viewport_rect().size; var outside := []
@@ -62,12 +65,14 @@ func play() -> void:
 	m.set_tool("lower"); await mouse(screen(c + 128 * 7 - 2), null); await mouse(screen(c + 128 * 7 - 2), true); await mouse(screen(c + 128 * 10 + 2), null); await frames(3); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/maus-formen.png"); await mouse(screen(c + 128 * 10 + 2), false)
 	ui.found(); await frames(3); var all: Array = buttons(ui.founding); check("dialog fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect())))
 	for q in all:
+		if q.text.begins_with("Eigene"): await click(q.get_global_rect().get_center())
+	for q in buttons(ui.founding):
 		if q.text.begins_with("Inseln"): await click(q.get_global_rect().get_center())
-	var pic: Texture2D = ui.founding.get_meta("pic").texture
-	for q in all:
+	var pic: PackedByteArray = ui.draft.wet
+	for q in buttons(ui.founding):
 		if q.text.begins_with("Andere"): await click(q.get_global_rect().get_center())
-	check("dice give a new preview", ui.founding.get_meta("pic").texture != pic and ui.new_map.kind == "islands"); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/maus-neu.png")
-	var want: PackedByteArray = ui.draft.corner; await click(all[-1].get_global_rect().get_center()); await frames(3); check("the city stands on the previewed map", m.sim.corner == want and ui.founding == null and m.speed == 1)
+	check("dice give a new preview", ui.draft.wet != pic and ui.new_map.kind == "islands"); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/maus-neu.png")
+	var want: PackedByteArray = ui.draft.corner; await click(go_button(ui).get_global_rect().get_center()); await frames(3); check("the city stands on the previewed map", m.sim.corner == want and ui.founding == null and m.speed == 1)
 	m.new_city("hard"); check("new city, hard", m.sim.money == 10000 and m.sim.loans.size() == 1)
 	m.new_city("easy", MapMaker.make("plain", 5, .2, .2, .2)); s = m.sim; s.all_unlocked = true; s.money = 90000; ui.choose("terrain"); ui.sub.hide(); c = s.start / 256 * 256 + s.start % 128 / 2 * 2; s.apply(s.plan("level", c - 10 * 129, c + 10 * 129)); m.redraw_all(); m.cam.position = m.pos_i(c); await frames(3)
 	m.set_tool("highway"); await mouse(screen(c - 8 * 128), null); await mouse(screen(c - 8 * 128), true); await mouse(screen(c + 8 * 128), null); await frames(3); await RenderingServer.frame_post_draw; await mouse(screen(c + 8 * 128), false); check("motorway by mouse", s.high.count(1) == 9, s.high.count(1))
@@ -88,9 +93,9 @@ func play() -> void:
 	ui.choose("pick"); await click(screen(c)); check("pipette takes the roundabout", m.tool == "round"); ui.choose("pick"); await click(screen(c + 12 * n_ + 12)); check("nothing to copy", m.tool == "pick")
 	ui.found(); await frames(3)
 	for q in buttons(ui.founding): if q.text.begins_with("Groß"): await click(q.get_global_rect().get_center())
-	await frames(3); all = buttons(ui.founding); check("dialog still fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect()))); await click(all[-1].get_global_rect().get_center()); await frames(5); check("big city founded", Sim.N == 256 and m.N == 256 and m.live.size() == 511 and m.grounds.size() == 64, [Sim.N, m.N, m.live.size(), m.grounds.size(), m.fixed.size()])
+	await frames(3); all = buttons(ui.founding); check("dialog still fits", all.all(func(q): return Rect2(Vector2.ZERO, size).encloses(q.get_global_rect()))); await click(go_button(ui).get_global_rect().get_center()); await frames(5); check("big city founded", Sim.N == 256 and m.N == 256 and m.live.size() == 511 and m.grounds.size() == 64, [Sim.N, m.N, m.live.size(), m.grounds.size(), m.fixed.size()])
 	s = m.sim; miss = 0
 	for i in range(0, 65536, 29): if m.pick(m.pos_i(i) if not s.slope[i] else m.pos(i / 256, i % 256)) != i: miss += 1
 	check("mouse hits the right field on the big map", miss < 80, miss); m.set_tool("road"); c = s.start; ui.sub.hide(); m.cam.position = m.pos_i(c); await frames(2); await mouse(screen(c), null); await mouse(screen(c), true); await mouse(screen(c + 4), null); await mouse(screen(c + 4), false); check("street on the big map", Sim.is_road(s.tile[c + 4]))
-	var mm: Rect2 = ui.mini_map.get_global_rect(); await click(mm.position + mm.size * Vector2(.5, .25)); check("small map leads there", m.cam.position.distance_to(Vector2(0, 256 * 16 - 190)) < 200, m.cam.position)
+	ui.show_map(true); await frames(2); var mm: Rect2 = ui.mini_map.get_global_rect(); await click(mm.position + mm.size * Vector2(.5, .25)); check("small map leads there", m.cam.position.distance_to(Vector2(0, 256 * 16 - 190)) < 200, m.cam.position)
 	print("FAILED %d" % bad if bad else "ALL PASSED"); quit()

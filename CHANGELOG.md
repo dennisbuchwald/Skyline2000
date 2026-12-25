@@ -5,6 +5,25 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.10.0 - 25.12.2026: Startmenü und neue Oberfläche
+
+### Neu
+- Startmenü mit Musterstadt im Hintergrund, letzter Stadt auf dem Ortsschild, Einstellungen und Mitwirkenden
+- Neue Stadt auf einer Seite: Name, Schwierigkeit, Größe, zehn Karten mit Namen oder eine eigene Karte
+- Auf Wunsch von Anfang an alles freigeschaltet oder unbegrenztes Geld
+- Beliebig viele Städte speichern, jede mit Bild, Einwohnern und Datum. Jede Stadt hat ihre eigene automatische Sicherung
+- Neue Oberfläche: Menüleiste oben, Werkzeugkasten links, zwei Leisten unten mit Ansichten, Jahreszeit, Strom, Wasser, Geld und Stimmung
+- 38 eigene 3D-Symbole
+- Meldungen und Zeitung zum Nachlesen, neue Meldungen erscheinen kurz am Rand
+- Übersichtskarte zum Ein- und Ausblenden (L), dazu eine Ansicht nur mit der Stadt
+- Größe der Anzeige und Vollbild in den Einstellungen
+
+### Besser
+- Die Oberfläche wächst mit dem Fenster und bleibt auf großen Bildschirmen lesbar
+- Beim Laden steht die Kamera dort, wo du aufgehört hast
+- Gelöschte Städte landen im Papierkorb
+- Spielstände aus älteren Versionen lassen sich weiter öffnen
+
 ## 0.9.0 - 25.12.2026: Dorf, Stadt, Skyline
 
 ### Neu

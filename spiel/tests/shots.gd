@@ -45,5 +45,5 @@ func play() -> void:
 	print("fps ", n / 3, " empty by kind ", [0, 1, 2].map(func(k): return range(16384).filter(func(i): return s.anchor[i] == i and s.stage[i] and s.kind(i) == k and s.state[i] == Sim.ABANDONED).size()), " all ", [0, 1, 2].map(func(k): return range(16384).filter(func(i): return s.anchor[i] == i and s.stage[i] and s.kind(i) == k).size())); m.ui.set_speed(0)
 	for v in ["water", "fire_cover"]: m.ui.show_view(v); await shot("view-" + v)
 	m.ui.show_view("")
-	for v in ["city", "laws", "budget", "menu", "stars"]: m.ui.open = ""; m.ui.toggle(v); await shot("panel-" + v)
+	for v in ["city", "laws", "budget", "options", "stars"]: m.ui.open = ""; m.ui.toggle(v); await shot("panel-" + v)
 	quit()

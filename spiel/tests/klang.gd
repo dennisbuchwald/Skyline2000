@@ -36,7 +36,7 @@ func play() -> void:
 			so.music.stream = so._load(n); so.music.play(); so.music.seek(12); var l: float = await level("music", .5); if l < -45 or l > 0: check("song " + n, false, l)
 		check(tag + " music plays", so.music.playing); so.music.stop()
 	so.set_classic(false); so.pause = 0; await level("music", .4); check("music starts by itself", so.music.playing, so.last_song)
-	m.ui.toggle("menu"); await process_frame; await process_frame; var r: Rect2 = m.ui.side_panel.get_global_rect(); check("menu fits", r.end.y < 700, r.end.y)
+	m.ui.toggle("options"); await process_frame; await process_frame; var r: Rect2 = m.ui.side_panel.get_global_rect(); check("menu fits", r.end.y < m.get_viewport_rect().size.y - 100, r.end.y)
 	so.wait = 0; m.cam.zoom = Vector2.ONE; await level("ambience", .8); check("nature around an empty map", so.mix.natur > .3 and so.mix.fabrik == 0, so.mix); so.set_volume("ambience", 0); check("mute", AudioServer.is_bus_mute(AudioServer.get_bus_index("ambience")))
 	s.strike("quake"); await level("effects", .1); check("news trigger sounds", so.last_play.has("beben"))
 	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0] + "/ton.png"); print("FAILED %d" % bad if bad else "ALL PASSED"); quit()

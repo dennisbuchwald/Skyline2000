@@ -9,8 +9,11 @@ const LV := 48.0
 const DAY := [0.0, .5, .17, .03] ## seconds per day at each speed
 const ZONE_COLOR := [Color("35d45f"), Color("3a9bff"), Color("ffd21f")]
 const DISTRICT_COLOR := [Color("ff7a59"), Color("5ad1c8"), Color("b78bff"), Color("ffcf4a"), Color("6fb1ff")]
-const SAVE := "user://stadt.sav"
+const SAVE := "user://stadt.sav" ## the only slots up to 0.9, still readable
 const AUTO := "user://automatisch.sav"
+var shelf := "user://staedte" ## one file per city, plus one for its autosave
+var playing := false ## a city is open behind the menu
+var ui_scale := 1.0 ## how much bigger panels are than on a small window
 const VIEWS_COARSE := {"dirt": 90.0, "value": 140.0, "crime": 90.0, "fire_cover": 160.0}
 var autosave := true
 var sound: Sound
@@ -67,14 +70,25 @@ var _warm := 4
 func _ready() -> void:
 	var w := get_window(); var scale_ := DisplayServer.screen_get_scale(); w.content_scale_factor = scale_
 	var room := DisplayServer.screen_get_usable_rect(); w.size = Vector2i(mini(int(1440 * scale_), room.size.x), mini(int(860 * scale_), room.size.y - int(30 * scale_))); w.position = room.position + (room.size - w.size) / 2
-	w.min_size = Vector2i(Vector2(1180, 700) * scale_)
+	w.min_size = Vector2i(Vector2(1180, 700) * scale_); w.size_changed.connect(fit)
 	atlas = load("res://grafik/atlas.png"); art = JSON.parse_string(FileAccess.get_file_as_string("res://daten/atlas.json"))
 	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, .8)); gr.set_color(1, Color(1, 1, 1, 0)); puff = GradientTexture2D.new(); puff.gradient = gr; puff.fill = GradientTexture2D.FILL_RADIAL; puff.fill_from = Vector2(.5, .5); puff.fill_to = Vector2(1, .5)
 	cam = Camera2D.new(); add_child(cam); cam.make_current()
 	autosave = OS.get_cmdline_user_args().is_empty(); get_tree().auto_accept_quit = false
 	new_city()
 	sound = Sound.new(); sound.main = self; add_child(sound)
-	ui = preload("res://ui.gd").new(); ui.main = self; add_child(ui)
+	ui = preload("res://ui.gd").new(); ui.main = self; add_child(ui); fit()
+	if autosave: ui.open_menu()
+	else: playing = true
+
+## Panels grow with the window. The city keeps its size on the screen.
+func fit() -> void:
+	if not ui: return
+	var w := get_window(); var dpi := DisplayServer.screen_get_scale(); var room := Vector2(w.size) / dpi; var base := minf(room.x / 1440, room.y / 860); var k := base
+	if base > 1 and not (ui.menu and ui.menu.visible): k = minf(base, maxf(1, pow(base, .6) * [.8, 1.0, 1.3][ui.settings.size]))
+	if is_equal_approx(k, ui_scale) and is_equal_approx(w.content_scale_factor, dpi * k): return
+	cam.zoom *= ui_scale / k; ui_scale = k; w.content_scale_factor = dpi * k; top.queue_redraw()
+func lens() -> float: return cam.zoom.x * ui_scale ## real size of the city on the screen
 
 func _stack() -> void: # all layers from back to front, again whenever the size changes
 	for l in [earth, top, fx] + grounds + fixed + live + decks:
@@ -97,14 +111,56 @@ func _layer(job: Callable) -> Layer:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if autosave and sim and sim.history.size() + sim.residents() > 0: sim.save(AUTO)
-		get_tree().quit()
+		quit()
+func quit() -> void:
+	if autosave and store(true): await get_tree().create_timer(.3).timeout # time for the picture
+	get_tree().quit()
 
-func new_city(level := "easy", map := {}) -> void:
+# --- cities on disk -----------------------------------------------------
+
+## Writes the open city, with a picture and the facts for the list. Each city has its own files.
+func store(auto := false) -> bool:
+	if not playing or auto and (sim.history.size() + sim.residents() == 0 or not autosave and shelf == "user://staedte"): return false # tests leave no cities behind
+	DirAccess.make_dir_recursive_absolute(shelf)
+	if not sim.slot: sim.slot = "stadt-%d" % int(Time.get_unix_time_from_system() * 10)
+	var path := "%s/%s%s" % [shelf, sim.slot, "-auto" if auto else ""]
+	if not sim.save(path + ".neu") or DirAccess.rename_absolute(path + ".neu", path + ".sav") != OK: return false # a crash never leaves half a file
+	var f := FileAccess.open(path + ".json", FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify({"title": sim.title, "people": sim.residents(), "month": sim.month(), "rank": sim.rank(), "x": cam.position.x, "y": cam.position.y, "zoom": lens()})); f.close()
+	_picture(path + ".jpg"); return true
+func _picture(path: String) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var v := SubViewport.new(); v.size = Vector2i(480, 300); v.world_2d = get_world_2d(); v.render_target_update_mode = SubViewport.UPDATE_ONCE; var c := Camera2D.new(); v.add_child(c); add_child(v)
+	c.position = cam.position; c.zoom = Vector2.ONE * maxf(480 / seen().size.x, 300 / seen().size.y); c.make_current()
+	await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
+	v.get_texture().get_image().save_jpg(path, .85); v.queue_free()
+## All saved cities, the newest first.
+func cities() -> Array:
+	var out := []; var files := []
+	for n in DirAccess.get_files_at(shelf) if DirAccess.dir_exists_absolute(shelf) else PackedStringArray(): if n.ends_with(".sav"): files.append(shelf + "/" + n)
+	for n in [SAVE, AUTO]: if FileAccess.file_exists(n): files.append(n)
+	for n: String in files:
+		var o := {"title": "Stadt aus einer alten Version", "people": -1}; var info := n.get_basename() + ".json"
+		if FileAccess.file_exists(info): var j = JSON.parse_string(FileAccess.get_file_as_string(info)); if j is Dictionary: o.merge(j, true)
+		o.path = n; o.time = FileAccess.get_modified_time(n); o.auto = n.ends_with("-auto.sav") or n == AUTO; out.append(o)
+	out.sort_custom(func(a, b): return a.time > b.time); return out
+func load_city(o: Dictionary) -> bool:
+	store(true)
+	if not sim.restore(o.path): return false
+	playing = true; picked = -1; last = -1; trains.clear(); cars.clear(); racers.clear(); saved_year = sim.month() / 12; sound.forget(); redraw_all(); ui.fresh()
+	cam.position = Vector2(o.x, o.y) if o.has("x") else pos_i(sim.start); cam.zoom = Vector2.ONE * float(o.get("zoom", .55)) / ui_scale; zoom(1, get_viewport_rect().size / 2); return true
+func drop_city(o: Dictionary) -> void: # into the trash, so it can come back
+	for e in ["sav", "json", "jpg"]:
+		var n: String = o.path.get_basename() + "." + e
+		if FileAccess.file_exists(n): OS.move_to_trash(ProjectSettings.globalize_path(n))
+
+func new_city(level := "easy", map := {}, o := {}) -> void:
 	sim = Sim.new(map if map else JSON.parse_string(FileAccess.get_file_as_string("res://daten/karte.json")))
+	for k in o: sim.set(k, o[k])
 	sim.begin(level); trains.clear(); saved_year = 0
 	if sound: sound.forget(); sound.play("neu")
-	picked = -1; last = -1; cars.clear(); racers.clear(); redraw_all(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55
+	picked = -1; last = -1; cars.clear(); racers.clear(); redraw_all(); cam.position = pos_i(sim.start); cam.zoom = Vector2.ONE * .55 / ui_scale
+	if ui: ui.fresh()
 
 # --- geometry -----------------------------------------------------------
 
@@ -374,7 +430,7 @@ func _draw_piece(l: Layer, i: int, ghost := false) -> void: # one cell of motorw
 func _draw_live(l: Layer, k: int) -> void:
 	for c in live_used.get(k, []): sprite(l, c[0], c[1])
 	for i in burning.get(k, []): _flames(l, i)
-	if cam.zoom.x < .22 or view: return
+	if lens() < .22 or view: return
 	var r := seen().grow(120)
 	for e in smoke[k]:
 		if not r.has_point(e[0]): continue
@@ -731,7 +787,7 @@ func _drive(dt: float) -> void:
 	was_burning = burning
 	if sim.storm or had_storm: top.queue_redraw()
 	had_storm = not sim.storm.is_empty()
-	var puffs := cam.zoom.x >= .22 and not view; var wide := r.grow(120)
+	var puffs := lens() >= .22 and not view; var wide := r.grow(120)
 	if puffs or _puffed:
 		for k in smoke.size():
 			for e in smoke[k]:
@@ -750,7 +806,7 @@ func _process(dt: float) -> void:
 		if view and d in [2, 5, 6]: _paint(); top.queue_redraw()
 		elif d == 2 or d == 6: dark_old = true
 		if sim.day % 25 == 20: _spawn(); _spawn_trains()
-		if autosave and sim.month() / 12 > saved_year: saved_year = sim.month() / 12; sim.save(AUTO)
+		if autosave and sim.month() / 12 > saved_year: saved_year = sim.month() / 12; store(true)
 	clock = minf(clock, DAY[speed] + .1) # a slow moment is not made up for
 	earth.look.set_shader_parameter("clock", time)
 	_redraw_changed(); _drive(dt if speed else 0.0)
@@ -772,7 +828,7 @@ func _held(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else
 
 func move(d: Vector2) -> void: cam.position = (cam.position + d).clamp(Vector2(-61 * N, -800), Vector2(61 * N, 62.5 * N)); top.queue_redraw()
 func zoom(f: float, at_: Vector2) -> void:
-	var before := cam.position + (at_ - get_viewport_rect().size / 2) / cam.zoom; cam.zoom = Vector2.ONE * clampf(cam.zoom.x * f, 12.8 / N, 1.6)
+	var before := cam.position + (at_ - get_viewport_rect().size / 2) / cam.zoom; cam.zoom = Vector2.ONE * clampf(cam.zoom.x * f, 12.8 / N / ui_scale, 1.6 / ui_scale)
 	cam.position = before - (at_ - get_viewport_rect().size / 2) / cam.zoom; move(Vector2.ZERO)
 
 func set_tool(t: String, o := {}) -> void:
@@ -782,6 +838,10 @@ func set_tool(t: String, o := {}) -> void:
 func _world(p: Vector2) -> Vector2: return cam.position + (p - get_viewport_rect().size / 2) / cam.zoom
 
 func _unhandled_input(e: InputEvent) -> void:
+	if ui.founding: # menu or question: the city waits
+		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE: ui.close_founding()
+		return
+	if ui.photo and (e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE or e is InputEventMouseButton and not e.pressed and e.button_index < 3 and not _moved): panning = false; ui.show_all(true); return
 	if e is InputEventWithModifiers:
 		var now: bool = e.pressed if e is InputEventKey and e.keycode == KEY_SHIFT else e.shift_pressed
 		if now != shift and not e is InputEventGesture:
@@ -812,17 +872,18 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.is_command_or_control_pressed():
 			if e.keycode == KEY_Z: sound.play("zurueck" if (sim.redo if e.shift_pressed else sim.undo).call() else "fehler")
 			elif e.keycode == KEY_S: ui.save_city()
-		elif e.keycode == KEY_ESCAPE: ui.close_founding(); ui.let_go()
+		elif e.keycode == KEY_ESCAPE: ui.escape()
 		elif e.keycode == KEY_M: sound.set_volume("music", 0.0 if sound.volume.music > 0 else .6)
 		elif e.keycode == KEY_P: ui.pipette(pick_top(_world(get_viewport().get_mouse_position())))
 		elif e.keycode == KEY_SPACE: ui.set_speed(0 if speed else 1)
+		elif e.keycode == KEY_L: ui.show_map(not ui.map_box.visible)
 		elif e.keycode == KEY_TAB: ui.next_choice(-1 if e.shift_pressed else 1)
 		elif e.keycode == KEY_F1: ui.toggle("keys")
 		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9 or e.keycode >= KEY_1 and e.keycode <= KEY_9:
 			var n: int = (e.physical_keycode if e.physical_keycode else e.keycode) - KEY_1
 			if e.shift_pressed: ui.show_view(ui.VIEWS[n][0])
 			elif n < 3: ui.set_speed(n + 1)
-		elif not ui.founding: ui.tool_key(OS.get_keycode_string(e.keycode))
+		else: ui.tool_key(OS.get_keycode_string(e.keycode))
 var _moved := false
 
 var _mark := []
@@ -876,4 +937,4 @@ func _build() -> void:
 func select(i: int) -> void:
 	picked = sim.anchor[i] if i >= 0 and sim.anchor[i] >= 0 else i; ui.show_info(picked); top.queue_redraw()
 
-func jump(i: int) -> void: cam.position = pos_i(i); cam.zoom = Vector2.ONE * maxf(cam.zoom.x, .8); select(i)
+func jump(i: int) -> void: cam.position = pos_i(i); cam.zoom = Vector2.ONE * maxf(cam.zoom.x, .8 / ui_scale); select(i)

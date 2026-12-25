@@ -1,12 +1,19 @@
 extends CanvasLayer
 ## Panels, toolbar and readouts, built in code.
 
-const DARK := Color("12232df0")
+const DARK := Color("152730ee")
+const EDGE := Color(1, 1, 1, .14)
+const SOFT := Color("a8bcc2")
+const BLUE := Color("4db5e6")
+const MONTH_NAMES := ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+const SEASONS := [["Winter", "snow"], ["Frühling", "bloom"], ["Sommer", "sun"], ["Herbst", "leaf"]]
+const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "fire", "wreck", "storm", "quake", "flood"] ## what the newspaper prints, the rest are voices
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
-const TOOLS := [["look", "Ansehen", ""], ["doze", "Abriss", ""], ["move", "Verschieben", ""], ["pick", "Pipette", ""], ["terrain", "Gelände", "i_land"], ["tree", "Bäume", "t4_1"], ["roads", "Straßen", "r3"], ["transit", "Bahn, Bus", "b237"], ["homes", "Wohnen", "b118"], ["shops", "Gewerbe", "b125"], ["work", "Industrie", "b133"], ["energy", "Strom", "b200"], ["waters", "Wasser", "b235"], ["safety", "Sicherheit", "b211"], ["care", "Bildung, Arzt", "b214"], ["green", "Freizeit", "b213"], ["gifts", "Besonderes", "b243"], ["district", "Viertel", "b140"], ["undo", "Zurück", ""], ["redo", "Vor", ""]]
-const VERSION := "0.9.0"
+const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["homes", "Wohnen", "homes"], ["shops", "Gewerbe", "shops"], ["work", "Industrie", "work"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
+const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
+const VERSION := "0.10.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "energy": "K", "waters": "N", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
-const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["F1", "Diese Hilfe"]]
+const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
 	"roads": [["road", "Straße, 10 $", {}, "r3"], ["avenue", "Allee, 40 $", {}, "a3"], ["highway", "Autobahn, 100 $", {}, "hi"], ["ramp", "Auffahrt, 25 $", {}, "hr"], ["grid", "Raster 6 × 6", {"gap": 6}, "i_raster"], ["grid", "Raster 4 × 4", {"gap": 4}, "i_raster"], ["round", "Kreisverkehr, 200 $", {}, "i_kreis"]],
@@ -21,20 +28,43 @@ const GROUPS := {
 }
 const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau"}
 const DENSITY := [ ## kind -> density -> what grows there, picture
-	[["Dorf: Häuser mit Garten", "b116"], ["Altstadt wie in Berlin oder München", "b321"], ["Skyline: Hochhäuser wie in London", "b339"]],
-	[["Dorf: kleine Läden", "b126"], ["Altstadt: Kaufhäuser und Cafés", "b349"], ["Skyline: Bürotürme", "b361"]],
-	[["Dorf: Höfe und Werkstätten", "b365"], ["Fabriken und Hallen", "b368"], ["Große Werke", "b190"]],
+	[["Leicht: Häuser mit Garten", "b116", "Dorf"], ["Mittel: Häuser wie in Berlin oder München", "b321", "Altstadt"], ["Dicht: Hochhäuser wie in London", "b339", "Skyline"]],
+	[["Leicht: kleine Läden", "b126", "Dorf"], ["Mittel: Kaufhäuser und Cafés", "b349", "Altstadt"], ["Dicht: Bürotürme", "b361", "Skyline"]],
+	[["Leicht: Höfe und Werkstätten", "b365", "Dorf"], ["Mittel: Fabriken und Hallen", "b368", "Fabriken"], ["Dicht: große Werke", "b190", "Werke"]],
 ]
-const VIEWS := [["", "Normal"], ["power", "Strom"], ["water", "Wasser"], ["traffic", "Verkehr"], ["dirt", "Schmutz"], ["value", "Landwert"], ["crime", "Kriminalität"], ["fire_cover", "Brandschutz"], ["district", "Viertel"]]
+const VIEWS := [["", "Normal", "look"], ["power", "Strom", "bolt"], ["water", "Wasser", "drop"], ["traffic", "Verkehr", "car"], ["dirt", "Schmutz", "dirt"], ["value", "Landwert", "value"], ["crime", "Kriminalität", "crime"], ["fire_cover", "Brandschutz", "flame"], ["district", "Viertel", "dist"]]
 const LEVEL_NOTE := {"easy": "Leicht: hohe Steuern, das Land hilft zweimal, 8 Jahre kaum Katastrophen", "normal": "Mittel: gute Steuern, das Land hilft einmal, 5 Jahre kaum Katastrophen", "hard": "Schwer: Startgeld ist geliehen, wenig Steuern, keine Hilfe"}
 var main
 var root: Control
+var hud: Control ## everything that belongs to the running city
+var menu: Control
+var photo := false
+var strong: SystemFont ## for titles and numbers
+var settings := {"size": 1, "map": false, "full": false}
 var date_label: Label
 var pop_label: Label
 var power_label: Label
-var money_button: Button
-var star_button: Button
+var money_label: Label
+var month_label: Label
+var title_label: Label
+var title_money: Label
+var season_label: Label
+var season_pics := []
 var city_button: Button
+var chip: Label ## tool at the top left
+var chip_note: Label
+var rank_button: Button
+var play_button: Button
+var tempo_button: Button
+var faces: Control
+var badges := {} ## unread news per panel
+var bubbles := [] ## fresh news on screen, {m, left}
+var heard = null
+var map_box: PanelContainer
+var pull: PanelContainer ## open menu of the top bar
+var pulled := -1
+var pull_buttons := []
+var catcher: Control
 var city_month := -1
 var cost: Label
 var toast_label: Label
@@ -47,11 +77,9 @@ var mini_map: TextureRect
 var frame: Control
 var tool_buttons := {}
 var view_buttons := {}
-var speed_buttons := []
 var current := "look"
 var open := "" ## what the right panel shows: info, budget, stars, menu
 var wait := 0.0
-var feed_mark := ""
 var info_month := 0
 var water_label: Label
 var sum_day := -1
@@ -63,33 +91,74 @@ var guide_off := false
 
 func box(c: Color, r := 10, pad := 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.set_content_margin_all(pad); return s
+func glass(r := 8, pad := 10) -> StyleBoxFlat: # what every panel is made of
+	var s := box(DARK, r, pad); s.set_border_width_all(1); s.border_color = EDGE; s.shadow_color = Color(0, 0, 0, .22); s.shadow_size = 7; s.shadow_offset = Vector2(0, 2); return s
+func sym(n: String) -> Texture2D: return load("res://grafik/symbole/%s.png" % n)
 
 func _ready() -> void:
-	var th := Theme.new(); var f := SystemFont.new(); f.font_names = PackedStringArray(["SF Pro Text", "Helvetica Neue", "Arial"]); th.default_font = f; th.default_font_size = 14
-	th.set_stylebox("panel", "PanelContainer", box(DARK))
-	for q in [["normal", Color(1, 1, 1, .08)], ["hover", Color(1, 1, 1, .18)], ["pressed", Color("d9f0e2")], ["hover_pressed", Color("d9f0e2")], ["disabled", Color(1, 1, 1, .03)]]: th.set_stylebox(q[0], "Button", box(q[1], 7, 7))
-	var fo := box(Color.TRANSPARENT, 7, 7); fo.set_border_width_all(2); fo.border_color = Color("8fe0ae"); th.set_stylebox("focus", "Button", fo)
-	th.set_color("font_pressed_color", "Button", Color("10301d")); th.set_color("font_hover_pressed_color", "Button", Color("10301d")); th.set_color("font_color", "Label", Color("eef3f2")); th.set_color("font_color", "Button", Color("eef3f2"))
+	var th := Theme.new(); var f := SystemFont.new(); f.font_names = PackedStringArray(["Avenir Next", "SF Pro Text", "Segoe UI", "Helvetica Neue", "Arial"]); f.font_weight = 500; strong = SystemFont.new(); strong.font_names = f.font_names; strong.font_weight = 600; th.default_font = f; th.default_font_size = 14
+	th.set_stylebox("panel", "PanelContainer", glass())
+	for q in [["normal", Color(1, 1, 1, .08)], ["hover", Color(1, 1, 1, .18)], ["pressed", Color("d9efe3")], ["hover_pressed", Color("d9efe3")], ["disabled", Color(1, 1, 1, .03)]]: th.set_stylebox(q[0], "Button", box(q[1], 5, 7))
+	var fo := box(Color.TRANSPARENT, 5, 7); fo.set_border_width_all(2); fo.border_color = Color("ffd21f"); th.set_stylebox("focus", "Button", fo)
+	var tip := box(Color("0b161cf5"), 5, 7); th.set_stylebox("panel", "TooltipPanel", tip); th.set_stylebox("normal", "LineEdit", box(Color("0b161c"), 5, 8)); var typing_ := box(Color("0b161c"), 5, 8); typing_.set_border_width_all(1); typing_.border_color = BLUE; th.set_stylebox("focus", "LineEdit", typing_)
+	th.set_color("font_pressed_color", "Button", Color("12232d")); th.set_color("font_hover_pressed_color", "Button", Color("12232d")); th.set_color("font_color", "Label", Color("eef3f2")); th.set_color("font_color", "Button", Color("eef3f2"))
 	root = Control.new(); root.theme = th; root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
-	_top_bar(); _toolbar(); _bottom()
-	side_panel = PanelContainer.new(); _dock(side_panel, Control.PRESET_TOP_RIGHT, Vector2(-14, 58)); side_panel.custom_minimum_size.x = 290; side_panel.hide()
-	feed_box = VBoxContainer.new(); _dock(feed_box, Control.PRESET_TOP_RIGHT, Vector2(-14, 58)); feed_box.custom_minimum_size.x = 290
+	hud = Control.new(); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(hud); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_load_settings()
+	side_panel = PanelContainer.new(); _dock(side_panel, Control.PRESET_BOTTOM_RIGHT, Vector2(-70, -122)); side_panel.custom_minimum_size.x = 310; side_panel.hide()
+	feed_box = VBoxContainer.new(); _dock(feed_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-70, -122)); feed_box.custom_minimum_size.x = 300; feed_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map(); _toolbox(); _bottom(); _top_bar()
 	cost = _label(root, ""); cost.add_theme_stylebox_override("normal", box(Color("0e1b22f5"), 6, 7)); cost.hide(); cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_label = _label(root, ""); toast_label.add_theme_stylebox_override("normal", box(Color("a8322af5"), 8, 10)); toast_label.hide(); toast_label.z_index = 10; toast_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); toast_label.position.y = 64
 	guide_box = PanelContainer.new(); _dock(guide_box, Control.PRESET_CENTER_TOP, Vector2(0, 58)); guide_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	choose("look"); set_speed(1); refresh()
-	if main.autosave:
-		if FileAccess.file_exists(main.AUTO): toggle("menu")
-		else: found()
+
+func _load_settings() -> void:
+	var c := ConfigFile.new()
+	if main.autosave and c.load("user://einstellungen.cfg") == OK:
+		for k in settings: settings[k] = c.get_value("ui", k, settings[k])
+		settings.size = clampi(int(settings.size), 0, 2)
+	if settings.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+func keep(k: String, v) -> void:
+	settings[k] = v
+	if not main.autosave: return
+	var c := ConfigFile.new()
+	for q in settings: c.set_value("ui", q, settings[q])
+	c.save("user://einstellungen.cfg")
 
 func _dock(c: Control, preset: int, at: Vector2) -> void:
-	root.add_child(c); c.set_anchors_preset(preset); c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if at.x < 0 else Control.GROW_DIRECTION_END; c.grow_vertical = Control.GROW_DIRECTION_BEGIN if at.y < 0 else Control.GROW_DIRECTION_END
+	hud.add_child(c); c.set_anchors_preset(preset); c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if at.x < 0 else Control.GROW_DIRECTION_END; c.grow_vertical = Control.GROW_DIRECTION_BEGIN if at.y < 0 else Control.GROW_DIRECTION_END
 	c.offset_left = at.x; c.offset_right = at.x; c.offset_top = at.y; c.offset_bottom = at.y
 
 func _label(p: Node, t: String, size := 14, c := Color("eef3f2")) -> Label:
-	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", c); p.add_child(l); return l
-func _button(p: Node, t: String, job: Callable, toggle := false) -> Button:
-	var b := Button.new(); b.text = t; b.toggle_mode = toggle; b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(func(): main.sound.play("klick", .6); job.call()); p.add_child(b); return b
+	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", size); if size >= 15: l.add_theme_font_override("font", strong)
+	l.add_theme_color_override("font_color", c); p.add_child(l); return l
+func _button(p: Node, t: String, job: Callable, toggle_ := false) -> Button:
+	var b := Button.new(); b.text = t; b.toggle_mode = toggle_; b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(func(): main.sound.play("klick", .6); job.call()); p.add_child(b); return b
+## A button that is only its picture.
+func _pic(p: Node, t: Texture2D, tip: String, job: Callable, size := 40, inner := 30, toggle_ := false) -> Button:
+	var b := _button(p, "", job, toggle_); b.icon = t; b.expand_icon = true; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.tooltip_text = tip; b.custom_minimum_size = Vector2(size, size); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for q in [["normal", Color.TRANSPARENT], ["hover", Color(1, 1, 1, .16)], ["pressed", BLUE], ["hover_pressed", BLUE.lightened(.15)]]: b.add_theme_stylebox_override(q[0], box(q[1], 6, (size - inner) / 2))
+	return b
+func _switch(p: Node, t: String, on: bool, job: Callable) -> Button: # a row with a sliding knob
+	var b := _button(p, t, func(): pass, true); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.button_pressed = on; b.custom_minimum_size.y = 30
+	for k in ["normal", "hover", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(k, box(Color(1, 1, 1, .07 if k.begins_with("hover") else 0), 5, 2))
+	for k in ["font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(k, Color("eef3f2"))
+	b.draw.connect(func(): var y := b.size.y / 2 - 11; var x := b.size.x - 40; b.draw_style_box(box(Color("4faf74") if b.button_pressed else Color("3a4d55"), 11, 0), Rect2(x, y, 38, 22)); b.draw_circle(Vector2(x + (27 if b.button_pressed else 11), y + 11), 8, Color.WHITE, true, -1, true))
+	b.toggled.connect(func(x): job.call(x)); return b
+func _slide(p: Node, t: String, v: float, step: float, job: Callable) -> void:
+	var r := HBoxContainer.new(); p.add_child(r); _label(r, t).custom_minimum_size.x = 100; var sl := HSlider.new(); sl.max_value = 1; sl.step = step; sl.value = v; sl.custom_minimum_size = Vector2(140, 22); sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sl.focus_mode = Control.FOCUS_NONE; r.add_child(sl); sl.value_changed.connect(job)
+func _pickone(p: Node, list: Array, now, job: Callable) -> void: # [value, text]: one of them is on
+	var r := HBoxContainer.new(); p.add_child(r); var g := ButtonGroup.new()
+	for q in list: var b := _button(r, q[1], func(): job.call(q[0]), true); b.button_group = g; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.set_pressed_no_signal(q[0] == now)
+## Dark title bar with a cross. Gives back the column below it.
+func _head(p: PanelContainer, t: String, pic: String, shut: Callable, tip: String) -> VBoxContainer:
+	p.add_theme_stylebox_override("panel", glass(7, 0)); var all := VBoxContainer.new(); all.add_theme_constant_override("separation", 0); p.add_child(all)
+	var bar := PanelContainer.new(); var sb := box(Color(.02, .06, .09, .5), 0, 5); sb.corner_radius_top_left = 6; sb.corner_radius_top_right = 6; sb.content_margin_left = 12; bar.add_theme_stylebox_override("panel", sb); all.add_child(bar)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 9); bar.add_child(h); var i := TextureRect.new(); i.custom_minimum_size = Vector2(24, 24); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; h.add_child(i); i.visible = pic != ""; if pic: i.texture = sym(pic)
+	var l := _label(h, t, 15); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var b := _button(h, "×", shut); b.custom_minimum_size = Vector2(28, 0); b.tooltip_text = tip; b.add_theme_stylebox_override("normal", box(Color.TRANSPARENT, 5, 3)); b.add_theme_stylebox_override("hover", box(Color(1, 1, 1, .16), 5, 3)); b.add_theme_font_size_override("font_size", 18)
+	var m := MarginContainer.new(); for e in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + e, 11)
+	all.add_child(m); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); m.add_child(v); v.set_meta("title", l); v.set_meta("pic", i); return v
 func thumb(n: String, square := false) -> Texture2D:
 	if n.begins_with("i_"): return load("res://grafik/%s.png" % n)
 	var t := AtlasTexture.new(); var r: Array = main.art[n].r; t.atlas = main.atlas; t.region = Rect2(r[0], r[1], r[2], r[3])
@@ -100,74 +169,188 @@ static func num(n: int) -> String:
 	while s.length() > 3: o = "." + s.right(3) + o; s = s.left(-3)
 	return ("-" if n < 0 else "") + s + o
 
+# --- top bar ------------------------------------------------------------
+
+const PULLS := ["Datei", "Tempo", "Optionen", "Katastrophen", "Fenster", "Zeitung"]
 func _top_bar() -> void:
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", box(DARK, 0, 6)); root.add_child(p); p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); p.add_child(h)
-	_button(h, "Skyline 2000", func(): toggle("menu"))
-	for q in [["II", 0], ["1×", 1], ["2×", 2], ["3×", 3]]: speed_buttons.append(_button(h, q[0], set_speed.bind(q[1]), true))
-	date_label = _label(h, ""); date_label.custom_minimum_size.x = 76
-	var s := Control.new(); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(s)
-	power_label = _label(h, ""); water_label = _label(h, ""); pop_label = _label(h, ""); city_button = _button(h, "Stadt", func(): toggle("city")); _button(h, "Gesetze", func(): toggle("laws")); star_button = _button(h, "", func(): toggle("stars")); money_button = _button(h, "", func(): toggle("budget"))
+	catcher = Control.new(); hud.add_child(catcher); catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); catcher.hide(); catcher.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: pull_down(-1))
+	var p := PanelContainer.new(); var sb := glass(0, 0); sb.content_margin_left = 8; sb.content_margin_right = 12; sb.border_width_left = 0; sb.border_width_top = 0; sb.border_width_right = 0; p.add_theme_stylebox_override("panel", sb); hud.add_child(p); p.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); p.custom_minimum_size.y = 44
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 0); p.add_child(h)
+	for n in PULLS.size():
+		var b := _button(h, PULLS[n], func(): pull_down(-1 if pulled == n else n)); b.custom_minimum_size.y = 43; b.add_theme_font_override("font", strong); pull_buttons.append(b); b.mouse_entered.connect(func(): if pulled >= 0 and pulled != n: pull_down(n))
+		for q in [["normal", 0.0], ["hover", .13], ["pressed", .18]]: var k := box(Color(1, 1, 1, q[1]), 0, 7); k.content_margin_left = 13; k.content_margin_right = 13; b.add_theme_stylebox_override(q[0], k)
+		b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	var s := Control.new(); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(s)
+	var bell := _pic(h, load("res://grafik/zeichen/glocke.svg"), "Meldungen", func(): toggle("voices"), 38, 22); bell.name = "Glocke"
+	_pic(h, load("res://grafik/zeichen/rad.svg"), "Einstellungen", func(): toggle("options"), 38, 22); _pic(h, load("res://grafik/zeichen/hilfe.svg"), "Tasten, F1", func(): toggle("keys"), 38, 22)
+	var c := CenterContainer.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(c); c.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); c.offset_bottom = 43
+	var t := HBoxContainer.new(); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.add_theme_constant_override("separation", 0); c.add_child(t); title_label = _label(t, "", 16); title_money = _label(t, "", 16, Color("7fe3a0"))
+	pull = PanelContainer.new(); pull.add_theme_stylebox_override("panel", glass(7, 5)); hud.add_child(pull); pull.hide()
 
-func _toolbar() -> void:
-	var p := PanelContainer.new(); _dock(p, Control.PRESET_TOP_LEFT, Vector2(14, 58)); var g := GridContainer.new(); g.columns = 2; p.add_child(g)
+func _pull_items(n: int) -> Array: # [text, what stands on the right, job]
+	var s: Sim = main.sim; var so: Sound = main.sound; var on := func(x: bool) -> String: return "an" if x else "aus"
+	match n:
+		0: return [["Neue Stadt …", "", found], ["Speichern", "⌘S", save_city], ["Als neuen Stand speichern", "", func(): s.slot = ""; save_city()], ["Stadt laden …", "", open_menu.bind("load")], ["Hauptmenü", "", open_menu.bind("start")], ["Beenden", "⌘Q", main.quit]]
+		1: return [["Pause" if main.speed else "Weiter", "Leertaste", pause], ["Normal", "1", set_speed.bind(1)], ["Schnell", "2", set_speed.bind(2)], ["Sehr schnell", "3", set_speed.bind(3)]]
+		2: return [["Musik", on.call(so.volume.music > 0), func(): so.set_volume("music", 0.0 if so.volume.music > 0 else .6)], ["Geräusche", on.call(so.volume.effects > 0), func(): so.set_volume("effects", 0.0 if so.volume.effects > 0 else .8)], ["Auto-Abriss", on.call(s.tidy), func(): s.tidy = not s.tidy], ["Katastrophen", on.call(s.disasters), func(): s.disasters = not s.disasters], ["Alle Einstellungen …", "", toggle.bind("options", true)]]
+		3:
+			var out := []
+			for k in Sim.DISASTERS: out.append([Sim.DISASTERS[k], "", s.strike.bind(k)])
+			return out
+		4: return [["Stadt", "", toggle.bind("city", true)], ["Kasse", "", toggle.bind("budget", true)], ["Gesetze", "", toggle.bind("laws", true)], ["Punkte", "", toggle.bind("stars", true)], ["Nachbarstädte", "", toggle.bind("towns", true)], ["Übersichtskarte", "L", func(): show_map(not map_box.visible)], ["Nur die Stadt zeigen", "", show_all.bind(false)]]
+	return [["Zeitung lesen", "", toggle.bind("paper", true)], ["Meldungen", "", toggle.bind("voices", true)]]
+func pull_down(n: int) -> void:
+	pulled = n; catcher.visible = n >= 0; pull.visible = n >= 0
+	for k in pull_buttons.size(): var b: Button = pull_buttons[k]; b.modulate = Color.WHITE if n < 0 or k == n else Color(1, 1, 1, .7)
+	for c in pull.get_children(): pull.remove_child(c); c.queue_free()
+	if n < 0: return
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.custom_minimum_size.x = 210; pull.add_child(v)
+	for q in _pull_items(n):
+		var b := _button(v, q[0], func(): pull_down(-1); q[2].call()); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_stylebox_override("normal", box(Color.TRANSPARENT, 4, 7)); b.add_theme_stylebox_override("hover", box(BLUE, 4, 7)); b.add_theme_color_override("font_hover_color", Color("08202c"))
+		if q[1]: var l := _label(b, q[1], 14, SOFT); l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); l.offset_right = -8; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.custom_minimum_size.x = 120 + b.get_minimum_size().x
+	pull.position = Vector2(pull_buttons[n].global_position.x, 44); pull.reset_size()
+
+# --- toolbox on the left ------------------------------------------------
+
+func _toolbox() -> void:
+	var p := PanelContainer.new(); var sb := glass(8, 7); sb.content_margin_top = 0; sb.content_margin_bottom = 7; p.add_theme_stylebox_override("panel", sb); _dock(p, Control.PRESET_TOP_LEFT, Vector2(14, 58)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); p.add_child(v)
+	var grip := Control.new(); grip.custom_minimum_size.y = 14; v.add_child(grip); var gs := box(Color(1, 1, 1, .15), 0, 0); gs.corner_radius_top_left = 7; gs.corner_radius_top_right = 7; grip.draw.connect(func(): grip.draw_style_box(gs, Rect2(-6, 1, grip.size.x + 12, 13)))
+	var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 4); g.add_theme_constant_override("v_separation", 4); v.add_child(g)
+	var skin := {}
+	for q in [["normal", "knopf"], ["hover", "knopf_hell"], ["pressed", "knopf_an"], ["hover_pressed", "knopf_an"]]: var x := StyleBoxTexture.new(); x.texture = load("res://grafik/zeichen/%s.svg" % q[1]); x.set_content_margin_all(5); skin[q[0]] = x
 	for t in TOOLS:
-		var b := _button(g, t[1], choose.bind(t[0]), true); b.custom_minimum_size = Vector2(84, 58 if t[2] else 32); b.add_theme_font_size_override("font_size", 12); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.expand_icon = true
-		if t[2]: b.icon = thumb(t[2])
-		tool_buttons[t[0]] = b; b.tooltip_text = "%s, Taste %s" % [t[1], KEYS[t[0]]]
-		if t[2]: var l := _label(b, KEYS[t[0]], 10, Color(1, 1, 1, .5)); l.position = Vector2(6, 3); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.toggled.connect(func(on): l.modulate = Color(0, .15, .08) if on else Color.WHITE)
-	sub = PanelContainer.new(); _dock(sub, Control.PRESET_TOP_LEFT, Vector2(212, 58)); sub.hide()
-
-func _bottom() -> void:
-	var v := PanelContainer.new(); _dock(v, Control.PRESET_BOTTOM_LEFT, Vector2(14, -14)); var h := HBoxContainer.new(); v.add_child(h)
-	for q in VIEWS: view_buttons[q[0]] = _button(h, q[1], show_view.bind(q[0]), true)
-	view_buttons[""].button_pressed = true
-	var r := HBoxContainer.new(); _dock(r, Control.PRESET_BOTTOM_RIGHT, Vector2(-14, -14)); var pr := PanelContainer.new(); r.add_child(pr); var g := HBoxContainer.new(); pr.add_child(g)
+		var b := _pic(g, sym(t[2]), "%s, Taste %s" % [t[1], KEYS[t[0]]], choose.bind(t[0]), 46, 36, true); tool_buttons[t[0]] = b
+		for k in skin: b.add_theme_stylebox_override(k, skin[k])
+	var d := HBoxContainer.new(); d.alignment = BoxContainer.ALIGNMENT_CENTER; d.add_theme_constant_override("separation", 9); v.add_child(d)
 	for k in 3:
-		var c := Control.new(); c.custom_minimum_size = Vector2(18, 104); c.tooltip_text = "Nachfrage " + Sim.KIND_NAME[k]; g.add_child(c); bars.append(c)
+		var c := Control.new(); c.custom_minimum_size = Vector2(22, 80); d.add_child(c); bars.append(c)
 		c.draw.connect(func():
-			var d: float = main.sim.demand[k] / 2000.0; c.draw_rect(Rect2(0, 44, 18, 1), Color(1, 1, 1, .4)); c.draw_rect(Rect2(2, 44 - maxf(d, 0) * 42, 14, absf(d) * 42), main.ZONE_COLOR[k]); c.draw_string(root.theme.default_font, Vector2(4, 102), ["W", "G", "I"][k], HORIZONTAL_ALIGNMENT_LEFT, -1, 13))
-	var pm := PanelContainer.new(); r.add_child(pm); mini_map = TextureRect.new(); mini_map.custom_minimum_size = Vector2(208, 104); mini_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pm.add_child(mini_map)
+			var x := _wish(k); c.draw_style_box(box(Color(.02, .055, .08, .7), 3, 0), Rect2(0, 0, 22, 60)); c.draw_style_box(box(main.ZONE_COLOR[k], 2, 0), Rect2(2, 58 - 56 * maxf(x, .04), 18, 56 * maxf(x, .04)))
+			c.draw_string(root.theme.default_font, Vector2(0, 76), ["W", "G", "I"][k], HORIZONTAL_ALIGNMENT_CENTER, 22, 14, Color("eef3f2")))
+	sub = PanelContainer.new(); _dock(sub, Control.PRESET_BOTTOM_LEFT, Vector2(140, -120)); sub.custom_minimum_size.x = 372; sub.hide()
+	var st := PanelContainer.new(); _dock(st, Control.PRESET_TOP_LEFT, Vector2(140, 58)); st.custom_minimum_size = Vector2(230, 0); st.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); st.add_child(h); var w := VBoxContainer.new(); w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; w.add_theme_constant_override("separation", 0); h.add_child(w)
+	chip = _label(w, "", 16); chip_note = _label(w, "", 13, Color("7fe3a0")); season_pics.append(_image(h, "sun", 32))
+	worry = _label(w, "", 13, Color("ffc27a")); worry.hide()
+func _wish(k: int) -> float: return clampf(main.sim.demand[k] / 2000.0, -1, 1)
+func _image(p: Node, n: String, size: int) -> TextureRect:
+	var i := TextureRect.new(); i.texture = sym(n); i.custom_minimum_size = Vector2(size, size); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.size_flags_vertical = Control.SIZE_SHRINK_CENTER; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(i); return i
+func _chip() -> void: # what the mouse does right now
+	if not chip or not sub_title: return
+	var t := "Ansehen"; var note := "Läuft"
+	for q in TOOLS: if q[0] == current: t = q[1]
+	if GROUPS.has(current) or current in ["homes", "shops", "work"]:
+		if _choice: t += ": " + _choice[0]; note = _choice[1] if _choice[1] else note
+	chip.text = t
+	for q in VIEWS: if q[0] and q[0] == main.view: note = "Ansicht " + q[1]
+	chip_note.text = "*PAUSIERT*" if not main.speed else note
+
+# --- the two bars at the bottom -----------------------------------------
+
+func _pill(p: Node, wide := 1.0) -> HBoxContainer:
+	var b := PanelContainer.new(); var sb := box(Color(.03, .08, .11, .55), 6, 0); sb.set_border_width_all(1); sb.border_color = EDGE; sb.content_margin_left = 12; sb.content_margin_right = 12; b.add_theme_stylebox_override("panel", sb); b.custom_minimum_size.y = 32; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_stretch_ratio = wide; b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; p.add_child(b)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 8); b.add_child(h); return h
+func _hit(h: Control, tip: String, job: Callable) -> void: # the whole pill reacts
+	var b: Control = h.get_parent(); b.tooltip_text = tip; b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index == 1: main.sound.play("klick", .6); job.call())
+	b.mouse_entered.connect(func(): b.modulate = Color(1.25, 1.25, 1.25)); b.mouse_exited.connect(func(): b.modulate = Color.WHITE)
+func _bottom() -> void:
+	var p := PanelContainer.new(); var sb := glass(0, 0); sb.border_width_left = 0; sb.border_width_right = 0; sb.border_width_bottom = 0; p.add_theme_stylebox_override("panel", sb); hud.add_child(p); p.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); p.grow_vertical = Control.GROW_DIRECTION_BEGIN; p.offset_top = -106; p.offset_bottom = 0; p.offset_left = 0; p.offset_right = 0
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); p.add_child(v); var r1 := PanelContainer.new(); var hell := box(Color(.36, .5, .57, .22), 0, 0); hell.content_margin_left = 14; hell.content_margin_right = 14; r1.add_theme_stylebox_override("panel", hell); r1.custom_minimum_size.y = 56; v.add_child(r1)
+	var a := HBoxContainer.new(); a.add_theme_constant_override("separation", 10); r1.add_child(a); var night := Color(.03, .08, .11, .6)
+	var mb := _pic(a, sym("map"), "Übersichtskarte, Taste L", func(): show_map(not map_box.visible)); mb.add_theme_stylebox_override("normal", box(night, 20, 6))
+	rank_button = _button(a, "", func(): toggle("stars")); rank_button.custom_minimum_size = Vector2(130, 40); rank_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rank_button.alignment = HORIZONTAL_ALIGNMENT_LEFT; rank_button.add_theme_font_override("font", strong)
+	for q in [["normal", night], ["hover", Color(1, 1, 1, .16)], ["pressed", Color(1, 1, 1, .2)]]: var k := box(q[1], 20, 0); k.content_margin_left = 50; k.content_margin_right = 18; rank_button.add_theme_stylebox_override(q[0], k)
+	var star := sym("star"); rank_button.draw.connect(func():
+		var s: Sim = main.sim; var goal := 1.0; var o := Vector2(20, 20)
+		if s.reached < Sim.MILESTONES.size(): var from: int = Sim.MILESTONES[s.reached - 1][0] if s.reached else 0; goal = clampf(float(s.residents() - from) / (Sim.MILESTONES[s.reached][0] - from), 0, 1)
+		rank_button.draw_arc(o, 17.5, 0, TAU, 48, Color("3b4f5a"), 4, true); if goal > 0: rank_button.draw_arc(o, 17.5, -PI / 2, -PI / 2 + TAU * goal, 48, Color("9be24a"), 4, true)
+		rank_button.draw_texture_rect(star, Rect2(9.5, 9, 21, 21), false))
+	city_button = _button(a, "", func(): toggle("city")); city_button.custom_minimum_size = Vector2(162, 40); city_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var town := sym("town")
+	for q in [["normal", night], ["hover", Color(1, 1, 1, .16)], ["pressed", Color(1, 1, 1, .2)]]: city_button.add_theme_stylebox_override(q[0], box(q[1], 20, 0))
+	city_button.draw.connect(func():
+		city_button.draw_texture_rect(town, Rect2(10, 6, 28, 28), false)
+		for k in 3: var x := _wish(k); var y := 9 + k * 8.5; city_button.draw_style_box(box(Color(1, 1, 1, .12), 2, 0), Rect2(46, y, 102, 5.5)); city_button.draw_style_box(box(main.ZONE_COLOR[k], 2, 0), Rect2(46, y, 102 * maxf(x, .04), 5.5)))
+	bars.append(city_button); bars.append(rank_button)
+	var mid := HBoxContainer.new(); mid.alignment = BoxContainer.ALIGNMENT_CENTER; mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mid.add_theme_constant_override("separation", 5); a.add_child(mid)
+	for n in range(1, VIEWS.size()): var q: Array = VIEWS[n]; view_buttons[q[0]] = _pic(mid, sym(q[2]), "Ansicht %s, Shift + %d" % [q[1], n + 1], func(): show_view("" if main.view == q[0] else q[0]), 40, 30, true)
+	_pic(a, sym("coin"), "Kasse", func(): toggle("budget")); _pic(a, sym("law"), "Gesetze", func(): toggle("laws")); _pic(a, sym("town"), "Zustand der Stadt", func(): toggle("city"))
+	var cam_ := _pic(a, sym("cam"), "Nur die Stadt zeigen", show_all.bind(false)); cam_.add_theme_stylebox_override("normal", box(night, 20, 6))
+	var r2 := MarginContainer.new(); r2.size_flags_vertical = Control.SIZE_EXPAND_FILL; for e in ["left", "right"]: r2.add_theme_constant_override("margin_" + e, 14)
+	v.add_child(r2); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); r2.add_child(h)
+	var t := _pill(h, 1.05); t.get_parent().get_theme_stylebox("panel").content_margin_left = 1; t.get_parent().get_theme_stylebox("panel").content_margin_right = 1; play_button = _pic(t, load("res://grafik/zeichen/pause.svg"), "", pause, 30, 16); date_label = _label(t, "", 15); date_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; date_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tempo_button = _pic(t, null, "Tempo, Tasten 1 bis 3", func(): set_speed(main.speed % 3 + 1), 44, 30); tempo_button.custom_minimum_size.y = 30
+	tempo_button.draw.connect(func(): for n in 3: tempo_button.draw_colored_polygon(PackedVector2Array([Vector2(7 + n * 10, 9), Vector2(17 + n * 10, 15), Vector2(7 + n * 10, 21)]), Color(BLUE, 1.0 if n < main.speed else .3)))
+	var z := _pill(h, .75); season_pics.append(_image(z, "sun", 22)); season_label = _label(z, "", 15)
+	var e := _pill(h, 1.5); _image(e, "bolt", 21); power_label = _label(e, "", 15); var gap := Control.new(); gap.custom_minimum_size.x = 6; e.add_child(gap); _image(e, "drop", 21); water_label = _label(e, "", 15); e.get_parent().tooltip_text = "Strom und Wasser: verbraucht / möglich"
+	var o := _pill(h, 1.0); place = _label(o, "", 15); place.clip_text = true; place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; place.size_flags_horizontal = Control.SIZE_EXPAND_FILL; place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hit(o, "Zustand der Stadt", func(): toggle("city"))
+	var w := _pill(h, .8); _image(w, "people", 22); pop_label = _label(w, "", 15); _hit(w, "Einwohner", func(): toggle("city"))
+	var m := _pill(h, 1.45); _image(m, "coin", 23); money_label = _label(m, "", 15); month_label = _label(m, "", 13); _hit(m, "Geld und Ergebnis im Monat", func(): toggle("budget"))
+	var g := _pill(h, 1.0); faces = Control.new(); faces.custom_minimum_size = Vector2(132, 26); faces.size_flags_vertical = Control.SIZE_SHRINK_CENTER; faces.mouse_filter = Control.MOUSE_FILTER_IGNORE; g.add_child(faces); _hit(g, "Stimmung", func(): toggle("city"))
+	faces.draw.connect(func(): var on := clampi(main.sim.approval / 20, 0, 4) if main.sim.residents() else -1; for n in 5: _face(Vector2(13 + n * 26.5, 13), n, n == on))
+	var rr := VBoxContainer.new(); rr.add_theme_constant_override("separation", 9); _dock(rr, Control.PRESET_BOTTOM_RIGHT, Vector2(-14, -122))
+	for q in [["dove", "voices", "Meldungen"], ["people", "city", "Bürger"], ["paper", "paper", "Zeitung"]]:
+		var b := _pic(rr, sym(q[0]), q[2], func(): toggle(q[1]), 44, 30); b.add_theme_stylebox_override("normal", box(Color("122630f0"), 22, 7)); b.add_theme_stylebox_override("hover", box(Color("345363"), 22, 7))
+		if q[1] != "city": var l := _label(b, "", 11, Color.WHITE); l.add_theme_stylebox_override("normal", _badge()); l.position = Vector2(29, -2); l.hide(); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; badges[q[1]] = l
+var place: Label
+var worry: Label ## what the city misses most
+func _badge() -> StyleBoxFlat: var s := box(Color("d9402f"), 8, 0); s.content_margin_left = 5; s.content_margin_right = 5; return s
+func _face(p: Vector2, n: int, on: bool) -> void:
+	var r := 12.0 if on else 9.5; var f := r / 11.0; var ink := Color("16222a"); faces.draw_circle(p, r, [Color("ef6a58"), Color("f09a4f"), Color("ffe08a"), Color("a8d85c"), Color("5cc98a")][n] if on else Color(.58, .64, .66, .36), true, -1, true)
+	for x in [-3.6, 3.6]: faces.draw_circle(p + Vector2(x, -2.8) * f, 1.4 * f, ink, true, -1, true)
+	var q := PackedVector2Array(); var bend: float = [-3.2, -1.6, 0.0, 1.8, 3.4][n]
+	for k in 9: var u := k / 4.0 - 1; q.append(p + Vector2(u * 5, 4.2 - bend * .5 + bend * (1 - u * u)) * f)
+	faces.draw_polyline(q, ink, 1.7 * f, true)
+
+# --- small map ----------------------------------------------------------
+
+func _map() -> void:
+	map_box = PanelContainer.new(); map_box.add_theme_stylebox_override("panel", glass(7, 7)); _dock(map_box, Control.PRESET_TOP_RIGHT, Vector2(-14, 58)); map_box.visible = settings.map
+	mini_map = TextureRect.new(); mini_map.custom_minimum_size = Vector2(260, 130); mini_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; map_box.add_child(mini_map)
 	mini_map.gui_input.connect(func(e):
-		if e is InputEventMouse and e.button_mask & 1: main.cam.position = Vector2((e.position.x / 208 - .5) * 128 * Sim.N, e.position.y / 104 * 64 * Sim.N - 190); main.move(Vector2.ZERO))
+		if e is InputEventMouse and e.button_mask & 1: main.cam.position = Vector2((e.position.x / mini_map.size.x - .5) * 128 * Sim.N, e.position.y / mini_map.size.y * 64 * Sim.N - 190); main.move(Vector2.ZERO))
 	frame = Control.new(); frame.mouse_filter = Control.MOUSE_FILTER_IGNORE; frame.clip_contents = true; mini_map.add_child(frame); frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.draw.connect(func(): var q: Rect2 = main.seen(); frame.draw_rect(Rect2((q.position.x / (128.0 * Sim.N) + .5) * 208, (q.position.y + 190) / (64.0 * Sim.N) * 104, q.size.x / (128.0 * Sim.N) * 208, q.size.y / (64.0 * Sim.N) * 104), Color.WHITE, false, 1.5))
+	frame.draw.connect(func(): var q: Rect2 = main.seen(); var z := mini_map.size; frame.draw_rect(Rect2((q.position.x / (128.0 * Sim.N) + .5) * z.x, (q.position.y + 190) / (64.0 * Sim.N) * z.y, q.size.x / (128.0 * Sim.N) * z.x, q.size.y / (64.0 * Sim.N) * z.y), Color.WHITE, false, 1.5))
+func show_map(on: bool) -> void: map_box.visible = on; keep("map", on); _map_mark = []; wait = 0; _place_map()
+func _place_map() -> void: # a tall panel on the right pushes the map aside
+	var x := -14.0 if not side_panel.visible else -394.0; map_box.offset_left = x; map_box.offset_right = x
+func show_all(on: bool) -> void: # false: nothing but the city
+	photo = not on; hud.visible = on; cost.hide()
+	if photo: let_go(); toast("Ein Klick zeigt alles wieder", true)
 
 # --- new city -----------------------------------------------------------
 
-var founding: Control
-var new_map := {"kind": "river", "seed": 1, "hills": .5, "water": .5, "trees": .5, "level": "easy", "size": 128}
+var founding: Control ## menu or question above the city, keeps clicks away from the map
+var new_map := {"kind": "river", "seed": 11, "hills": .4, "water": .5, "trees": .5, "level": "easy", "size": 128}
 var draft := {}
 var _old_speed := 1
 
-func found() -> void:
-	if founding: return
-	open = ""; _side(); _old_speed = main.speed; set_speed(0); new_map.seed = randi() % 1000000
-	founding = ColorRect.new(); founding.color = Color(.02, .07, .1, .55); root.add_child(founding); founding.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT) # also keeps clicks away from the map
-	var mid := CenterContainer.new(); founding.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", box(DARK, 14, 18)); mid.add_child(card)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); card.add_child(h)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 7); v.custom_minimum_size.x = 270; h.add_child(v); _label(v, "Neue Stadt", 20)
-	var group := ButtonGroup.new()
-	for k in MapMaker.KINDS:
-		var b := _button(v, "%s\n%s" % MapMaker.KINDS[k], func(): new_map.kind = k; _preview(), true); b.button_group = group; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13); b.set_pressed_no_signal(k == new_map.kind)
-	for q in [["hills", "Berge"], ["water", "Wasser"], ["trees", "Bäume"]]:
-		var r := HBoxContainer.new(); v.add_child(r); _label(r, q[1]).custom_minimum_size.x = 70
-		var sl := HSlider.new(); sl.max_value = 1; sl.step = .1; sl.value = new_map[q[0]]; sl.custom_minimum_size = Vector2(190, 22); r.add_child(sl); sl.value_changed.connect(func(x): new_map[q[0]] = x; _preview())
-	var sizes := HBoxContainer.new(); v.add_child(sizes); _label(sizes, "Größe").custom_minimum_size.x = 70; var one := ButtonGroup.new()
-	for q in [[128, "Klassisch"], [256, "Groß, 4×"]]: var b := _button(sizes, q[1], func(): new_map.size = q[0]; _preview(), true); b.button_group = one; b.set_pressed_no_signal(q[0] == new_map.size)
-	var w := VBoxContainer.new(); w.add_theme_constant_override("separation", 10); h.add_child(w)
-	var pic := TextureRect.new(); pic.custom_minimum_size = Vector2(560, 320); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; w.add_child(pic); founding.set_meta("pic", pic)
-	var r1 := HBoxContainer.new(); w.add_child(r1); _button(r1, "Andere Karte würfeln", func(): new_map.seed = randi() % 1000000; _preview())
-	var gap := Control.new(); gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(gap); var hard := ButtonGroup.new()
-	var rules := Label.new(); rules.text = LEVEL_NOTE[new_map.level]
-	for k in Sim.LEVELS: var b := _button(r1, "%s, %s $" % [Sim.LEVELS[k][0], num(Sim.LEVELS[k][1])], func(): new_map.level = k; rules.text = LEVEL_NOTE[k], true); b.button_group = hard; b.set_pressed_no_signal(k == new_map.level)
-	w.add_child(rules)
-	_label(w, "Das Gelände kannst du kostenlos umformen, bis du das erste Mal baust.", 13, Color("a8bcc2"))
-	var r2 := HBoxContainer.new(); r2.alignment = BoxContainer.ALIGNMENT_END; w.add_child(r2)
-	var played: bool = main.sim.history.size() + main.sim.residents() > 0
-	_button(r2, "Abbrechen", close_founding)
-	var go := _button(r2, "Neu gründen, jetzige Stadt aufgeben" if played else "Stadt gründen", func(): main.new_city(new_map.level, draft); close_founding(); guide_off = false; guide_mark = ""; choose("look"); show_view(""); set_speed(1))
-	go.add_theme_stylebox_override("normal", box(Color("2f9e5b"), 7, 9)); go.add_theme_stylebox_override("hover", box(Color("38b86b"), 7, 9)); _preview()
+func open_menu(page := "start") -> void:
+	if founding and founding != menu: return
+	if not founding: _old_speed = main.speed if main.playing else 1; set_speed(0); let_go(); pull_down(-1); main.store(true)
+	if not menu: menu = preload("res://menue.gd").new(); menu.ui = self; menu.main = main; root.add_child(menu); menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); root.move_child(toast_label, -1)
+	founding = menu; menu.show(); hud.hide(); guide_box.hide(); cost.hide(); main.fit(); menu.go(page)
+func leave_menu() -> void: # back to the city
+	founding = null; menu.hide(); hud.show(); main.fit(); main.show(); set_speed(_old_speed); refresh()
+func found() -> void: open_menu("new")
+func escape() -> void:
+	if pulled >= 0: pull_down(-1)
+	else: let_go()
+func fresh() -> void: # another city is on the table
+	bubbles.clear(); heard = main.sim.feed[0] if main.sim.feed else null; _bubbles(); city_month = -1; sum_day = -1; used = {}; guide_mark = ""; open = ""; _side()
+	for k in badges: badges[k].text = ""; badges[k].hide()
+	if current != "look": choose("look")
+	show_view("")
+
+## Shared by the start menu and the panel of the running city.
+func options(v: Node, in_city: bool) -> void:
+	var so: Sound = main.sound; var s: Sim = main.sim
+	for b in Sound.NAMES: _slide(v, Sound.NAMES[b], so.volume[b], .05, func(x): so.set_volume(b, x))
+	if so.has_classic(): _switch(v, "Klang von früher", so.classic, func(x): so.set_classic(x)).tooltip_text = "Die alten Töne von deinem Mac"
+	_label(v, "Größe der Anzeige", 13, SOFT); _pickone(v, [[0, "Klein"], [1, "Normal"], [2, "Groß"]], settings.size, func(x): keep("size", x); main.fit())
+	_switch(v, "Vollbild", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, func(x): keep("full", x); DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if x else DisplayServer.WINDOW_MODE_WINDOWED))
+	if not in_city: return
+	_label(v, "Diese Stadt", 13, SOFT); _switch(v, "Zufällige Katastrophen", s.disasters, func(x): s.disasters = x); _switch(v, "Auto-Abriss", s.tidy, func(x): s.tidy = x).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
+	var h := HBoxContainer.new(); v.add_child(h); _button(h, "Nächstes Lied", so.skip); _button(h, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("options"))
 
 func _ask(title: String, text: String) -> VBoxContainer: # a question in the middle, the city waits
 	open = ""; _side(); _old_speed = main.speed; set_speed(0)
@@ -194,12 +377,10 @@ func _treaties(v: Node, d: int, done: Callable) -> void:
 			else: toast("Dafür brauchst du %s $" % num(Sim.TREATY_PRICE)), true)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13); b.set_pressed_no_signal(s.treaties.get(d, "") == k)
 
-func close_founding() -> void:
+func close_founding() -> void: # Esc and every way out of a question or the menu
 	if not founding: return
-	founding.queue_free(); founding = null; draft = {}; set_speed(_old_speed)
-
-func _preview() -> void:
-	draft = MapMaker.make(new_map.kind, new_map.seed, new_map.hills, new_map.water, new_map.trees, new_map.size); founding.get_meta("pic").texture = ImageTexture.create_from_image(relief(draft))
+	if founding == menu: menu.back(); return
+	founding.queue_free(); founding = null; set_speed(_old_speed)
 
 static func relief(map: Dictionary) -> Image: # small picture of a landscape, back to front
 	var im := Image.create(1120, 640, false, Image.FORMAT_RGBA8); var n: int = map.size; var w := n + 1; var f := 128.0 / n; var big := n > 128
@@ -244,11 +425,14 @@ func _paint_map(rows := 104) -> void:
 func signed(n: int) -> String: return ("+" if n > 0 else "") + num(n)
 func typing() -> bool: return get_viewport().gui_get_focus_owner() is LineEdit
 func set_speed(n: int) -> void:
-	main.speed = n
-	for k in 4: speed_buttons[k].set_pressed_no_signal(k == n)
+	if n: _tempo = n
+	main.speed = n; play_button.icon = load("res://grafik/zeichen/%s.svg" % ("pause" if n else "weiter")); play_button.tooltip_text = "Pause, Leertaste" if n else "Weiter, Leertaste"; tempo_button.queue_redraw(); _chip()
+var _tempo := 1 ## speed before the pause
+func pause() -> void: set_speed(0 if main.speed else _tempo)
 func show_view(v: String) -> void:
 	main.set_view(v)
 	for k in view_buttons: view_buttons[k].set_pressed_no_signal(k == v)
+	_chip()
 
 func choose(t: String) -> void:
 	if t == "undo" or t == "redo":
@@ -259,19 +443,21 @@ func choose(t: String) -> void:
 	current = t; cost.hide()
 	for k in tool_buttons: tool_buttons[k].set_pressed_no_signal(k == t)
 	for c in sub.get_children(): sub.remove_child(c); c.queue_free()
-	var v := VBoxContainer.new(); sub.add_child(v); sub.size = Vector2.ZERO; sub.visible = t in ["homes", "shops", "work", "district"] or GROUPS.has(t)
+	var v := _head(sub, "", "", let_go, "Schließen, Esc"); sub_title = v.get_meta("title"); sub.visible = t != "look"
+	for q in TOOLS: if q[0] == t: sub_title.text = q[1]; v.get_meta("pic").texture = sym(q[2]); v.get_meta("pic").show()
+	if HINTS.has(t): _label(v, HINTS[t])
 	match t:
 		"homes", "shops", "work":
 			var k := ["homes", "shops", "work"].find(t); var list := []
-			for g in 3: list.append(["zone", "%s, %d $ je Feld\n%s" % [Sim.GRADES[g].capitalize(), Sim.ZONE_PRICE[g], DENSITY[k][g][0]], {"zone": Sim.zone_for(k, g)}, DENSITY[k][g][1]])
+			for g in 3: list.append(["zone", "%s, %d $ je Feld" % [DENSITY[k][g][2], Sim.ZONE_PRICE[g]], {"zone": Sim.zone_for(k, g)}, DENSITY[k][g][1], DENSITY[k][g][0]])
 			_choices(v, list)
 		"district": _districts(v); show_view("district")
 		_:
 			if GROUPS.has(t): _choices(v, GROUPS[t])
 			else: main.set_tool(t)
-	if t in ["homes", "shops", "work", "tree", "green", "district"]: _label(v, "Shift + Klick füllt den ganzen Block", 12, Color("a8bcc2"))
-	elif t in ["roads", "transit"]: _label(v, "Shift + Klick baut am letzten Ende weiter", 12, Color("a8bcc2"))
-	sub.reset_size.call_deferred()
+	if t in ["homes", "shops", "work", "tree", "green", "district"]: _label(v, "Shift + Klick füllt den ganzen Block", 12, SOFT)
+	elif t in ["roads", "transit"]: _label(v, "Shift + Klick baut am letzten Ende weiter", 12, SOFT)
+	sub.reset_size.call_deferred(); _chip()
 	if t != "district" and main.view == "district": show_view("")
 
 func let_go() -> void: # tool, selection and side panel
@@ -312,31 +498,38 @@ func pipette(i: int) -> void:
 var wanted := [] ## tool and options the pipette asks for
 
 var used := {} ## what was chosen last in each group
+var sub_title: Label
+var _choice := [] ## name and price of the chosen thing
+## Tabs with the names, below them picture, price and note of the chosen one.
 func _choices(v: VBoxContainer, list: Array) -> void:
-	var group := ButtonGroup.new(); var picked := false; var first: int = used.get(current, 0)
+	var group := ButtonGroup.new(); var picked := false; var first: int = used.get(current, 0); var tool_name := sub_title.text
+	var grid := GridContainer.new(); grid.columns = mini(list.size(), 3 if list.size() in [3, 5, 6, 9] else 4); v.add_child(grid)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 14); v.add_child(row); var pic_box := PanelContainer.new(); pic_box.add_theme_stylebox_override("panel", box(Color(1, 1, 1, .07), 5, 4)); row.add_child(pic_box)
+	var pic := TextureRect.new(); pic.custom_minimum_size = Vector2(108, 74); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic_box.add_child(pic)
+	var facts := VBoxContainer.new(); facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL; facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(facts)
+	var price_row := HBoxContainer.new(); facts.add_child(price_row); var what := _label(price_row, "Preis", 14, SOFT); what.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var price := _label(price_row, ""); var text := _label(facts, ""); text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; text.custom_minimum_size.x = 212
 	if first and not main.sim.has(list[first][0]): first = 0
 	for n in list.size():
 		var q: Array = list[n]; var id: String = q[0]; var ok: bool = main.sim.has(id); var o: Dictionary = q[2] if q.size() > 2 else {}
-		var text: String = q[1] if q.size() > 1 else "%s, %s $" % [Sim.THINGS[id].name, num(Sim.THINGS[id].price)]; var note: String = NOTES.get(id, "")
+		var parts: PackedStringArray = (q[1] if q.size() > 1 else "%s, %s $" % [Sim.THINGS[id].name, num(Sim.THINGS[id].price)]).split(", "); var name_ := parts[0]; var cost_ := parts[1] if parts.size() > 1 else ""; var note: String = q[4] if q.size() > 4 else NOTES.get(id, "")
 		if Sim.THINGS.has(id):
 			var th: Dictionary = Sim.THINGS[id]; note = th.note
 			if th.has("gift"):
-				text = th.name if not th.price else text
+				if not th.price: cost_ = "geschenkt"
 				if not ok: note = "Ab %s Einwohnern" % num(th.gift)
 				elif not th.price and main.sim.built.has(id): note = "Steht schon in der Stadt"
 			if th.has("power"): note += "\nStrom für %s kleine Häuser" % num(th.power)
 			if th.has("upkeep"): note += ", %d $ im Jahr" % th.upkeep
-		var th_power: bool = Sim.THINGS.has(id) and Sim.THINGS[id].has("power")
 		if not ok and Sim.UNLOCKS.has(id): note = "Gesperrt: %d Punkt%s" % [Sim.UNLOCKS[id][1], "" if Sim.UNLOCKS[id][1] == 1 else "e"]
-		var pic: String = q[3] if q.size() > 3 else ("b%d" % Sim.THINGS[id].tile if Sim.THINGS.has(id) else "")
-		var b := _button(v, text + ("\n" + note if note else ""), func():
-			if main.sim.has(id): used[current] = n; main.set_tool(id, o)
+		var art_: String = q[3] if q.size() > 3 else ("b%d" % Sim.THINGS[id].tile if Sim.THINGS.has(id) else "")
+		var show_ := func(): pic.texture = thumb(art_) if art_ else null; pic_box.visible = art_ != ""; price.text = cost_; price_row.visible = cost_ != ""; text.text = note; sub_title.text = "%s / %s" % [tool_name, name_]; _choice = [name_, cost_]; _chip()
+		var b := _button(grid, name_, func():
+			if main.sim.has(id): used[current] = n; main.set_tool(id, o); show_.call()
 			elif Sim.UNLOCKS.has(id): toast("Erst mit Punkten freischalten"); toggle("stars", true); choose(current)
 			else: toast(note); choose(current), true)
-		b.button_group = group; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13); b.modulate.a = 1.0 if ok else .6
-		if pic: b.icon = thumb(pic, true); b.expand_icon = true; b.add_theme_constant_override("icon_max_width", 46); b.custom_minimum_size = Vector2(400 if note.length() > 34 and not th_power else 270, 50)
-		if ok and not picked and (n >= first if not wanted else id == wanted[0] and o == wanted[1]): picked = true; b.button_pressed = true; main.set_tool(id, o); used[current] = n
-	if not picked: main.set_tool("look")
+		b.button_group = group; b.add_theme_font_size_override("font_size", 13); b.modulate.a = 1.0 if ok else .5; b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.tooltip_text = note if not ok else ""
+		if ok and not picked and (n >= first if not wanted else id == wanted[0] and o == wanted[1]): picked = true; b.button_pressed = true; main.set_tool(id, o); used[current] = n; show_.call()
+	if not picked: main.set_tool("look"); row.hide()
 
 func _districts(v: VBoxContainer) -> void:
 	var group := ButtonGroup.new()
@@ -361,7 +554,9 @@ func show_cost(p: Vector2, plan: Dictionary) -> void:
 	cost.size = Vector2.ZERO; cost.position = p + Vector2(18, 18)
 
 func toast(t: String, good := false) -> void: toast_label.add_theme_stylebox_override("normal", box(Color("24704af5") if good else Color("a8322af5"), 8, 10)); toast_label.text = t; toast_label.size = Vector2.ZERO; toast_label.position = Vector2((root.size.x - toast_label.get_minimum_size().x) / 2, 64); toast_label.show(); toast_left = 3.0
-func save_city() -> void: toast("Gespeichert" if main.sim.save(main.SAVE) else "Speichern hat nicht geklappt")
+func save_city() -> void:
+	if main.store(): toast("%s ist gespeichert" % main.sim.title, true)
+	else: toast("Speichern hat nicht geklappt")
 
 func toggle(what: String, force := false) -> void:
 	open = "" if open == what and not force else what; _side()
@@ -372,32 +567,21 @@ func show_info(i: int) -> void:
 
 func _side() -> void:
 	for c in side_panel.get_children(): side_panel.remove_child(c); c.queue_free()
-	side_panel.visible = open != ""; feed_box.visible = open == ""
+	side_panel.visible = open != ""; feed_box.visible = open == ""; _place_map(); if badges.has(open): badges[open].text = ""; badges[open].hide()
 	if not open: return
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 7); side_panel.add_child(v); side_panel.reset_size.call_deferred(); var s: Sim = main.sim
+	var v := _head(side_panel, "", "", func(): if open == "info": main.select(-1) else: toggle(open), "Schließen, Esc"); v.add_theme_constant_override("separation", 4); side_panel.reset_size.call_deferred(); var s: Sim = main.sim
 	match open:
-		"menu":
-			_title(v, "Version %s" % VERSION); _button(v, "Speichern", save_city)
-			_button(v, "Laden", func():
-				if FileAccess.file_exists(main.SAVE) and s.restore(main.SAVE): main.sound.forget(); main.redraw_all(); choose("look"); toggle("menu"); toast("Geladen")
-				else: toast("Kein Spielstand gefunden"))
-			if FileAccess.file_exists(main.AUTO): _button(v, "Weiterspielen, wo du warst", func():
-				if s.restore(main.AUTO): main.sound.forget(); main.saved_year = s.month() / 12; main.redraw_all(); choose("look"); toggle("menu"); toast("Weiter geht's"))
-			_button(v, "Neue Stadt …", found)
-			var c := _button(v, "Zufällige Katastrophen: %s" % ("an" if s.disasters else "aus"), func(): s.disasters = not s.disasters; _side())
-			c.tooltip_text = "Brände, Stürme, Erdbeben, Hochwasser"
-			_label(v, "Katastrophe auslösen", 13, Color("a8bcc2")); var g := GridContainer.new(); g.columns = 3; v.add_child(g)
-			for k in Sim.DISASTERS: _button(g, Sim.DISASTERS[k], func(): s.strike(k); toggle("menu"))
-			_label(v, "Ton", 13, Color("a8bcc2")); var so: Sound = main.sound
-			for b in Sound.NAMES:
-				var r := HBoxContainer.new(); v.add_child(r); _label(r, Sound.NAMES[b]).custom_minimum_size.x = 100
-				var sl := HSlider.new(); sl.max_value = 1; sl.step = .05; sl.value = so.volume[b]; sl.custom_minimum_size = Vector2(150, 20); r.add_child(sl); sl.value_changed.connect(func(x): so.set_volume(b, x))
-			var hs := HBoxContainer.new(); v.add_child(hs)
-			if so.has_classic(): _button(hs, "Klang: %s" % ("Nostalgie" if so.classic else "Modern"), func(): so.set_classic(not so.classic); _side()).tooltip_text = "Schaltet auf die alten Töne von deinem Mac um"
-			_button(hs, "Nächstes Lied", func(): so.skip())
-			_button(v, "Tasten zeigen (F1)", func(): toggle("keys")); _button(v, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("menu"))
+		"options": _title(v, "Einstellungen"); options(v, true)
+		"voices", "paper":
+			_title(v, "Meldungen" if open == "voices" else "Zeitung"); var some := 0
+			for m in s.feed:
+				if is_event(m) != (open == "paper") or some >= 7: continue
+				some += 1; _label(v, _when(m.day), 12, SOFT); var b := _button(v, m.text, func(): if m.cell >= 0: main.jump(m.cell)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13)
+			if not some: _label(v, "Noch ist es still in %s." % s.title if open == "voices" else "Die erste Ausgabe kommt bald.")
 		"city":
-			_title(v, "Stadt"); _row(v, "Zufriedenheit", "%d %%" % s.approval)
+			_title(v, "Stadt"); var called := LineEdit.new(); called.text = s.title; called.max_length = 24; called.tooltip_text = "Stadtname ändern"; v.add_child(called)
+			called.text_changed.connect(func(t): s.title = t.strip_edges() if t.strip_edges() else "Meine Stadt"; refresh()); called.text_submitted.connect(func(_t): called.release_focus())
+			_row(v, "Zufriedenheit", "%d %%" % s.approval)
 			for q in s.city_needs(): _bar(v, q[0], q[1])
 			_row(v, "Einwohner", num(s.residents())); _row(v, "Arbeitsplätze", num((s.units[1] + s.units[2]) * 10)); _row(v, "Leere Wohnungen", num(s.empty_homes * 10))
 			if s.riders: _row(v, "Fahrgäste im Monat", num(s.riders))
@@ -407,8 +591,8 @@ func _side() -> void:
 					var most := 1.0
 					for n in 18: most = maxf(most, s.ages[n])
 					for n in 18: py.draw_rect(Rect2(44, 122 - n * 7, 222 * s.ages[n] / most, 6), Color("e08a4f").lerp(Color("5cc98a"), clampf((s.wits[n] - 60) / 60, 0, 1)))
-					for n in [0, 4, 13]: py.draw_string(root.theme.default_font, Vector2(0, 129 - n * 7), ["Kinder", "", "", "", "ab 20"][n] if n < 5 else "ab 65", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("a8bcc2")))
-				_label(v, "Grün: gut gebildet. Orange: wenig Schule.", 12, Color("a8bcc2"))
+					for n in [0, 4, 13]: py.draw_string(root.theme.default_font, Vector2(0, 129 - n * 7), ["Kinder", "", "", "", "ab 20"][n] if n < 5 else "ab 65", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, SOFT))
+				_label(v, "Grün: gut gebildet. Orange: wenig Schule.", 12, SOFT)
 				_row(v, "Kinder, Rentner", "%d %%, %d %%" % [roundi(s.share(0, 3) * 100), roundi(s.share(13, 17) * 100)]); _row(v, "Lebenserwartung", "%d Jahre" % s.lifespan)
 			var pair := HBoxContainer.new(); v.add_child(pair); _button(pair, "Nachbarstädte", func(): toggle("towns"))
 			_button(pair, "Auto-Abriss: %s" % ("an" if s.tidy else "aus"), func(): s.tidy = not s.tidy; _side()).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
@@ -418,7 +602,7 @@ func _side() -> void:
 		"keys":
 			_title(v, "Tasten")
 			for q in HELP: _row(v, q[1], q[0])
-			_label(v, "Die Taste für jedes Werkzeug steht auf seinem Knopf.", 12, Color("a8bcc2"))
+			_label(v, "Zeig mit der Maus auf ein Werkzeug, dann siehst du seine Taste.", 12, SOFT)
 		"towns":
 			_title(v, "Nachbarstädte")
 			for d in 4:
@@ -427,7 +611,7 @@ func _side() -> void:
 					if not s.joined[d]: _label(v, "Der Weg ist unterbrochen.", 13, Color("ffc27a"))
 					elif s.treaties[d] == "goods": _label(v, "Bringt %s $ im Jahr" % num(s.goods_money() / maxi(s.deals("goods"), 1)), 13, Color("8fe0ae"))
 				if s.joined[d]: _treaties(v, d, _side)
-				elif not s.treaties.has(d): _label(v, "Baue eine Straße zum Kartenrand.", 13, Color("a8bcc2"))
+				elif not s.treaties.has(d): _label(v, "Baue eine Straße zum Kartenrand.", 13, SOFT)
 		"laws":
 			_title(v, "Gesetze")
 			for k in Sim.LAWS:
@@ -442,23 +626,23 @@ func _side() -> void:
 				sums.total.text = "%s $" % signed(g.total); sums.total.add_theme_color_override("font_color", Color("ff9d8f") if g.total < 0 else Color("8fe0ae")); sum_day = -1
 				var left: int = s.money * 12 / -g.total if g.total < 0 else 0
 				sums.hint.text = "Dein Geld reicht noch %d Monate." % maxi(left, 0) if g.total < 0 else "Geld kommt jeden Monat."
-			_label(v, "Steuern", 13, Color("a8bcc2"))
+			_label(v, "Steuern", 13, SOFT)
 			for k in 3:
 				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.KIND_NAME[k]).custom_minimum_size.x = 80
 				var sl := HSlider.new(); sl.max_value = 20; sl.value = s.tax[k]; sl.custom_minimum_size = Vector2(100, 20); h.add_child(sl); sums[k] = _label(h, "")
 				sl.value_changed.connect(func(x): s.tax[k] = int(x); tell.call())
-			_label(v, "7 % ist neutral. Darunter wächst die Stadt schneller.", 12, Color("a8bcc2"))
-			_label(v, "Ausgaben", 13, Color("a8bcc2"))
+			_label(v, "7 % ist neutral. Darunter wächst die Stadt schneller.", 12, SOFT)
+			_label(v, "Ausgaben", 13, SOFT)
 			for k in Sim.FUNDS:
 				if not f[k] and s.funds[k] == 100: continue
 				var h := HBoxContainer.new(); v.add_child(h); _label(h, Sim.FUNDS[k], 13).custom_minimum_size.x = 112
 				var sl := HSlider.new(); sl.max_value = 120; sl.step = 10; sl.value = s.funds[k]; sl.custom_minimum_size = Vector2(96, 20); h.add_child(sl); sums[k] = _label(h, "", 13)
 				sl.value_changed.connect(func(x): s.funds[k] = int(x); tell.call())
 			for q in [["Straßen, Schienen", "roads"], ["Gesetze", "laws"], ["Stromhandel", "trade"], ["Nachbarstädte", "goods"], ["Zinsen", "loans"], ["Ergebnis", "total"]]:
-				if f[q[1]] or q[1] == "total": var h := HBoxContainer.new(); v.add_child(h); _label(h, q[0], 14, Color("a8bcc2")).size_flags_horizontal = Control.SIZE_EXPAND_FILL; sums[q[1]] = _label(h, "", 14 if q[1] != "total" else 17)
-			sums["hint"] = _label(v, "", 12, Color("a8bcc2")); f["hint"] = ""
+				if f[q[1]] or q[1] == "total": var h := HBoxContainer.new(); v.add_child(h); _label(h, q[0], 14, SOFT).size_flags_horizontal = Control.SIZE_EXPAND_FILL; sums[q[1]] = _label(h, "", 14 if q[1] != "total" else 17)
+			sums["hint"] = _label(v, "", 12, SOFT); f["hint"] = ""
 			tell.call()
-			_label(v, "Kredit: %d %% Zinsen, das sind %s $ im Jahr" % [s.next_interest(), num(s.next_interest() * 100)], 12, Color("a8bcc2"))
+			_label(v, "Kredit: %d %% Zinsen, das sind %s $ im Jahr" % [s.next_interest(), num(s.next_interest() * 100)], 12, SOFT)
 			var hl := HBoxContainer.new(); v.add_child(hl)
 			_button(hl, "10.000 $ leihen", func():
 				if s.borrow(): _side()
@@ -468,7 +652,7 @@ func _side() -> void:
 				else: toast("Dafür brauchst du 10.000 $"))
 		"stars":
 			_title(v, "Meilensteine"); _label(v, "Du hast %d Punkte." % s.points)
-			if s.reached < Sim.MILESTONES.size(): _label(v, "Nächster: %s ab %s Einwohnern" % [Sim.MILESTONES[s.reached][1], num(Sim.MILESTONES[s.reached][0])], 13, Color("a8bcc2"))
+			if s.reached < Sim.MILESTONES.size(): _label(v, "Nächster: %s ab %s Einwohnern" % [Sim.MILESTONES[s.reached][1], num(Sim.MILESTONES[s.reached][0])], 13, SOFT)
 			for k in Sim.UNLOCKS:
 				var u: Array = Sim.UNLOCKS[k]; var b := _button(v, "%s  %s" % [u[0], "frei" if s.has(k) else "%d Punkt%s" % [u[1], "" if u[1] == 1 else "e"]], func():
 					if s.unlock(k): choose(current); toggle("stars", true); refresh()
@@ -476,15 +660,13 @@ func _side() -> void:
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.modulate.a = 1.0 if s.has(k) or s.points >= u[1] else .6
 		"info": _info(v, s)
 
-func _title(v: Node, t: String) -> void:
-	var h := HBoxContainer.new(); v.add_child(h); _label(h, t, 17).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var b := _button(h, "×", func(): if open == "info": main.select(-1) else: toggle(open)); b.custom_minimum_size = Vector2(30, 0); b.tooltip_text = "Schließen, Esc"
+func _title(v: Node, t: String) -> void: v.get_meta("title").text = t
 func _bar(v: Node, t: String, n: int) -> void:
-	var h := HBoxContainer.new(); v.add_child(h); _label(h, t, 13, Color("a8bcc2")).custom_minimum_size.x = 100; var c := Control.new(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c)
+	var h := HBoxContainer.new(); v.add_child(h); _label(h, t, 13, SOFT).custom_minimum_size.x = 100; var c := Control.new(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c)
 	c.draw.connect(func(): var y := c.size.y / 2 - 4; c.draw_style_box(box(Color(1, 1, 1, .12), 4, 0), Rect2(0, y, c.size.x, 8)); c.draw_style_box(box(tone(n), 4, 0), Rect2(0, y, maxf(8, c.size.x * n / 100.0), 8)))
 static func tone(n: int) -> Color: return Color("5cc98a") if n >= 60 else Color("f0b04f") if n >= 30 else Color("ef6a58")
 func _row(v: Node, a: String, b: String) -> void:
-	var h := HBoxContainer.new(); v.add_child(h); var l := _label(h, a, 14, Color("a8bcc2")); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _label(h, b)
+	var h := HBoxContainer.new(); v.add_child(h); var l := _label(h, a, 14, SOFT); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; _label(h, b)
 
 func _info(v: VBoxContainer, s: Sim) -> void:
 	var i: int = main.picked; var k := s.thing_at(i); var t := s.tile[i]; var name_ := "Freies Land"
@@ -508,7 +690,7 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	if s.stage[i]: _row(v, "Zustand", ["Bewohnt" if s.kind(i) == 0 else "In Betrieb", "Baustelle", "Steht leer"][s.state[i]]); _row(v, "Einwohner" if s.kind(i) == 0 else "Arbeitsplätze", str(s.crowd(i) * 10 if s.state[i] == Sim.OK else 0))
 	if s.stage[i]: _row(v, "Braucht Strom", "%d Einheiten" % (Sim.NEED[s.stage[i]] * s.side(i) ** 2))
 	if k and Sim.THINGS[k].has("power"): _row(v, "Leistung", "%d Einheiten" % s.supply(i))
-	if k: _label(v, Sim.THINGS[k].note, 13, Color("a8bcc2"))
+	if k: _label(v, Sim.THINGS[k].note, 13, SOFT)
 	if s.water_supply(i): _row(v, "Wasser", "%d Einheiten" % s.water_supply(i))
 	if k in ["station", "metro"]: _row(v, "Fahrgäste der Stadt", num(s.riders))
 	if s.fires.has(i): _label(v, "Es brennt!", 14, Color("ff9d8f"))
@@ -530,14 +712,33 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 			if s.extend(i): _side()
 			else: toast("Zu teuer"))
 
+## Fresh news pop up for a while, the rest waits behind the round buttons.
+static func is_event(m: Dictionary) -> bool:
+	var k: String = m.get("key", "")
+	for e in EVENTS: if k == e or k.begins_with(e) and (e in ["gift_"] or k.substr(e.length()).is_valid_int()): return true
+	return false
+func _when(d: int) -> String: return "%s %d" % [MONTHS[d / 25 % 12], 2000 + d / 300]
 func _feed() -> void:
+	var f: Array = main.sim.feed; var fresh_ := []
+	for m in f:
+		if is_same(m, heard): break
+		fresh_.append(m)
+	if fresh_.is_empty(): return
+	heard = f[0]; fresh_.reverse()
+	for m in fresh_:
+		bubbles.push_front({"m": m, "left": 14.0}); var k := "paper" if is_event(m) else "voices"
+		if open != k: badges[k].text = str(int(badges[k].text) + 1); badges[k].show()
+	if bubbles.size() > 3: bubbles.resize(3)
+	_bubbles()
+func _bubbles() -> void:
 	for c in feed_box.get_children(): feed_box.remove_child(c); c.queue_free()
-	for m in main.sim.feed.slice(0, 3):
-		if main.sim.day - m.day > 25 * 8: continue
-		var b := _button(feed_box, m.text, func(): if m.cell >= 0: main.jump(m.cell)); b.custom_minimum_size.x = 290; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_stylebox_override("normal", box(DARK, 8, 10))
+	for q in bubbles:
+		var m: Dictionary = q.m; var b := _button(feed_box, m.text, func(): bubbles.erase(q); _bubbles(); if m.cell >= 0: main.jump(m.cell)); b.custom_minimum_size.x = 300; b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_stylebox_override("normal", glass(8, 10)); b.add_theme_stylebox_override("hover", box(Color("345363"), 8, 10))
+	feed_box.reset_size()
 
 func _guide() -> void:
 	var s: Sim = main.sim
+	if founding: guide_box.hide(); return
 	if guide_off or s.residents() >= 200: guide_box.hide(); guide_off = true; return
 	var list := s.guide(); var mark := str(list)
 	if mark == guide_mark: guide_box.show(); return
@@ -552,30 +753,36 @@ func _guide() -> void:
 	guide_box.show(); guide_box.reset_size()
 
 func refresh() -> void:
-	var s: Sim = main.sim; var d := s.day
-	date_label.text = "%s %d" % [MONTHS[s.month() % 12], 2000 + s.month() / 12]; pop_label.text = "%s Einwohner" % num(s.residents())
-	power_label.text = "Strom %d / %d" % [s.power_use, s.power_max]; power_label.add_theme_color_override("font_color", Color("ffc27a") if s.power_max and s.power_use > s.power_max * .9 else Color("eef3f2"))
-	if s.day / 5 != sum_day or s.history.size() != sum_builds: sum_day = s.day / 5; sum_builds = s.history.size(); monthly = int(s.forecast().total / 12.0)
-	money_button.text = "%s $  %s im Monat" % [num(s.money), signed(monthly)]; money_button.add_theme_color_override("font_color", Color("ff9d8f") if s.money < 0 or monthly < 0 and s.money < -monthly * 12 else Color("eef3f2"))
+	var s: Sim = main.sim; var d := s.day; var m := s.month() % 12; var year := 2000 + s.month() / 12; var warn := Color("ffc27a"); var plain := Color("eef3f2")
 	if s.broke and not founding: _broke()
-	star_button.text = "%d Punkte" % s.points
-	water_label.text = "Wasser %d / %d" % [s.water_use, s.water_max]; water_label.add_theme_color_override("font_color", Color("ffc27a") if main.dry else Color("eef3f2"))
+	if hud.visible:
+		date_label.text = "%s %d" % [MONTHS[m], year]; pop_label.text = num(s.residents()); place.text = s.title; title_label.text = "%s %d · %s · " % [MONTH_NAMES[m], year, s.title]
+		var season: Array = SEASONS[(m + 1) / 3 % 4]; season_label.text = season[0]; for q in season_pics: q.texture = sym(season[1])
+		power_label.text = "%d / %d" % [s.power_use, s.power_max]; power_label.add_theme_color_override("font_color", warn if s.power_max and s.power_use > s.power_max * .9 else plain)
+		water_label.text = "%d / %d" % [s.water_use, s.water_max]; water_label.add_theme_color_override("font_color", warn if main.dry else plain)
+		if s.day / 5 != sum_day or s.history.size() != sum_builds: sum_day = s.day / 5; sum_builds = s.history.size(); monthly = int(s.forecast().total / 12.0)
+		var cash := "∞ $" if s.rich else "%s $" % num(s.money); var red := s.money < 0 or monthly < 0 and s.money < -monthly * 12
+		money_label.text = cash; money_label.add_theme_color_override("font_color", Color("ff9d8f") if red else plain); title_money.text = cash; title_money.add_theme_color_override("font_color", Color("ff9d8f") if red else Color("7fe3a0"))
+		month_label.text = signed(monthly); month_label.visible = not s.rich; month_label.add_theme_color_override("font_color", Color("ff9d8f") if monthly < 0 else Color("7fe3a0"))
+		rank_button.text = s.rank(); rank_button.tooltip_text = "%d Punkte frei" % s.points + (". Noch %s Einwohner bis: %s" % [num(Sim.MILESTONES[s.reached][0] - s.residents()), Sim.MILESTONES[s.reached][1]] if s.reached < Sim.MILESTONES.size() else "")
 	if s.month() != city_month or not s.day or not s.residents():
 		city_month = s.month(); var list := s.city_needs(); var low := 100; var word := ""
 		for q in list:
 			if q[1] < low: low = q[1]; word = q[2]
-		city_button.text = "Stadt" if not list or not s.residents() else "Stadt %d %%%s" % [s.approval, ": " + word if low < 45 else ""]; city_button.add_theme_color_override("font_color", tone(low).lightened(.25) if low < 45 and s.residents() else Color("eef3f2"))
+		var bad := low < 45 and s.residents() > 0; faces.get_parent().get_parent().tooltip_text = "Stimmung %d %%%s" % [s.approval, ": " + word if bad else ""] if s.residents() else "Noch wohnt hier niemand"; city_button.tooltip_text = "Nachfrage nach Wohnen, Gewerbe, Industrie%s" % ["\n" + word if bad else ""]
+		worry.text = word if bad else ""; worry.visible = bad; faces.queue_redraw()
 	_guide()
 	for b in bars: b.queue_redraw()
-	var mark := "%d %s %d" % [s.feed.size(), s.feed[0].text if s.feed else "", d / 200]
-	if mark != feed_mark: feed_mark = mark; _feed()
+	if s.feed and not is_same(s.feed[0], heard): _feed()
+	var old := bubbles.size(); bubbles = bubbles.filter(func(q): return q.left > 0); if old != bubbles.size(): _bubbles()
 
 func _process(dt: float) -> void:
 	wait -= dt; frame.queue_redraw()
 	if _map_row < 104: _paint_map(4)
 	if toast_left > 0: toast_left -= dt; toast_label.visible = toast_left > 0
 	if main.tool == "look": cost.hide()
+	if not founding: for q in bubbles: q.left -= dt
 	if wait <= 0:
 		wait = .4; refresh(); var mark := [main.sim.get_instance_id(), main.sim.day / 5, main.sim.history.size(), main.sim.money]
-		if _map_row >= 104 and mark != _map_mark: _map_row = 104 if not _map_im or _map_mark.is_empty() or mark[0] != _map_mark[0] else 0; _map_mark = mark; if _map_row: _map_row = 0; _paint_map()
+		if map_box.visible and hud.visible and _map_row >= 104 and mark != _map_mark: var other: bool = _map_mark.is_empty() or mark[0] != _map_mark[0]; _map_mark = mark; _map_row = 0; if other: _paint_map()
 		if open == "info" and main.sim.month() != info_month and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT): info_month = main.sim.month(); _side()

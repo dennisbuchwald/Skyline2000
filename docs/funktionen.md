@@ -14,6 +14,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 | Zonen | Leicht und dicht | Leicht, mittel und dicht mit eigenen Gebäuden: Dorf, Altstadt, Skyline | 0.9.0 |
 | Abrechnung | Einmal im Jahr | Jeden Monat | 0.6.0 |
 | Karte | 128 × 128 Felder | Dazu eine große Karte mit vierfacher Fläche | 0.7.0 |
+| Oberfläche | Menüleiste und Werkzeugkasten | Beides bleibt, dazu Leisten unten mit allen Werten der Stadt | 0.10.0 |
 
 ## Bauen
 
@@ -54,6 +55,14 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Tastatur:** WASD bewegt die Karte, jedes Werkzeug hat eine Taste, F1 zeigt alle. *(0.8.0)*
 - **Moderne Grafik:** Alle Gebäude sind neu gebaut, mit Schatten, Rauch und fließendem Wasser.
 - **Eigene Musik und Geräusche** mit getrennten Reglern. *(0.3.0)*
+
+- **Karten mit Namen:** Zehn feste Landschaften wie Silberfluss oder Steilküste, dazu die eigene Karte. *(0.10.0)*
+- **Viele Städte:** Jede Stadt hat Namen, Bild und eine eigene automatische Sicherung. *(0.10.0)*
+- **Freies Bauen:** Unbegrenztes Geld und alles freigeschaltet, wenn du magst. *(0.10.0)*
+- **Stimmungsbarometer:** Fünf Gesichter zeigen, wie zufrieden die Stadt ist. *(0.10.0)*
+- **Ansichten mit einem Klick:** Strom, Wasser, Verkehr und fünf weitere liegen unten in der Leiste. *(0.10.0)*
+- **Zeitung und Meldungen:** Alles zum Nachlesen, ein Klick springt zum Ort. *(0.10.0)*
+- **Nur die Stadt:** Ein Klick blendet die ganze Oberfläche aus. *(0.10.0)*
 
 ## Was klassisch bleibt
 

@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt.jpg)
 
-**Stand:** Version 0.9.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.10.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -34,9 +34,12 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 - **Nachbarstädte:** Straße zum Kartenrand bauen, Vertrag wählen
 - **Geld:** Steuern, Kredite, Gesetze, drei Schwierigkeitsgrade
 - **Gelände:** eigene Karten, Berge formen, Seen anlegen, zwei Kartengrößen
+- **Spielstände:** beliebig viele Städte, jede mit Name und Bild
 - **Katastrophen:** Feuer, Tornado, Erdbeben, Hochwasser und Ufo
 
 **Was ist neu gegenüber dem Klassiker?** Alle Unterschiede stehen in der [Funktionsliste](docs/funktionen.md).
+
+![Das Startmenü](docs/start.jpg)
 
 ![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys.jpg)
 
@@ -50,12 +53,13 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert kurz.
 | Shift bei Straßen | Am letzten Ende weiterbauen |
 | Tab | Nächste Auswahl im Werkzeug |
 | Esc, Rechtsklick | Werkzeug und Auswahl loslassen |
+| L | Übersichtskarte |
 | Leertaste, 1 bis 3 | Pause und Tempo |
 | Shift + 1 bis 9 | Ansichten wie Strom, Wasser, Verkehr |
 | ⌘Z, ⇧⌘Z, ⌘S | Zurück, vor, speichern |
 | F1 | Alle Tasten im Spiel zeigen |
 
-Die Taste für jedes Werkzeug steht auf seinem Knopf.
+Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 
 ## Aufbau
 
@@ -63,7 +67,8 @@ Die Taste für jedes Werkzeug steht auf seinem Knopf.
 | --- | --- |
 | `spiel/sim.gd` | Alle Regeln der Stadt, ohne Grafik |
 | `spiel/main.gd` | Zeichnen, Kamera, Maus und Tastatur |
-| `spiel/ui.gd` | Knöpfe und Fenster |
+| `spiel/ui.gd` | Oberfläche der laufenden Stadt |
+| `spiel/menue.gd` | Startmenü, neue Stadt, Spielstände |
 | `spiel/karten.gd` | Erzeugt neue Karten |
 | `spiel/boden.gd`, `boden.gdshader` | Gelände und Wasser |
 | `spiel/sound.gd` | Musik und Geräusche |
