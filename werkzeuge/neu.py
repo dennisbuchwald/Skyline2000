@@ -163,7 +163,7 @@ from wege import WEGE, plane
 def jobs():
     J = [('b%d' % i, (dichte.size(i) if i >= 320 else g.size(i)), (lambda i=i: make(i))) for i in (13, *range(112,256), *range(320,370))]; have = {j[0] for j in J} | {w[0] for w in WEGE}
     return J+WEGE+[j for j in render.jobs if j[0] not in have]
-if __name__ == '__main__':
+def main(jobs):
     a = sys.argv[sys.argv.index('--')+1:]; out = a[0]; os.makedirs(out, exist_ok=True); J = jobs(); k, n = (int(a[3]), int(a[4])) if len(a) > 4 else (0, 1)
     if a[1] != 'all': want = a[1].split(','); J = [j for j in J if j[0] in want or any(w.endswith('*') and j[0].startswith(w[:-1]) for w in want)]
     if len(a) > 5: J = [j for j in J if not os.path.exists(f'{out}/{j[0]}.json')]
@@ -179,3 +179,4 @@ if __name__ == '__main__':
         for o in obs: bpy.data.objects.remove(o)
         for m in list(bpy.data.meshes):
             if m.users == 0: bpy.data.meshes.remove(m)
+if __name__ == '__main__': main(jobs)

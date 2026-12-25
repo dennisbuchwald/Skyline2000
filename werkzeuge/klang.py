@@ -1,4 +1,4 @@
-"""Synthesises all music and sounds from scratch: python3 werkzeuge/klang.py OUTDIR. No samples, no third party material."""
+"""Synthesises all music and sounds from scratch: python3 werkzeuge/klang.py OUTDIR [PART ...]. No samples, no third party material."""
 import sys, os, subprocess, tempfile, wave, numpy as np
 from concurrent.futures import ProcessPoolExecutor
 SR = 44100; OUT = sys.argv[1] if len(sys.argv) > 1 else 'spiel/klang'
@@ -79,6 +79,13 @@ def effekte():
     for a in (0, .0): hits(s, a, fade(sum(np.sin(2*np.pi*f*t)+.4*np.sin(4*np.pi*f*t) for f in (311, 370, 466)), .05, .25))
     o.append(save('zug', room(band(s, 200, 2600), .6, 2.4), .3)); d = 5.; t = T(d); o.append(save('beben', fade(band(noise(d, 8), 20, 120)*np.minimum(1, t/.5)*np.exp(-np.maximum(0, t-1.5)/1.1)*(1+.5*np.sin(2*np.pi*7*t))+.12*band(noise(d, 9), 200, 1500)*np.exp(-t/1.2), .05, .6), .85))
     d = 5.; t = T(d); o.append(save('flut', fade(band(noise(d, 10), 120, 2400)*np.minimum(1, t/1.4)*np.exp(-np.maximum(0, t-2)/1.2), .05, .8), .6)); return o
+def mehr(): # building, upgrades, parties
+    x = np.zeros(int(.3*SR)); hits(x, 0, kick(.8)); hits(x, 0, band(noise(.05, 31), 900, 5200)*np.exp(-T(.05)/.008)*.9); hits(x, .012, mallet(72, .2, .25)[:int(.2*SR)]); o = [save('klack', fade(x), .5)]
+    o.append(save('ausbau', chime([67, 72, 76, 79, 84], .065, mallet, 1.1), .5)); d = 2.6; t = T(d); r = np.random.default_rng(41); x = band(noise(d, 40), 500, 2600)*np.minimum(1, t/.25)*np.exp(-np.maximum(0, t-.9)/.6)*.35
+    for _ in range(150): y = band(noise(.03, r.integers(9999)), 900, 5200)*np.exp(-T(.03)/.005)*r.uniform(.2, .8); hits(x, r.uniform(.05, 2.1), y)
+    o.append(save('jubel', room(fade(x, .02, .4), .35, 1.4), .5)); t = T(2.8); f = 98; o.append(save('horn', room(fade(band(sum(np.sin(2*np.pi*f*k*t+.3*np.sin(2*np.pi*2*t))/k for k in range(1, 9)), 60, 900)*np.minimum(1, t/.25)*np.where(t < 1.9, 1, np.exp(-(t-1.9)*6)), .02, .3), .5, 2.6), .5))
+    x = np.zeros(int(.75*SR)); [hits(x, a, fade(band(sum(np.sin(2*np.pi*q*T(.16)) for q in (415, 523)), 200, 2600), .006, .05)) for a in (0, .24)]; o.append(save('hupe', x, .3)); x = np.zeros(int(1.5*SR)); t = T(.35); hits(x, 0, np.sin(2*np.pi*(500*t+1400*t*t))*np.minimum(1, t/.05)*.12*np.exp(-t*3)); hits(x, .33, band(noise(1.1, 50), 60, 1500)*env(T(1.1), .003, .16)); [hits(x, a, band(noise(.03, int(a*999)), 2500, 9000)*np.exp(-T(.03)/.006)*.35) for a in r.uniform(.5, 1.2, 24)]
+    o.append(save('rakete', room(fade(x), .3, 1.6), .5)); return o
 # --- loops: periodic spectra, so the seam cannot click
 def lfo(n, parts, seed): r = np.random.default_rng(seed); t = np.arange(n)/n; return sum(r.uniform(.4, 1)*np.sin(2*np.pi*(k*t+r.random())) for k in parts)/len(parts)
 def loop2(d, lo, hi, mod, depth, seed): n = int(d*SR); return np.stack([band(noise(d, seed+c), lo, hi, True)*(1+depth*lfo(n, mod, seed+5+c)) for c in (0, 1)])
@@ -98,8 +105,8 @@ def schleifen():
     for _ in range(170): y = band(noise(.03, r.integers(9999)), 900, 7000)*np.exp(-T(.03)/.006)*r.uniform(.4, 2.2); q = (r.integers(n)+np.arange(len(y))) % n; x[r.integers(2)][q] += y
     o.append(save('feuer', x, .7, .09)); d = 12; n = d*SR; x = loop2(d, 60, 480, (3, 5, 8), .9, 90); x += loop2(d, 500, 1100, (2, 5, 7), 1., 95)*.35; o.append(save('sturm', x, .8, .13))
     d = 8; t = np.arange(d*SR)/SR; w = 2*np.pi*(220*t)+14*np.sin(2*np.pi*2*t); o.append(save('ufo', room(np.sin(w)+.5*np.sin(w*1.5)+.3*np.sin(2*np.pi*110*t), .4, 1.5, 6, True), .5, .08)); return o
-def run(k): return effekte() if k == 0 else schleifen() if k == 1 else [musik(k-2)]
+def run(k): return effekte() if k == 0 else schleifen() if k == 1 else mehr() if k == 5 else [musik(k-2)]
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     with ProcessPoolExecutor(5) as p:
-        for l in p.map(run, range(5)): [print('%-14s %5.1f s' % q) for q in l]
+        for l in p.map(run, [int(q) for q in sys.argv[2:]] or range(6)): [print('%-14s %5.1f s' % q) for q in l]

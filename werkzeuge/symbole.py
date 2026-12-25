@@ -202,4 +202,19 @@ def i_leaf(s): s.p('M90 8C94 48 82 80 44 82C28 83 18 72 20 56C23 26 56 16 90 8Z'
 def i_bloom(s): [s.c(50+25*math.sin(n*math.tau/5), 50-25*math.cos(n*math.tau/5), 20, '#ff8fc0') for n in range(5)]; [s.c(50+19*math.sin(n*math.tau/5), 50-19*math.cos(n*math.tau/5), 11, '#ffb8d8') for n in range(5)]; s.c(50, 50, 13, '#ffcf3d')
 @icon
 def i_lock(s): s.l('M32 46V32A18 18 0 0 1 68 32V46', '#ffe08a', 10); s.r(18, 44, 64, 48, s.grad('#ffcf4d', '#f09a17'), 9); s.c(50, 63, 7, '#7a4a05'); s.r(47, 64, 6, 15, '#7a4a05', 3)
+@icon
+def i_lines(s): # a route with three stops
+    s.l('M16 78H46C56 78 58 72 58 64V40C58 30 62 24 72 24H86', '#ffffff', 17); s.l('M16 78H46C56 78 58 72 58 64V40C58 30 62 24 72 24H86', '#2f8fe0', 10); [(s.c(x, y, 13, RED), s.c(x, y, 7.5, WHITE)) for x, y in ((16, 78), (58, 52), (85, 24))]
+@icon
+def i_noise(s): s.p('M8 38H26L50 16V84L26 62H8Z', s.grad('#f4f8fa', '#a9bac6'), 5); [s.l(d, c, 7.5) for d, c in (('M62 38A17 17 0 0 1 62 62', GOLD), ('M72 26A33 33 0 0 1 72 74', '#ff8a3c'), ('M82 14A50 50 0 0 1 82 86', RED))]
+@icon
+def i_soil(s): s.p('M8 40H92V84A8 8 0 0 1 84 92H16A8 8 0 0 1 8 84Z', s.grad('#a8703f', '#5e3a1c')); s.p('M8 62C28 54 44 70 62 62S84 60 92 62V84A8 8 0 0 1 84 92H16A8 8 0 0 1 8 84Z', '#4a2d16'); s.p('M8 42C8 30 14 28 22 28H78C86 28 92 30 92 42L82 50L72 42L60 52L48 42L36 51L24 42Z', GREEN, 2); [s.c(x, y, r, '#b6e04a') for x, y, r in ((30, 72, 6), (52, 80, 5), (70, 74, 7))]; s.l('M50 26V12M50 18L60 8M50 20L40 12', '#2f9e44', 5)
+@icon
+def i_oneway(s): s.r(4, 30, 92, 40, s.grad('#4aa8f5', '#1f6fc4'), 8); s.p('M14 44H58V34L86 50L58 66V56H14Z', WHITE, 2)
+@icon
+def i_buslane(s): s.r(6, 6, 88, 88, s.grad('#d85a4a', '#a8321f'), 12); s.r(26, 20, 48, 52, WHITE, 8); s.r(32, 30, 36, 20, '#3a6a8c', 3); s.r(30, 72, 10, 9, WHITE, 3); s.r(60, 72, 10, 9, WHITE, 3); [s.c(x, 61, 4, GOLD) for x in (35, 65)]
+@icon
+def i_task(s): s.r(16, 12, 68, 82, s.grad('#d89a55', '#a5682c'), 9); s.r(24, 22, 52, 64, WHITE, 4); s.r(35, 5, 30, 17, '#8fa3b1', 6); [(s.l(f'M31 {y}L36 {y+5}L44 {y-5}', '#2f9e44', 5), s.l(f'M52 {y}H69', '#a9bac6', 5)) for y in (38, 54, 70)]
+@icon
+def i_time(s): s.c(50, 50, 43, s.grad('#e6eef3', '#8fa3b1')); s.c(50, 50, 34, WHITE); s.l('M50 27V50L66 60', DARK, 7); s.c(50, 50, 5, RED); s.p('M50 7A43 43 0 0 1 93 50H84A34 34 0 0 0 50 16Z', '#4db0f5')
 for f in ICONS: s = I(); f(s); s.save(f.__name__[2:])
