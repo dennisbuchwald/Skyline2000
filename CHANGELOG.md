@@ -5,6 +5,33 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.28.0 - 26.12.2026: Der Aufstieg braucht seine Zeit
+
+### Neu
+- Gebäude und Gebiete kommen nacheinander, manche erst mit einem Ziel:
+  - ab 200 Einwohnern Schule, Krankenhaus und Müllabfuhr
+  - ab 500 Polizei und Feuerwehr, wenn eine Schule steht
+  - ab 1.000 Stadthäuser, wenn 9 von 10 Häusern Strom und Wasser haben
+  - ab 2.000 Bus, Straßenbahn und Hochschule
+  - ab 4.000 Büros, wenn eine Hochschule steht
+  - ab 8.000 Hochhäuser, wenn die Leute ein Jahr lang zufrieden sind
+- Das Fenster Meilensteine zeigt, was als Nächstes kommt und was dafür noch fehlt
+- Gesperrte Gebäude sagen, was sie brauchen, und öffnen sich im offenen Menü von selbst
+
+### Besser
+- „Sehr schnell“ läuft ruhiger: Ein Jahr dauert 24 statt 9 Sekunden
+- Frühe Meilensteine bringen 2 statt 3 Punkte, späte bis zu 5. Alles frei ist erst die Weltstadt
+- Die Hochschule kostet keinen Punkt mehr
+- Gewerbe, Industrie und Büros werden erst mit den Hochhäusern ganz groß
+- Es brennt erst, wenn es eine Feuerwehr gibt. Niemand verlangt Gebäude, die noch gesperrt sind
+
+### Gut zu wissen
+- Alte Städte behalten alles, was sie schon hatten
+- Wer ohne Stufen bauen will, wählt beim Gründen „Alles freischalten“
+
+### Geprüft
+- Zwölf Langzeitspiele über 30 Jahre: Acht Städte bekommen Hochhäuser, nach 4 bis 14 Spieljahren. Vorher oft nach 2 bis 6
+
 ## 0.27.0 - 26.12.2026: Kleine Städte stehen nicht mehr im Stau
 
 ### Behoben

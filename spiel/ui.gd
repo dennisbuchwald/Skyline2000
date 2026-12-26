@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "pr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.27.0"
+const VERSION := "0.28.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -232,7 +232,7 @@ func _toolbox() -> void:
 	worry = _label(w, "", 13, Color("ffc27a")); worry.hide()
 func _wish(z: int) -> float: return clampf(main.sim.want(z) / 2000.0, 0, 1) if main.sim.units[Sim.kind_of(z)] < main.sim.caps[Sim.kind_of(z)] else 0.0
 func _wish_word(z: int) -> String: var x := _wish(z); return "Hoher Bedarf" if x > .5 else "Bedarf" if x > .2 else "Wenig Bedarf" if x > .04 else "Kein Bedarf"
-func _zone_lock(z: int) -> String: var m: Array = Sim.MILESTONES[Sim.ZONES[z][2] - 1]; return "%s: ab %s Einwohnern (%s)" % [Sim.ZONES[z][0], num(m[0]), m[1]]
+func _zone_lock(z: int) -> String: return "%s: %s" % [Sim.ZONES[z][0], main.sim.lock_note(z)]
 func _wish_bar(b: Button, z: int) -> void: # a thin line on the tile: colour of the area and how much it is wanted
 	b.draw.connect(func():
 		var w := b.size.x - 16; b.draw_style_box(box(Color(1, 1, 1, .14), 2, 0), Rect2(8, b.size.y - 8, w, 4))
@@ -563,7 +563,8 @@ func _choices(v: VBoxContainer, list: Array) -> void:
 			if th.has("power"): note += "\nStrom für %s kleine Häuser" % num(th.power)
 			if th.has("upkeep"): note += ", %d $ im Jahr" % th.upkeep
 		if not ok and Sim.UNLOCKS.has(id): note = "Gesperrt: %d Punkt%s" % [Sim.UNLOCKS[id][1], "" if Sim.UNLOCKS[id][1] == 1 else "e"]
-		if not ok and id == "lines": note = "Erst die U-Bahn mit Punkten freischalten"
+		if not ok and id != "zone" and not main.sim.is_open(id): note = main.sim.lock_note(id)
+		elif not ok and id == "lines": note = "Erst die U-Bahn mit Punkten freischalten"
 		if Sim.EXTENDABLE.has(id): note += "\nAusbau später: %s" % Sim.EXTENDABLE[id]
 		var art_: String = q[3] if q.size() > 3 else ("b%d" % Sim.THINGS[id].tile if Sim.THINGS.has(id) else "")
 		var show_ := func(): what.text = name_; price.text = cost_; text.text = note + ("\n%s: %s" % [_wish_word(o.zone), main.sim.wish_note(o.zone)] if id == "zone" else ""); _choice = [name_, cost_]; _chip()
@@ -576,7 +577,9 @@ func _choices(v: VBoxContainer, list: Array) -> void:
 			_wish_bar(b, o.zone)
 		b.button_group = group; _tile(b, art_, ok); b.tooltip_text = note
 		if ok and not picked and (n >= first if not wanted else id == wanted[0] and o == wanted[1]): picked = true; b.button_pressed = true; main.set_tool(id, o); used[current] = n; show_.call()
-	if not picked: main.set_tool("look"); row.hide()
+	if not picked:
+		main.set_tool("look"); row.hide(); _choice = []; _chip()
+		if not main.sim.is_open(list[0][0]): _label(v, main.sim.lock_note(list[0][0]), 13, Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 ## The picture without its empty border, so that every building fills its tile.
 var _cut := {}
@@ -842,7 +845,9 @@ func _side() -> void:
 				else: toast("Dafür brauchst du 10.000 $"))
 		"stars":
 			_title(v, "Meilensteine"); _label(v, "Du hast %d Punkte." % s.points)
-			if s.reached < Sim.MILESTONES.size(): _label(v, "Nächster: %s ab %s Einwohnern" % [Sim.MILESTONES[s.reached][1], num(Sim.MILESTONES[s.reached][0])], 13, SOFT)
+			if s.reached < Sim.MILESTONES.size(): _label(v, "Nächster: %s ab %s, bringt %d Punkte" % [Sim.MILESTONES[s.reached][1], num(Sim.MILESTONES[s.reached][0]), Sim.POINTS[s.reached]], 13, SOFT)
+			road_box = VBoxContainer.new(); road_box.add_theme_constant_override("separation", 4); v.add_child(road_box); _road_map(road_box, s)
+			_label(v, "Mit Punkten freischalten", 15)
 			for k in Sim.UNLOCKS:
 				var u: Array = Sim.UNLOCKS[k]; var b := _button(v, "%s  %s" % [u[0], "frei" if s.has(k) else "%d Punkt%s" % [u[1], "" if u[1] == 1 else "e"]], func():
 					if s.unlock(k): choose(current); toggle("stars", true); refresh()
@@ -850,6 +855,24 @@ func _side() -> void:
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.modulate.a = 1.0 if s.has(k) or s.points >= u[1] else .6
 		"marks": _collection(v, s)
 		"info": _info(v, s)
+
+## What the city earns by growing, one after the other, with a tick for what is done.
+var road_box: VBoxContainer
+var _opened := -1 ## how much was open when the tiles were drawn
+func _road_map(v: VBoxContainer, s: Sim) -> void:
+	for c in v.get_children(): v.remove_child(c); c.queue_free()
+	if s.all_unlocked: return
+	_label(v, "Kommt mit der Stadt", 15); var next := true
+	for q in Sim.STEPS:
+		var done: bool = q[2].all(func(k): return s.is_open(k))
+		if done: _label(v, "✓ " + q[3], 14, Color("8fe0ae")); continue
+		if not next: _label(v, "○ %s, ab %s" % [q[3], num(q[0])], 13, SOFT); continue
+		next = false; _label(v, "Als Nächstes: " + q[3], 14).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var todo := [[s.residents() >= q[0], "%s Einwohner (jetzt %s)" % [num(q[0]), num(s.residents())]]]
+		if q[1]: todo.append([s.goal_met(q[1]), s.goal_text(q[1])])
+		for t in todo:
+			var pad := MarginContainer.new(); pad.add_theme_constant_override("margin_left", 14); v.add_child(pad)
+			_label(pad, ("✓ " if t[0] else "○ ") + t[1], 13, Color("8fe0ae") if t[0] else Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 ## The album: what stands, what may be built and how far away the rest is.
 func _collection(v: VBoxContainer, s: Sim) -> void:
@@ -1030,6 +1053,10 @@ func refresh() -> void:
 		var bad := low < 45 and s.residents() > 0; faces.get_parent().get_parent().tooltip_text = "Stimmung %d %%%s" % [s.approval, (": " + word if bad else "") + (". Unzufriedene ziehen weg" if s.approval < 70 else ". Das spricht sich herum" if s.approval > 85 else "")] if s.residents() else "Noch wohnt hier niemand"; var tip := "Bedarf"
 		for z in Sim.ZONES: if s.zone_open(z): tip += "\n%s: %s. %s" % [Sim.ZONES[z][0], _wish_word(z), s.wish_note(z)]
 		city_button.tooltip_text = tip
+		if open == "stars" and is_instance_valid(road_box): _road_map(road_box, s)
+		if s.opened.size() != _opened and main.drag_from < 0: # the open group shows its new tiles at once
+			_opened = s.opened.size()
+			if sub.visible and (GROUPS.has(current) or current in ZONE_KEYS): choose(current)
 		worry.text = word if bad else ""; worry.visible = bad; faces.queue_redraw()
 	_guide()
 	for b in bars: b.queue_redraw()

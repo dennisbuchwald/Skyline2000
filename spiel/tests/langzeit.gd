@@ -135,7 +135,7 @@ func think() -> void:
 		if style != "industry": widen()
 		if p > 1500 and s.lines.size() < p / 4000 + 1 and s.money > 4000 and m % 6 == 0: busline()
 		if p > 1500 and m % 12 == 5: outside()
-		var need := {"school": p / 8000 + 1 if p > 1000 else 0, "hospital": p / 10000 + 1 if p > 2000 else 0, "police": p / 5000 + 1 if p > 1500 else 0, "fire": p / 6000 + 1 if p > 1500 else 0, "college": p / 25000 + 1 if p > 8000 else 0, "library": p / 20000, "museum": p / 30000, "bigpark": p / (2500 if style == "green" else 6000), "stadium": p / 25000, "zoo": p / 40000, "hotel": mini(4, p / 15000), "harbor": 1 if s.units[2] >= s.caps[2] - 50 else 0, "airport": 1 if s.units[1] >= s.caps[1] - 50 else 0, "clean": p / 40000}
+		var need := {"school": p / 8000 + 1 if p > 300 else 0, "hospital": p / 10000 + 1 if p > 2000 else 0, "police": p / 5000 + 1 if p > 1500 else 0, "fire": p / 6000 + 1 if p > 1500 else 0, "college": p / 25000 + 1 if p > 3500 else 0, "library": p / 20000, "museum": p / 30000, "bigpark": p / (2500 if style == "green" else 6000), "stadium": p / 25000, "zoo": p / 40000, "hotel": mini(4, p / 15000), "harbor": 1 if s.units[2] >= s.caps[2] - 50 else 0, "airport": 1 if s.units[1] >= s.caps[1] - 50 else 0, "clean": p / 40000}
 		for t in need:
 			if s.counts.get(t, 0) >= need[t] or not s.has(t) or f <= Sim.THINGS[t].get("upkeep", 0) or s.money < Sim.THINGS[t].price + 1500: continue
 			if t == "harbor":
@@ -191,7 +191,7 @@ func _play() -> void:
 	for x in range(-Sim.N / W, Sim.N / W + 1): for y in range(-Sim.N / H, Sim.N / H + 1): spots.append(Vector2i(o.x + x * W, o.y + y * H))
 	spots.sort_custom(func(p, w): return Vector2(p - o).length() < Vector2(w - o).length())
 	place("gas"); for z in [1, 5]: var b := block(); if b.x >= 0: buy("zone", b.x + 1, b.y + 1, b.x + W - 1, b.y + H - 1, {"zone": z})
-	var name_ := "%s %s %s %d" % [style, q[0], a[2], size]; var seen := {}; var last_new := 0; var began := Time.get_ticks_msec(); var row := {"name": name_, "style": style, "map": q[0], "level": a[2], "size": size, "years": [], "news": [], "acts": [], "ms": {}, "broke": -1, "log": {}}
+	var name_ := "%s %s %s %d" % [style, q[0], a[2], size]; var seen := {}; var last_new := 0; var began := Time.get_ticks_msec(); var row := {"name": name_, "style": style, "map": q[0], "level": a[2], "size": size, "years": [], "news": [], "acts": [], "ms": {}, "open": {}, "broke": -1, "log": {}}
 	var top := 0; var fresh := 0; var busy := 0; var limit := float(a[7]) if a.size() > 7 else 100.0
 	for m in years * 12:
 		for d in 25:
@@ -200,6 +200,7 @@ func _play() -> void:
 				if e.day < s.day - 1: break
 				row.log[e.key] = row.log.get(e.key, 0) + 1
 				if not seen.has(e.key): seen[e.key] = m; fresh += 1
+		for st_ in Sim.STEPS: if s.opened.has(st_[2][0]) and not row.open.has(str(st_[0])): row.open[str(st_[0])] = m
 		while row.ms.size() < s.reached: row.ms[str(row.ms.size() + 1)] = m
 		if s.broke and row.broke < 0: row.broke = m
 		think(); busy += int(acted > 0); top = maxi(top, s.residents()); if m % 3 == 0: sound()

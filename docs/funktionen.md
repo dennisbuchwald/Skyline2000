@@ -82,7 +82,8 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 ## Stadt und Umland
 
 - **Meilensteine:** Deine Stadt steigt vom Dorf zur Weltstadt auf. Mit Punkten schaltest du Neues frei. *(0.2.0)*
-- **Gebiete freischalten:** Stadthäuser ab 500 Einwohnern, Büro ab 1.500, Hochhäuser ab 4.000. *(0.12.0)*
+- **Aufstieg mit Zielen:** Gebäude kommen nacheinander, manche erst mit einem Ziel. Das Fenster zeigt, was als Nächstes kommt. *(0.28.0)*
+- **Gebiete freischalten:** Stadthäuser ab 1.000 Einwohnern, Büros ab 4.000, Hochhäuser ab 8.000. *(0.12.0, langsamer seit 0.28.0)*
 - **Büros:** Sie brauchen gebildete Bürger, machen keinen Schmutz und haben eine eigene Steuer. *(0.12.0)*
 - **Stadtviertel:** Orte benennen und eigene Regeln festlegen. *(0.2.0)*
 - **Looks für Viertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt. *(0.13.0)*

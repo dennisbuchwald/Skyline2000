@@ -6,7 +6,7 @@ const CHUNK := 16 ## cells per side of one piece of overlay
 const TW := 64.0
 const TH := 32.0
 const LV := 48.0
-const DAY := [0.0, .5, .17, .03] ## seconds per day at each speed
+const DAY := [0.0, .5, .17, .08] ## seconds per day at each speed
 const ZONE_COLOR := {1: Color("a6e85a"), 7: Color("45c23c"), 2: Color("2c8a34"), 3: Color("3a9bff"), 5: Color("ffd21f"), 10: Color("b06cf0")}
 static func zone_color(z: int) -> Color: return ZONE_COLOR.get(z, Color.WHITE)
 const DISTRICT_COLOR := [Color("ff7a59"), Color("5ad1c8"), Color("b78bff"), Color("ffcf4a"), Color("6fb1ff")]

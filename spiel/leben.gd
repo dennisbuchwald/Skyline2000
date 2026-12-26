@@ -62,14 +62,14 @@ static func _wanted(s: Sim) -> Array: # a problem that is really there: [kind, c
 	var o := f.homes[s.rng.randi_range(0, f.homes.size() - 1)]; var p := s.residents(); var out := []
 	if s.anchor[o] != o: return []
 	if not s.served(o, PARKS): out.append(["park", o])
-	for q in [["school", 1200], ["hospital", 2000], ["police", 1800], ["fire", 1800]]: if p > q[1] and not s.served(o, [q[0]]): out.append([q[0], o])
+	for q in [["school", 1200], ["hospital", 2000], ["police", 1800], ["fire", 1800]]: if p > q[1] and s.has(q[0]) and not s.served(o, [q[0]]): out.append([q[0], o])
 	if s.coarse(s.noise, o) > 75: out.append(["noise", o])
 	if s.water_max and not s.watered[o]: out.append(["water", o])
 	var jam := 0
 	for i in Sim.N * Sim.N: if s.traffic[i] > s.traffic[jam]: jam = i
 	if s.traffic[jam] > 130: out.append(["jam", jam])
 	if s.bare: out.append(["goods", s.bare.keys()[0]])
-	if p > 1500 and s.lines.is_empty(): out.append(["line", -1])
+	if s.has("lines") and s.lines.is_empty(): out.append(["line", -1])
 	if p > 2500 and not s.counts.get("hotel", 0) and s.guests > 60: out.append(["hotel", -1])
 	if p > 400: out.append(["trees", -1])
 	var busy: Array = s.quests.map(func(q): return q.kind); out = out.filter(func(q): return q[0] not in busy and s.month() - s.quest_log.get(q[0], -99) > 14)
