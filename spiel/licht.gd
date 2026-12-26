@@ -43,7 +43,7 @@ func give(k: String, v) -> void:
 
 ## A new city or another size of the map.
 func stack() -> void:
-	for v in [bed, cast]: if v: v.queue_free()
+	if bed: _bed.draw.disconnect(_draw_bed); _cast.draw.disconnect(_draw_cast); bed.queue_free(); cast.queue_free() # the old ones must not draw any more
 	var n: int = m.N; _set.clear(); _bed = Node2D.new(); _cast = Node2D.new()
 	bed = _view(n, _bed, preload("res://beet.gdshader")); cast = _view(n, _cast, preload("res://wurf.gdshader"))
 	_bed.draw.connect(_draw_bed); _cast.draw.connect(_draw_cast); var q: ShaderMaterial = _cast.material; q.set_shader_parameter("bed", bed.get_texture()); q.set_shader_parameter("size", float(n))

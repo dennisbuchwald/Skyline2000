@@ -44,7 +44,7 @@ func _find_jams(near: bool) -> void: # where cars stand for long
 	for i in stand: _slow[i] = _slow.get(i, 0) + 1.5 * mini(stand[i], 2)
 	for i in _slow.keys(): if not stand.has(i): _slow[i] -= 3.0; if _slow[i] <= 0: _slow.erase(i)
 	jams = []; if not near: return
-	var list := _slow.keys().filter(func(i): return _slow[i] > 12 and m.sim.traffic[i] > 60); list.sort_custom(func(a, b): return _slow[a] > _slow[b])
+	var list := _slow.keys().filter(func(i): return _slow[i] > 12 and m.sim.traffic[i] > 85); list.sort_custom(func(a, b): return _slow[a] > _slow[b])
 	for i in list:
 		if jams.size() > 4: break
 		if jams.all(func(j): return absi(j / Sim.N - i / Sim.N) + absi(j % Sim.N - i % Sim.N) > 9): jams.append(i)

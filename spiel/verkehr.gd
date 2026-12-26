@@ -83,16 +83,19 @@ func drive(s: Sim, p: PackedInt32Array, load: int, kind: String) -> void:
 	for i in p:
 		if i >= size: s.way_traffic[i - size] = mini(255, s.way_traffic[i - size] + load)
 		elif not s.calm[i] or s.rng.randf() > .45:
-			var more := float(load) * (.6 if s.lane[i] in [1, 2, 3, 4] else 1.2 if s.lane[i] == 8 else 1.0) * (1 - .5 * s.fund("transit") if s.bus_near[i] else 1.0) * (.5 if s.tile[i] == Sim.MAIN else 1.2 if s.tile[i] == Sim.QUIET else 1.0); s.traffic[i] = mini(255, s.traffic[i] + int(more + s.rng.randf()))
+			var more := float(load) * (.6 if s.lane[i] in [1, 2, 3, 4] else 1.2 if s.lane[i] == 8 else 1.0) * (1 - .5 * s.fund("transit") if s.bus_near[i] else 1.0) * (.5 if s.tile[i] == Sim.MAIN or Sim.is_round(s.tile[i]) else 1.2 if s.tile[i] == Sim.QUIET else 1.0); s.traffic[i] = mini(255, s.traffic[i] + int(more + s.rng.randf()))
 	if p.size() > 3: show_route(p, kind)
 func show_route(p: PackedInt32Array, kind: String) -> void:
 	routes.push_front({"p": p, "k": kind})
 	if routes.size() > 150: routes.pop_back()
 
+## How many people one of the n trips of a day stands for. It grows with the town: a small one never drowns in cars.
+static func commuters(people: int, n: int, luck := .5) -> int: return clampi(int(people / (n * 170.0) * (1 + minf(people / 60000.0, 1)) + luck), 0, MOST)
+const MOST := 90
 ## A few people a day stand for all the others.
 func commute(s: Sim) -> void:
 	if homes.is_empty() or works.is_empty(): return
-	var n := clampi(s.units[0] / 120 + 1, 1, 5); var load := clampi(roundi(s.units[0] / (n * 90.0)), 1, 12)
+	var n := clampi(s.units[0] / 120 + 1, 1, 5) + mini(s.units[0] / 10000, 7); var load := commuters(s.units[0], n, s.rng.randf())
 	for k in n:
 		var o := homes[s.rng.randi_range(0, homes.size() - 1)]
 		if s.anchor[o] != o or not s.stage[o]: continue
@@ -110,7 +113,8 @@ func commute(s: Sim) -> void:
 			if q and stuck(s, q) < stuck(s, p): p = q
 		if p.is_empty(): continue
 		if s.look(o) == "rad" and p.size() < 40 and s.rng.randf() < .5: show_route(p, "bike"); continue
-		drive(s, p, load, "car")
+		if load: drive(s, p, load, "car")
+		else: show_route(p, "car")
 
 static func stuck(s: Sim, p: PackedInt32Array) -> int: # jammed cells on a way
 	var n := 0; var size := Sim.N * Sim.N

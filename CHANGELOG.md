@@ -5,6 +5,26 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.27.0 - 26.12.2026: Kleine Städte stehen nicht mehr im Stau
+
+### Behoben
+- Verkehr wächst jetzt mit der Einwohnerzahl. Bisher hatte eine Stadt mit 2.300 Leuten doppelt so viel Verkehr je Straße wie eine mit 60.000
+- Wer seinen Weg sucht und dabei im Kreis fährt, zählt nur noch als ein Auto auf dem direkten Weg
+- Kreisverkehre schlucken so viele Autos wie eine Hauptstraße. Vorher waren sie der Engpass
+- Das Ampelzeichen erscheint nur noch, wo auch wirklich viel Verkehr ist
+- Beim Laden einer Stadt schreibt das Spiel keine Fehlermeldungen mehr ins Protokoll
+
+### Neu
+- Ein Klick auf eine Straße zeigt, ob der Verkehr fließt, dicht ist oder steht, und nennt das beste Mittel dagegen
+
+### Gut zu wissen
+- In alten Spielständen löst sich der Stau nach einigen Monaten von selbst
+- Ein einziger schmaler Weg zwischen Wohnen und Arbeit staut sich weiterhin
+
+### Geprüft
+- Wolkenstein, 2.300 Einwohner: vorher 13 Felder im Stau, nach einem Jahr keines mehr
+- Sechs Städte von 2.300 bis 63.000 Einwohnern nachgemessen, fünf Langzeitspiele über 24 bis 30 Jahre
+
 ## 0.26.0 - 26.12.2026: Sechs neue Landschaften
 
 ### Neu

@@ -1028,9 +1028,15 @@ func trip(i: int, k: int, st: int) -> bool:
 	return false
 
 func _arrive(path: PackedInt32Array, way: PackedInt32Array, st: int) -> void:
+	var at_ := {}; var way_ := PackedInt32Array() # whoever looks for the way drives in circles, only the direct part counts
 	for p in path:
-		if rng.randf() < (.68 if calm[p] or lane[p] in [1, 2, 3, 4] else .4): continue # the rest are the commuters of Flow
-		if tile[p] == MAIN and rng.randf() < .5: continue
+		if at_.has(p):
+			for k in range(at_[p] + 1, way_.size()): at_.erase(way_[k])
+			way_.resize(at_[p] + 1)
+		else: at_[p] = way_.size(); way_.append(p)
+	for p in way_:
+		if rng.randf() < (.82 if calm[p] or lane[p] in [1, 2, 3, 4] else .68): continue # the rest are the commuters of Flow
+		if (tile[p] == MAIN or is_round(tile[p])) and rng.randf() < .5: continue
 		if not bus_near[p] or rng.randf() > .5 * fund("transit"): traffic[p] = mini(traffic[p] + maxi(st, 1), 255)
 	for b in way: way_traffic[b] = mini(way_traffic[b] + maxi(st, 1), 255)
 
@@ -1561,8 +1567,14 @@ func _talk() -> void:
 		if dirt[c] > foul: foul = dirt[c]; smog = i
 	if coarse(crime, worst) > 60: say("crime", "Hier wird viel eingebrochen. Wir brauchen Polizei.", worst)
 	if coarse(dirt, smog) > 70: say("smog", "Die Luft ist schlecht. Pflanzt Bäume oder zieht die Industrie weg.", smog)
-	if traffic[jam] > 120: say("jam", "Hier ist ständig Stau. %s würde helfen." % ("Eine Hauptstraße" if tile[jam] < MAIN and is_street(tile[jam]) and has("main") else "Eine Buslinie" if lines.is_empty() and residents() > 1500 else "Eine Autobahn" if residents() > 3000 else "Eine zweite Straße"), jam)
+	if traffic[jam] > 120: say("jam", "Hier ist ständig Stau. %s würde helfen." % jam_help(jam), jam)
 	if units[0] > 20 and demand[0] > 1500: say("homes", "Viele wollen herziehen. Es fehlen Wohnungen.", -1, 24)
+
+## What helps most against a jam on this street.
+func jam_help(i: int) -> String:
+	if is_street(tile[i]) and tile[i] != MAIN and not is_round(tile[i]): return "Eine Hauptstraße"
+	if not bus_near[i] and residents() > 500: return "Eine Buslinie"
+	return "Eine Autobahn" if has("highway") and residents() > 3000 else "Eine zweite Straße"
 
 ## Plain reasons why a cell does not grow.
 func why(i: int) -> Array:

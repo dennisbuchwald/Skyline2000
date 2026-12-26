@@ -61,6 +61,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Linien:** Halte anklicken, dann fahren Bus, Straßenbahn oder U-Bahn. *(0.13.0)*
 - **Lieferungen:** Läden brauchen Waren. Kommt der Lieferwagen nicht durch, bleiben die Regale leer. Der Laden nennt den Grund: Stau oder abgeschnitten. *(0.13.0, 0.16.0)*
 - **Echtes Fahren:** Autos halten Abstand, bremsen und warten an Kreuzungen. Bei Dauerstau steht ein Ampelzeichen darüber. *(0.15.0)*
+- **Verkehr mit Augenmaß:** Der Verkehr wächst mit der Stadt. Ein Klick auf die Straße zeigt, was gegen Stau hilft. *(0.27.0)*
 
 ## Leben in der Stadt
 
