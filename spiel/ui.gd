@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "pr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.20.0"
+const VERSION := "0.21.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -689,6 +689,7 @@ func _paper(v: VBoxContainer) -> void:
 	var d := _label(w, "%s %d  ·  %s  ·  2 Cent" % [MONTH_NAMES[p.month % 12], 2000 + p.month / 12, s.title], 11, Color("6b5f4d")); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; d.clip_text = true
 	for n in p.news.size():
 		var q: Dictionary = p.news[n]; var line := ColorRect.new(); line.color = Color("6b5f4d", .55); line.custom_minimum_size.y = 1; w.add_child(line)
+		if q.get("part", ""): var part := _label(w, q.part, 11, Color("8a4b2a")); part.add_theme_font_override("font", serif); part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var head := _label(w, q.head, 18 if n == 0 else 14, ink); head.add_theme_font_override("font", serif); head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var text := _label(w, q.text, 13, Color("453d31")); text.add_theme_font_override("font", plain); text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if q.cell >= 0: for l in [head, text]: l.mouse_filter = Control.MOUSE_FILTER_STOP; l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; l.tooltip_text = "Zeigen"; l.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: main.jump(q.cell))
 	if s.papers.size() > 1: var h := HBoxContainer.new(); v.add_child(h); _button(h, "‹ Älter", func(): _issue = mini(_issue + 1, s.papers.size() - 1); _side()).disabled = _issue >= s.papers.size() - 1; _button(h, "Neuer ›", func(): _issue = maxi(_issue - 1, 0); _side()).disabled = _issue == 0
@@ -960,6 +961,7 @@ func _feed() -> void:
 	_bubbles()
 func _answer(m: Dictionary) -> void: # a click on a message leads to its place, or to the tool that helps
 	if m.cell >= 0: main.jump(m.cell)
+	elif m.get("key", "") == "paper": toggle("paper", true)
 	if m.has("marks") or m.get("key", "") == "prize": toggle("marks", true)
 	elif m.get("key", "") == "dump": choose("waste")
 	elif m.get("key", "") == "carts": show_view("trash")

@@ -180,7 +180,9 @@ static func print_paper(s: Sim) -> void:
 	var all := _stories(s).filter(func(q): return s.month() - s.printed.get(q[0], -99) > (5 if q[1] > 6 else 9)); var news := []
 	for q in all: q.append(q[1] + s.rng.randf() * 3)
 	all.sort_custom(func(x, y): return x[5] > y[5])
-	for q in all.slice(0, 4): news.append({"head": q[2], "text": q[3], "cell": q[4]}); s.printed[q[0]] = s.month()
+	for q in all.slice(0, 3): news.append({"head": q[2], "text": q[3], "cell": q[4]}); s.printed[q[0]] = s.month()
 	s.deeds = {}
-	if news and all[0][1] > 7: s.say("paper", "Skyline Kurier: " + news[0].head, news[0].cell, 3)
+	if all and all[0][1] > 7: s.say("paper", "Skyline Kurier: " + news[0].head, news[0].cell, 3)
+	news.append_array(Kurier.pages(s))
+	for q in news: if q.get("part", "") == Kurier.NAMES.world: s.say("paper", "Skyline Kurier: " + q.head, -1, 6)
 	if news: s.papers.push_front({"month": s.month(), "news": news}); s.papers = s.papers.slice(0, 8)

@@ -5,6 +5,25 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.21.0 - 26.12.2026: Der Kurier nimmt die Welt auf die Schippe
+
+### Neu
+- Die Zeitung hat Satire-Seiten mit 383 eigenen Meldungen. Echte Ereignisse, augenzwinkernd erzählt, ohne echte Namen
+- Aus aller Welt: 192 Meldungen von 2000 bis 2026 erscheinen im passenden Monat, vom Euro bis zum Klopapier
+- Aus dem Archiv: 40 Jahrestage aus der Geschichte und Nachdrucke alter Kurier-Meldungen
+- Gesellschaft und Kleinanzeigen: Bahn, Amt, Pfandbon und ein Fallschirm, wenig benutzt
+- Ab 2027 erfindet die Redaktion die Zukunft selbst
+
+### Gut zu wissen
+- Jede Ausgabe bringt bis zu drei Nachrichten aus deiner Stadt und dazu zwei Satire-Meldungen
+- Ein Klick auf eine Weltmeldung in der Sprechblase öffnet die Zeitung
+- Katastrophen, Kriege und Opfer bleiben draußen
+- Bestehende Städte machen einfach mit
+
+### Geprüft
+- 100 Jahre Zeitung am Stück: jede Meldung im richtigen Monat, keine Wiederholung innerhalb von drei Jahren
+- Alle Regeltests, Maustests, Zufallsklicker und drei lange Partien
+
 ## 0.20.0 - 26.12.2026: Wahrzeichen
 
 ### Neu
