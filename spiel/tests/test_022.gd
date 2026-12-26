@@ -26,6 +26,15 @@ func _init() -> void:
 			if t.length() > 175 or "—" in t or "–" in t or not t[-1] in ".!?": wrong.append(t)
 	check("letters are complete", wrong.is_empty(), wrong); check("many letters", letters > 100, letters)
 	var s := city(1); check("town lives", s.residents() > 40, s.residents()); var state := s.rng.state; var had := s.day
+	# stories with an end start inside their years, and the balcony gets its turn
+	var astray := []; var balcony := 0
+	for seed_ in 8:
+		var g := Sim.new({}, 50 + seed_)
+		for m in range(150, 1100):
+			g.day = m * 25; Gossip.tale(g); var id: String = g.tale.get("id", "")
+			if id and g.tale.part == 1 and m == g.printed.get("#" + id, -1):
+				var y := 2000 + m / 12; balcony += int(id == "balkon"); if y < Gossip.TALES[id].get("from", 0) or y >= Gossip.TALES[id].get("to", 99999): astray.append([id, y])
+	check("stories start in their years", astray.is_empty(), astray); check("the balcony sings in most towns", balcony >= 5, balcony)
 	# sixty years of newspapers
 	var tales := {}; var heads := {}; var last := {}; var gaps := []; var mail := 0; var months := 0; var order := []; var most := 0; var twice := 0; var tools := ["park", "round", "school", "wind", "marks"]; var seen := {}
 	for m in range(12, 732):

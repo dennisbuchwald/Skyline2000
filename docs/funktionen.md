@@ -92,9 +92,11 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Müllabfuhr:** Ab 1.500 Einwohnern braucht die Stadt eine Deponie oder eine Müllverbrennung. Die Ansicht Müll zeigt in Rot und Grün, wo er liegen bleibt. *(0.14.0)*
 - **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
 - **Wahrzeichen:** 14 berühmte Bauwerke aus Europa. Ein Ziel schaltet jedes frei, Geld baut es, und die ganze Stadt hat etwas davon. *(0.20.0)*
-- **Satire in der Zeitung:** 531 Meldungen über echte Ereignisse, Jahrestage, Alltag und Zukunft, passend zu Monat und Jahr. Ab 2027 kommen laufend neu erfundene dazu, ohne Ende. Jedes Spiel liest eine andere Zeitung. *(0.21.0 bis 0.21.2)*
+- **Satire in der Zeitung:** Über 600 Meldungen über echte Ereignisse, Jahrestage, Alltag und Zukunft, passend zu Monat und Jahr. Ab 2027 kommen laufend neu erfundene dazu, ohne Ende. Jedes Spiel liest eine andere Zeitung. *(0.21.0 bis 0.21.2)*
 - **Seltsame Zukunft:** Ab 2040 berichtet die Zeitung trocken über Sterne, Abos und eigensinnige Geräte. *(0.23.0)*
-- **Stadtgespräch:** 20 Fortsetzungsgeschichten über Leute aus deiner Stadt, je fünf Teile über mehrere Monate. *(0.22.0)*
+- **Künstliche Intelligenz:** Die Zeitung erzählt ihre Geschichte in fünf Akten, vom ersten Chatprogramm über ausgebrochene Agenten bis zum Frieden ab 2070. *(0.24.0)*
+- **Deutscher Alltag:** Meldungen über Glasfaser, Funklöcher, Bürokratie und die Zeit mit den Masken. *(0.24.0)*
+- **Stadtgespräch:** 28 Fortsetzungsgeschichten über Leute aus deiner Stadt, je fünf Teile über mehrere Monate. *(0.22.0)*
 - **Leserbriefe:** Bürger schreiben zu dem, was du zuletzt gebaut hast. *(0.22.0)*
 - **Titelbild:** Jede Ausgabe zeigt ein Foto aus deiner Stadt, ein Klick springt hin. *(0.22.0)*
 - **Sammelalbum:** Zeigt jedes Ziel mit Fortschritt und belohnt 5, 10 und 14 Wahrzeichen. *(0.20.0)*

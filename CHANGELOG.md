@@ -5,6 +5,24 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.24.0 - 26.12.2026: Künstliche Intelligenz und echter Amtsschimmel
+
+### Neu
+- Künstliche Intelligenz: 31 Meldungen erzählen, was bis 2026 wirklich geschah, vom ersten Chatprogramm bis zum Ausbruch aus dem Testlabor
+- Ab 2027 geht es erfunden weiter, in fünf Akten: Alle wollen sie, sie bricht aus, sie macht alles, die Leute haben genug, dann Frieden ab 2070
+- Dazu 78 feste Meldungen und ein Baukasten: gehackte Reedereien, ungefragt geplante Hochzeiten, die Angst um den Job
+- Deutscher Alltag: 50 Meldungen über Glasfaser, Funklöcher, Formulare und die Zeit mit den Masken, dazu 14 echte Ereignisse
+- Acht Fortsetzungsgeschichten, etwa über Bernd, der aus dem Labor entkommt, eine Würstchenbude mit 31 Stempeln und ein Balkonorchester
+- Neue Rubrik: Wirtschaft
+- 15 neue Leserbriefe
+
+### Gut zu wissen
+- Das Thema wird bis 2058 immer lauter, danach leiser. Es verdrängt die übrigen Meldungen nie
+- Über Kranke oder Tote macht die Zeitung keine Witze, echte Personen und Firmen nennt sie nicht
+
+### Geprüft
+- Jede Meldung bleibt in ihren Jahren, keine kommt innerhalb von zwei Jahren doppelt
+
 ## 0.23.0 - 26.12.2026: Schöne neue Zeitung
 
 ### Neu

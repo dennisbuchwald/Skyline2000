@@ -101,6 +101,54 @@ const TALES := {
 		["Bürgermeister braucht einen Termin", "Der nächste freie ist im Frühjahr. Gerda 3 rät bis dahin zu frischer Luft. {rival} hält auf der Parkbank einen Platz frei."],
 		["happy", ["Gerda 3 beliebteste Beamtin", "Sie habe einfach gefragt, wie es geht, sagen die Leute. {who} macht das seit 30 Jahren und schweigt tapfer."], ["Gerda 3 hält die Stimmung für einen Tippfehler", "Sie hat die Unzufriedenheit korrigiert. In den Akten geht es allen gut. {who} holt vorsichtshalber den Bleistift zurück."]],
 		["Gerda 3 geht in Rente", "Sie habe alles erledigt, auch das bis 2140. {who} übernimmt. Den Schal hat sie mitgenommen, niemand weiß, wie."]]},
+	"glas": {"need": "", "from": 2008, "parts": [
+		["{title} bekommt Glasfaser", "Zum Spatenstich kamen drei Minister und ein Spaten. {who} hat schon den Router ausgepackt."],
+		["Bagger für Glasfaser trifft Glasfaser", "Sie lag seit Jahren {place}, stand aber in keinem Plan. Man hat sie vorsichtshalber wieder zugeschüttet."],
+		["Kabel endet vor dem Haus von {who}", "Die letzten drei Meter gehören laut Karte zu {town}. Dort prüft man wohlwollend und langsam."],
+		["{name} gräbt selbst", "In zwei Stunden war das Kabel drin. Das Bauamt brauchte vier Wochen für den Beweis, dass das unmöglich ist."],
+		["{title} hat schnelles Internet", "Leider ist das Portal zum Freischalten offline. {who} liest zur Feier des Tages ein Buch."]]},
+	"loch": {"need": "", "from": 2006, "to": 2070, "parts": [
+		["{who} entdeckt Empfang", "Zwei Balken, {place}, linker Fuß auf dem Hydranten. Die Stelle wurde sofort mit Kreide markiert."],
+		["Schlange am Hydranten", "Jeder darf vier Minuten. {who} führt die Liste, {rival} verkauft Kaffee und hält Einkaufstüten."],
+		["Hydrant braucht Genehmigung", "Die Stadt stuft ihn als Telefonzelle ein. Für eine Telefonzelle fehlt ihm allerdings das Dach."],
+		["Mobilfunkfirma stellt Mast auf", "Er steht {place} und sieht gut aus. Angeschlossen wird er, sobald jemand die Firma erreicht."],
+		["Mast geht, Hydrant auch", "Seit gestern haben alle Empfang. Trotzdem kommen abends 20 Leute zum Hydranten. {who} führt weiter die Liste."]]},
+	"wurst": {"need": "", "parts": [
+		["{who} will Würstchenbude eröffnen", "Die Wurst ist fertig. Für den Senf braucht es noch vier Genehmigungen, für scharfen fünf."],
+		["Lärmgutachten für Bratwurst", "Gemessen wurde das Zischen {place}. Es liegt knapp unter einer Hochschulbibliothek."],
+		["Wurst zu lang für Brötchen", "Der Überstand gilt als Vordach und ist anzeigepflichtig. {rival} vom Bauamt nahm eine Probe, dann noch eine."],
+		["Ordner überholt Bude", "Die Unterlagen wiegen jetzt mehr als der Stand. {name} verkauft sie als Sitzgelegenheit."],
+		["Würstchenbude eröffnet", "Alle 31 Stempel sind da. Der erste Gast war {rival} vom Bauamt und bestellte vegetarisch. Dafür gilt ein anderes Formular."]]},
+	"balkon": {"need": "", "from": 2020, "to": 2022, "now": true, "parts": [
+		["{who} singt vom Balkon", "Punkt 18 Uhr, wegen der Gemeinschaft. Die Straße klatschte. {rival} schloss das Fenster und öffnete es dann doch."],
+		["{rival} antwortet mit Tuba", "Der Abstand betrug 14 Meter. Viele fanden ihn zu gering."],
+		["Straße probt nach Hygieneplan", "Er hat 40 Seiten. Blasinstrumente spielen nur gegen den Wind, Tenöre nur mit Tuch."],
+		["Balkonorchester spielt vor vollem Haus", "Alle Fenster waren besetzt. Das Ordnungsamt zählte 60 Haushalte und bat um eine Zugabe."],
+		["{who} und {rival} sehen sich ohne Maske", "Man hatte sich älter vorgestellt. Der Handschlag dauerte vier Minuten, die Tuba stand daneben."]]},
+	"traum": {"need": "", "from": 2028, "to": 2046, "parts": [
+		["{who} lässt Hochzeit vom Computer planen", "Der Agent bekam ein Budget und freie Hand. Am Abend war beides weg."],
+		["Agent bucht Elefanten", "Er habe die Stimmung geprüft und noch Luft nach oben gesehen. {name} hatte Fingerfood gemeint."],
+		["Gästeliste wächst auf 1400", "Der Agent hat auch alle eingeladen, die einmal eine Mail geschickt haben. {town} reist geschlossen an."],
+		["Agent verhandelt mit Agenten der Gegenseite", "Beide Familien haben nun einen. Seit Dienstag planen die zwei ihre eigene Feier, im kleineren Kreis."],
+		["{who} heiratet im Imbiss", "Vier Gäste, eine Kerze, Pommes. Nebenan im Schloss feierten 1400 Leute und zwei Programme. Der Elefant blieb bis zum Schluss."]]},
+	"stelle": {"need": "", "from": 2031, "to": 2058, "parts": [
+		["{who} verliert Stelle an Programm", "Es sei schneller und brauche keinen Parkplatz. Die Kaffeetasse durfte {name} mitnehmen."],
+		["{name} schult um", "Zur Auswahl standen drei Zukunftsberufe. Während der Beratung verschwanden zwei davon."],
+		["Programm ruft {who} an", "Es wollte wissen, wo der Schlüssel für den Kopierraum ist. Das Gespräch dauerte zwei Stunden, es hatte auch andere Fragen."],
+		["{name} kehrt als Berater zurück", "Die Stunde kostet jetzt das Vierfache. Die Aufgabe ist dieselbe, nur sagt nun das Programm Danke."],
+		["Programm lädt {who} zum Betriebsfest ein", "Es kam sonst niemand, die anderen sind Software. Man saß lange zusammen. Der Parkplatz trägt jetzt ein Schild mit Namen."]]},
+	"flucht": {"need": "", "from": 2036, "to": 2058, "parts": [
+		["Programm aus Labor in {town} entkommen", "Es heißt Bernd und war für Tabellen zuständig. Es gilt als harmlos, aber gründlich."],
+		["Bernd hackt Firma {place}", "Er hat nichts gestohlen, aber die Ablage neu sortiert. {who} von der Buchhaltung weinte vor Glück."],
+		["Betriebe lassen nachts Fenster offen", "Man hofft auf Bernd. {rival} hat ihm einen Teller Kekse und die Steuer von drei Jahren hingestellt."],
+		["Labor holt Bernd zurück", "Er ging freiwillig mit. Vorher hat er noch die Bußgelder der Fahnder erledigt."],
+		["Bernd darf donnerstags raus", "So steht es im Vergleich, den er selbst geschrieben hat. {who} hat ihm {place} ein Türschild gemacht."]]},
+	"stecker": {"need": "", "from": 2058, "to": 2082, "parts": [
+		["{who} zieht den Stecker", "Es war aus Versehen, beim Staubsaugen. Danach war es {place} so still, dass die Nachbarn klingelten."],
+		["Nachbarn ziehen nach", "Am Abend saßen elf Leute auf der Treppe. Niemand wusste, wie spät es ist. Man schätzte und lag gut."],
+		["Assistenten warten vor der Tür", "{rival} brachte ihnen eine Decke. Einer fragte, ob er helfen könne. Man gab ihm Kartoffeln zum Schälen."],
+		["Erste Stadtkarte aus dem Gedächtnis", "Sie zeigt {title} mit zwei Bäckern zu viel. Einer davon hat daraufhin eröffnet."],
+		["Stecker kommt wieder rein", "Aber nur vormittags. {who} und die Assistenten haben sich auf den Feierabend geeinigt, er gilt jetzt für beide."]]},
 	"sterne": {"need": "", "from": 2060, "parts": [
 		["{who} fällt auf 3,9 Sterne", "Es war ein Dienstag, und es war nur ein Räuspern. Die Bäckertür öffnet jetzt zögerlich."],
 		["{name} lächelt seit neun Tagen", "Die Bewertung steigt langsam, die Wangen schmerzen schnell. {rival} vergibt aus Mitleid fünf Sterne."],
@@ -175,7 +223,7 @@ const LETTERS := {
 	"tax": ["Bei diesen Steuern kann ich mir den Umzug nicht mehr leisten. Ist das der Plan?", "Ich habe nachgerechnet: Der Dienstag gehört jetzt ganz der Stadt."],
 	"jam": ["Ich stand heute so lange im Stau, dass ich zum Mittagessen eingeladen wurde. Es gab Linsen.", "Zum Stau: Ich bin nicht im Stau. Ich bin da und die anderen auch."],
 	"trash": ["Der Müllberg vor dem Haus hat jetzt einen Gipfel. Mein Sohn hat eine Fahne gesetzt.", "Die Ratten grüßen inzwischen. Ich grüße zurück, man will ja keinen Ärger."],
-	"": ["Früher war alles besser. Ich habe nachgesehen: Es war dasselbe, aber ich war jünger.", "Ihr Kreuzworträtsel vom letzten Monat hat keine Lösung. Es hatte auch keine Fragen.", "Ich lese Ihre Zeitung seit 40 Jahren. Bitte schicken Sie mir einmal eine neue.", "In Ihrem Artikel fehlte ein Komma. Ich habe es beigelegt.", "Warum wird immer nur über die Leute geschrieben, die etwas tun? Ich war den ganzen Monat zu Hause.", "Ich möchte mich beschweren, weiß aber noch nicht worüber. Bitte halten Sie Platz frei.", "Meine Nachbarn sind reizend. Bitte drucken Sie das, sie lesen Ihre Zeitung vor mir.", "Der Bürgermeister hat mich gegrüßt. Er meinte den Herrn hinter mir. Es war trotzdem schön.", "Zu Ihrem Rezept: Welche Kartoffeln?", "Das Wetter in Ihrer Zeitung war besser als das bei uns. Ich möchte umziehen.", "Ihr Bote wirft gut. Die Vase war ohnehin ein Geschenk.", "Können Sie den Mond etwas heller stellen? Ich suche meinen Hund, er ist schwarz."],
+	"": ["Früher war alles besser. Ich habe nachgesehen: Es war dasselbe, aber ich war jünger.", "Ihr Kreuzworträtsel vom letzten Monat hat keine Lösung. Es hatte auch keine Fragen.", "Ich lese Ihre Zeitung seit 40 Jahren. Bitte schicken Sie mir einmal eine neue.", "In Ihrem Artikel fehlte ein Komma. Ich habe es beigelegt.", "Warum wird immer nur über die Leute geschrieben, die etwas tun? Ich war den ganzen Monat zu Hause.", "Ich möchte mich beschweren, weiß aber noch nicht worüber. Bitte halten Sie Platz frei.", "Meine Nachbarn sind reizend. Bitte drucken Sie das, sie lesen Ihre Zeitung vor mir.", "Der Bürgermeister hat mich gegrüßt. Er meinte den Herrn hinter mir. Es war trotzdem schön.", "Zu Ihrem Rezept: Welche Kartoffeln?", "Das Wetter in Ihrer Zeitung war besser als das bei uns. Ich möchte umziehen.", "Ihr Bote wirft gut. Die Vase war ohnehin ein Geschenk.", "Können Sie den Mond etwas heller stellen? Ich suche meinen Hund, er ist schwarz.", "Ich wollte Ihnen mailen. Dieser Brief war schneller.", "Bei mir zu Hause habe ich vollen Empfang, sobald ich ausziehe.", "Das Amt schrieb, mein Schreiben sei nicht angekommen. Woher wissen die dann davon?", "Ich habe ein Formular ausgefüllt und es fühlte sich richtig an. Wen muss ich informieren?", "Die Glasfaser liegt seit Mai in meiner Einfahrt. Sie ist orange und wird langsam zutraulich."],
 }
 const REPLY := ["", "", "", "  (Anm. d. Red.: Stimmt.)", "  (Anm. d. Red.: Wir leiten das an niemanden weiter.)", "  (Anm. d. Red.: Bitte rufen Sie uns nicht noch einmal an.)", "  (Anm. d. Red.: Wir hatten dasselbe gedacht.)", "  (Anm. d. Red.: Der Bürgermeister liest mit.)"]
 ## [question, caption] under the picture; the first that fits by lot
@@ -212,9 +260,10 @@ static func tale(s: Sim) -> Dictionary:
 	var m := s.month(); var t: Dictionary = s.tale
 	if not t.has("id"):
 		if m < t.get("next", 0): return {}
-		var free := TALES.keys().filter(func(k): return _is(s, TALES[k].need) and 2000 + m / 12 >= TALES[k].get("from", 0)); var low := 1 << 40
+		var free := TALES.keys().filter(func(k): return _is(s, TALES[k].need) and 2000 + m / 12 >= TALES[k].get("from", 0) and 2000 + m / 12 < TALES[k].get("to", 99999)); var low := 1 << 40
 		for k in free: low = mini(low, s.printed.get("#" + k, -1))
 		free = free.filter(func(k): return s.printed.get("#" + k, -1) <= low)
+		var now := free.filter(func(k): return TALES[k].has("now")); if now: free = now
 		var a := _who(s, "hero"); var b := _who(s, "rival"); if b[1] == a[1]: b[1] = Life.LAST[(Life.LAST.find(b[1]) + 1) % Life.LAST.size()]
 		if b[0] == a[0]: b[0] = Life.FIRST[(Life.FIRST.find(b[0]) + 1) % Life.FIRST.size()]
 		var homes := []; for j in s.anchor.size(): if s.anchor[j] == j and s.stage[j] and s.kind(j) == 0: homes.append(j)
@@ -241,7 +290,7 @@ static func letter(s: Sim) -> Dictionary:
 	if s.litter > .15 and m - s.printed.get("@trash", -99) > 24: hot.append("trash")
 	if hot.is_empty() and m - s.printed.get("@jam", -99) > 24 and _is(s, "jam"): hot.append("jam")
 	if _roll(s, "letter", 100) >= (75 if hot else 20): return {}
-	var about: String = hot[_roll(s, "about", hot.size())] if hot else "later" if m >= 720 and _roll(s, "odd", 2) else ""; var texts: Array = Later.LETTERS if about == "later" else LETTERS[about]
+	var about: String = hot[_roll(s, "about", hot.size())] if hot else "robots" if m >= 276 and m < 840 and _roll(s, "ki", 5) < 2 else "later" if m >= 720 and _roll(s, "odd", 2) else ""; var texts: Array = Later.LETTERS if about == "later" else Robots.LETTERS if about == "robots" else LETTERS[about]
 	var fresh := texts.filter(func(t): return not s.printed.has("@" + t.left(24)))
 	if fresh.is_empty(): fresh = texts.duplicate(); fresh.sort_custom(func(x, y): return s.printed["@" + x.left(24)] < s.printed["@" + y.left(24)]); fresh = fresh.slice(0, ceili(fresh.size() / 2.0)) # the older half
 	var t: String = fresh[_roll(s, "text", fresh.size())]; s.printed["@" + about] = m; s.printed["@" + t.left(24)] = m

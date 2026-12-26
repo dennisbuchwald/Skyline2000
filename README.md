@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.20.0.jpg)
 
-**Stand:** Version 0.23.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.24.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -90,6 +90,8 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 | `spiel/leben.gd` | Besucher, Aufgaben, Feste und Zeitung |
 | `spiel/kurier.gd` | Satire-Seiten der Zeitung |
 | `spiel/morgen.gd` | Zeitungsmeldungen aus der seltsamen Zukunft |
+| `spiel/ki.gd` | Zeitungsmeldungen über künstliche Intelligenz, in fünf Akten |
+| `spiel/amt.gd` | Zeitungsmeldungen über Glasfaser, Formulare und Masken |
 | `spiel/gerede.gd` | Stadtgespräch, Leserbriefe und Titelbild |
 | `spiel/mehr.gd` | Zeichnet Brücken, Linien, Effekte und Versorgung |
 | `spiel/karten.gd` | Erzeugt neue Karten |

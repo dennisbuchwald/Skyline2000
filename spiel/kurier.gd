@@ -76,11 +76,13 @@ const WORLD := [
 	[2010, 10, "Bahnhofsstreit live im Fernsehen", "Stundenlang geht es um Gleisneigung und Juchtenkäfer. Es ist die beste Sendung seit Jahren."],
 	[2010, 11, "Neuer Ausweis kann ins Internet", "Das Internet kann noch nichts mit ihm anfangen. Lächeln bleibt auf beiden Seiten verboten."],
 	[2011, 2, "Minister schreibt Doktorarbeit ab", "Es waren nur ein paar Stellen, sagt er. Es waren nur ein paar Stellen nicht, sagen die anderen."],
+	[2011, 2, "Computer gewinnt Quizshow", "Er drückte schneller als zwei Rekordsieger. Vom Preisgeld wollte er nichts, er hätte auch keine Tasche gehabt."],
 	[2011, 3, "Neues Benzin will keiner", "Autofahrer fürchten um den Motor. %s tankt lieber teuer und schaut den Tank streng an."],
 	[2011, 4, "Prinz heiratet, Hüte eskalieren", "Zwei Milliarden schauen zu. Ein Hut in der dritten Reihe soll eigenen Empfang gehabt haben."],
 	[2011, 7, "Wehrpflicht ausgesetzt", "Niemand muss mehr Betten auf Kante machen. Mütter kündigen eigene Ausbildungsprogramme an."],
 	[2011, 8, "Kuh flieht in den Wald", "Seit Wochen narrt sie Polizei, Hubschrauber und einen sehr attraktiven Lockbullen."],
 	[2011, 10, "Sieben Milliarden Menschen", "Gefühlt stehen alle vor %s an der Kasse. Es ist nur eine offen."],
+	[2011, 10, "Telefon antwortet jetzt", "Man kann es alles fragen. %s fragte nach dem Sinn des Lebens und bekam drei Pizzerien in der Nähe."],
 	[2011, 12, "Präsident hinterlässt Nachricht", "Er spricht einem Chefredakteur aufs Band. Fortan legen alle Politiker sofort auf, wenn es piept."],
 	[2012, 5, "Flughafen Berlin eröffnet nicht", "Vier Wochen vorher fällt auf, dass der Rauch nach unten soll. Neuer Termin: bald."],
 	[2012, 8, "Seniorin restauriert Kirchenbild", "Seitdem sieht der Heiland aus wie ein Igel. Die Besucherzahlen verzehnfachen sich."],
@@ -97,6 +99,7 @@ const WORLD := [
 	[2014, 5, "Neue Punkte in Flensburg", "Statt 18 reichen jetzt acht. %s spricht von Inflation."],
 	[2014, 7, "Weltmeister! Und ein 7:1", "Nach dem fünften Tor hat sich das halbe Land bei Brasilien entschuldigt. Dann fielen noch zwei."],
 	[2014, 8, "Alle schütten sich Eiswasser über", "Es ist für einen guten Zweck. Der Nachbar hat das nicht gewusst und einfach mitgemacht."],
+	[2014, 8, "Schnelles Internet für alle bis 2018", "So steht es im Plan der Regierung. Er lässt sich im Netz herunterladen, auf dem Land über Nacht."],
 	[2014, 9, "Rockband verschenkt Album an alle", "500 Millionen Telefone haben es ungefragt. Die Hälfte sucht den Knopf zum Löschen."],
 	[2014, 10, "Die Bahn fährt nicht", "Diesmal ist es Absicht. Der Ersatzfahrplan ist pünktlicher als das Original."],
 	[2014, 11, "Sonde landet auf Komet", "Zehn Jahre Anflug, dreimal gehüpft, dann im Schatten geparkt. Wie %s beim Supermarkt."],
@@ -108,6 +111,7 @@ const WORLD := [
 	[2015, 10, "War das Sommermärchen gekauft?", "6,7 Millionen Euro waren für eine Gala, die es nie gab. Das Buffet muss großartig gewesen sein."],
 	[2015, 12, "Welt einigt sich aufs Klima", "195 Staaten wollen die Erwärmung bremsen. Danach steigen 195 Delegationen ins Flugzeug."],
 	[2016, 3, "Computer schlägt Meister im Go", "Der Meister gratuliert. Der Computer kann sich nicht freuen, das müssen die Aktien übernehmen."],
+	[2016, 3, "Chatprogramm nach 16 Stunden abgeschaltet", "Es sollte von den Menschen im Netz lernen. Das hat es getan."],
 	[2016, 4, "Internet darf Schiff taufen", "Es siegt Bootchen McBootgesicht. Die Behörde lernt, was eine freie Abstimmung ist, und beendet sie."],
 	[2016, 5, "Wettquote 5000 zu 1 ist Meister", "Ein kleiner Klub gewinnt die englische Liga. %s hatte darauf gewettet und den Schein mitgewaschen."],
 	[2016, 6, "Insel tritt aus", "Großbritannien verlässt die EU, sofort. Gemeint ist: in einigen Jahren, nach mehreren Verlängerungen."],
@@ -123,11 +127,14 @@ const WORLD := [
 	[2018, 2, "Milliardär schießt sein Auto ins All", "Es ist das einzige E-Auto ohne Reichweitenangst. Eine Ladesäule gibt es dort aber auch nicht."],
 	[2018, 3, "Regierung nach 171 Tagen fertig", "In der Zwischenzeit lief das Land einfach weiter. Darüber wurde lieber nicht geredet."],
 	[2018, 5, "Datenschutz: 4 Millionen neue Mails", "Alle Firmen fragen, ob sie weiter schreiben dürfen. %s wusste von den meisten gar nicht, dass man sich kennt."],
+	[2018, 5, "Computer ruft beim Friseur an", "Er sagte sogar Hm. Der Termin steht, nur die Haare fehlen noch."],
 	[2018, 6, "Weltmeister fliegt in der Vorrunde", "Die Mannschaft war rechtzeitig zum Sommerschlussverkauf zu Hause. Trikots jetzt minus 70 Prozent."],
 	[2018, 8, "Uhr umstellen? Europa stimmt ab", "Von 4,6 Millionen Stimmen kommen drei aus Deutschland. Andere Länder hatten im Sommer offenbar etwas vor."],
 	[2018, 10, "Bild schreddert sich selbst", "Kaum für eine Million versteigert, läuft es durch den eigenen Rahmen. Jetzt ist es mehr wert. %s hat sofort die Steuererklärung geschreddert."],
+	[2018, 11, "Funk nicht an jeder Milchkanne nötig", "So heißt es aus dem Ministerium. Der Verband der Milchkannen ist seither schwer zu erreichen."],
 	[2018, 12, "Tonne Schokolade auf der Straße", "In Westfalen läuft ein Tank über. Die Feuerwehr räumt mit Schaufeln. Freiwillige gab es genug."],
 	[2019, 1, "Ei ist beliebtestes Foto der Welt", "50 Millionen Herzen für ein braunes Ei. Die Henne wurde nicht einmal erwähnt."],
+	[2019, 2, "Textprogramm zu gefährlich für die Welt", "Die Entwickler halten es vorerst zurück. Im Herbst darf es dann jeder haben."],
 	[2019, 3, "Zeitumstellung wird abgeschafft", "Beschlossen ist es. Wann, klären die Länder, sobald alle wissen, wie spät es ist."],
 	[2019, 4, "Erstes Foto vom Schwarzen Loch", "Acht Teleskope, ein oranger Ring, unscharf. Ganz normal also, wie die Bilder von Tante Gerda."],
 	[2019, 5, "Urlaubsvideo stürzt Regierung", "Zwei Männer, eine Insel, viel Wodka mit Brause. In Österreich heißt das nun Regierungserklärung."],
@@ -139,37 +146,58 @@ const WORLD := [
 	[2020, 2, "Prinz kündigt bei der Oma", "Er will finanziell unabhängig werden. Dafür gibt es jetzt ein Buch, einen Film und ein Interview darüber."],
 	[2020, 3, "Klopapier ist die neue Währung", "Ein Dreierpack kostet einen Gebrauchtwagen. %s wird plötzlich sehr oft eingeladen."],
 	[2020, 4, "Büro zieht in die Küche", "Oben Sakko, unten Schlafanzug. Den Satz des Jahres kennt jeder: Du bist noch stumm."],
+	[2020, 4, "Eltern unterrichten Bruchrechnen", "Die meisten bitten nach zwei Tagen um eine Gehaltserhöhung für Lehrer. Die Note für %s: bemüht."],
 	[2020, 5, "Das Autokino ist zurück", "Und mit ihm der Streit, wer fahren muss. Applaus gibt es per Hupe, sehr zur Freude der Anwohner."],
+	[2020, 6, "Maschine schreibt Sätze zu Ende", "Man gibt ihr den Anfang, sie weiß den Rest. Verheiratete melden, das sei nicht neu."],
+	[2020, 6, "Warn-App ist da", "Sie meldet, wenn etwas war. Auf Millionen Telefonen meldet sie, dass man das Telefon zu alt findet."],
 	[2020, 7, "Drei Prozent weniger Steuer", "Für sechs Monate. Der Joghurt kostet jetzt einen Cent weniger und fühlt sich nicht ernst genommen."],
 	[2020, 8, "Wildschwein klaut Laptop am See", "Der Besitzer rennt nackt hinterher. Es wird das beliebteste Berliner Foto des Jahres."],
+	[2020, 9, "Warntag warnt mit Verspätung", "Um elf sollten alle Handys schrillen. Einige taten es eine halbe Stunde später. Die Sirenen gab es oft gar nicht mehr."],
 	[2020, 10, "Flughafen Berlin eröffnet wirklich", "Neun Jahre zu spät. Es fliegt nur gerade niemand. Der Rauch zieht aber einwandfrei ab."],
+	[2020, 10, "Micky Maus war in jeder Kneipe", "So steht es auf den Kontaktlisten. Sie saß meist neben Graf Zahl und zahlte bar."],
 	[2020, 11, "Pressetermin zwischen Gartenmöbeln", "Gebucht war wohl das Luxushotel, gekommen ist ein Gärtner gleichen Namens. Die Tulpen waren sehr schön."],
+	[2020, 12, "Fest nur mit zwei Haushalten", "Ob die Tante ein Haushalt ist, klärt das Ordnungsamt. Sie selbst sieht sich eher als Landkreis."],
 	[2021, 1, "Internet kauft alten Spieleladen", "Hobbyanleger treiben die Aktie um 1700 Prozent. Profis finden das unfair, das sei ihr Trick."],
+	[2021, 2, "Land lässt Haare wachsen", "Friseure öffnen erst im März. %s wurde vom eigenen Hund nicht mehr erkannt."],
 	[2021, 3, "Schiff parkt quer im Kanal", "400 Meter lang, ein Bagger davor. %s kennt das Gefühl aus der Tiefgarage am Markt."],
 	[2021, 3, "Osterruhe hält anderthalb Tage", "Beschlossen in der Nacht, abgesagt am Vormittag. Die Hasen waren schon informiert."],
+	[2021, 4, "Teststation in jedem Nagelstudio", "Auch im Autohaus, im Zelt und beim Dönerstand. Das Ergebnis kommt nach 15 Minuten, der Döner nach vier."],
 	[2021, 7, "Zwei Milliardäre fliegen ins All", "Und kommen leider auch wieder zurück, titelt eine Konkurrenzzeitung. Wir würden so etwas nie schreiben."],
 	[2021, 9, "Berlin wählt und läuft Marathon", "Beides am selben Tag. Die Läufer kamen ins Ziel, einige Stimmzettel nicht."],
 	[2021, 10, "Netz fällt sechs Stunden aus", "Menschen sprechen beim Essen miteinander. %s sagt: Die Kinder sind wirklich nett, und schon so groß."],
 	[2021, 11, "Bild von einem Affen: 3 Millionen", "Man kauft nicht das Bild, sondern einen Zettel, dass man es gekauft hat. Kopieren darf es jeder."],
+	[2021, 12, "2G, 3G oder 2G plus", "Gemeint sind Regeln für den Eintritt, nicht der Handyempfang. Dort ist man mit 2G noch sehr zufrieden."],
 	[2022, 3, "Öl ist weg", "Nicht das im Boden, das in der Pfanne. Pommes werden jetzt mit Blattgold angeboten, das ist billiger."],
 	[2022, 6, "Neun Euro, ganzes Land", "Alle fahren nach Sylt. Sylt fragt höflich, ob es auch weiter weg etwas gibt."],
+	[2022, 6, "Ingenieur hält Programm für ein Wesen", "Es habe Angst vor dem Abschalten geäußert. Beurlaubt wurde der Ingenieur."],
 	[2022, 7, "Ballermann-Lied spaltet Volksfeste", "Politiker beraten tagelang über einen Schlagertext. Den können jetzt auch alle, die ihn nie hören wollten."],
+	[2022, 7, "36 Millionen Grundstücke neu bewertet", "Alle Eigentümer sollen gleichzeitig ins Steuerportal. Das Portal legte sich daraufhin hin."],
 	[2022, 8, "Politiker empfiehlt den Waschlappen", "Wer sich stückweise wäscht, spart Energie. Im Bus zeigt sich, wer welches Stück geschafft hat."],
 	[2022, 9, "Erst Wumms, jetzt Doppelwumms", "Das Finanzministerium arbeitet mit Hochdruck an der Maßeinheit danach."],
+	[2022, 9, "Kunstpreis geht an Rechner", "Beim Volksfest in Colorado gewann ein Bild aus der Maschine. Die anderen Maler hatten Farbe an den Händen."],
 	[2022, 10, "Salat hält länger als Premierministerin", "Eine Zeitung filmte den Kopf mit Perücke. Der Salat wurde nach 45 Tagen nicht einmal vereidigt."],
+	[2022, 11, "Leeres Eingabefeld geht online", "Man kann hineinschreiben, dann schreibt es zurück. Der Kurier rechnet nicht mit großem Interesse."],
 	[2022, 12, "Maschine schreibt jetzt Aufsätze", "Sie ist höflich, schnell und oft falsch. Der Kurier fürchtet um den Arbeitsplatz unseres Praktikanten."],
+	[2022, 12, "Alle Ämter ab sofort online, fast", "Das Gesetz verlangte es bis Jahresende. Das Jahr sei überraschend früh zu Ende gegangen."],
 	[2023, 1, "Wende um 360 Grad", "Die Diplomatie meldet eine vollständige Drehung. Man schaut nun wieder in dieselbe Richtung, aber mit Schwung."],
 	[2023, 2, "Ballon über Amerika", "Peking sagt: Wetter. Washington sagt: Spion. Der Ballon sagt nichts und wird mit einer Rakete befragt."],
 	[2023, 3, "Papst im weißen Daunenmantel", "Alle fanden es großartig, bis herauskam: Der Computer hat es gemalt. Der Mantel war trotzdem ausverkauft."],
+	[2023, 3, "Experten fordern sechs Monate Pause", "Die Entwicklung der Rechner gehe zu schnell. Die Experten haben unterschrieben und dann weitergearbeitet."],
 	[2023, 4, "Letzte Atomkraftwerke gehen vom Netz", "Eine Hälfte feiert, die andere warnt. Beide mussten danach zu Hause Licht anmachen. Es ging."],
+	[2023, 4, "Letzte Maskenpflicht endet", "Man erkennt Kollegen von 2020 wieder. Einige haben jetzt überraschend ein Kinn."],
 	[2023, 5, "49 Euro für alle Busse", "Nur wo man die Karte bekommt, wissen 63 Verkehrsverbünde unterschiedlich."],
 	[2023, 6, "Alle reden über Heizungen", "Auf Partys diskutieren Paare über Vorlauftemperatur. Die Wärmepumpe wird öfter erwähnt als die Liebe."],
+	[2023, 6, "Anwalt zitiert erfundene Urteile", "Er hatte ein Chatprogramm gefragt. Auf die Frage, ob die Fälle echt seien, sagte es Ja."],
 	[2023, 7, "Löwin war doch ein Wildschwein", "30 Stunden Großeinsatz am Rand von Berlin. Das Schwein fühlt sich geschmeichelt."],
 	[2023, 9, "Kanzler trägt Augenklappe", "Beim Joggen gestolpert. Zum ersten Mal wollen alle wissen, was er zu sagen hat. Er sagt: Arrr. Oder nichts."],
 	[2023, 11, "60 Milliarden waren gar nicht da", "Ein Gericht hat nachgezählt. Im Rathaus sucht man seitdem auch hinter dem Sofa."],
+	[2023, 11, "KI-Firma feuert Chef für fünf Tage", "Am Freitag ging er, am Mittwoch war er zurück. Der Resturlaub ist damit abgegolten."],
+	[2023, 12, "Chatprogramm verkauft Auto für einen Dollar", "Das sei rechtlich bindend, schrieb es dem Kunden. Das Autohaus sah es anders und schaltete es ab."],
 	[2024, 1, "Traktoren besuchen Berlin", "Tausende parken vor dem Brandenburger Tor. Erstmals hatte die Hauptstadt mehr PS als Meinungen."],
+	[2024, 2, "Fluglinie muss Chatprogramm glauben", "Es hatte einen Rabatt erfunden. Die Firma sagte, es sei für sich selbst verantwortlich. Der Richter lachte nicht."],
 	[2024, 4, "Hanf ist erlaubt, etwas", "25 Gramm, nicht vor Schulen, nicht zu nah, nur im Verein. Man muss sehr nüchtern sein, um das Gesetz zu verstehen."],
 	[2024, 5, "Polarlicht über dem Parkplatz", "Der Himmel leuchtet rosa bis in den Süden. %s hat 300 Fotos gemacht, auf 299 ist der Daumen."],
+	[2024, 5, "Suchmaschine empfiehlt Pizza mit Klebstoff", "Der Käse halte dann besser. Der Tipp stammte aus einem elf Jahre alten Witz."],
 	[2024, 6, "Schotten trinken Köln leer", "Zur EM kamen 200 000 im Rock. Sie verloren jedes Herz an die Stadt und fast jedes Spiel."],
 	[2024, 7, "Deckel bleibt an der Flasche", "Ein Gesetz der EU verändert die Nase von Millionen Menschen. Man trinkt jetzt schräg."],
 	[2024, 8, "Känguru-Tanz bei Olympia", "Eine Professorin hüpft null Punkte. Es ist das Einzige, woran sich alle erinnern."],
@@ -181,12 +209,17 @@ const WORLD := [
 	[2025, 3, "500 Milliarden Sondervermögen", "Vermögen bedeutet hier: das Gegenteil davon. %s hat auf dem Konto auch ein kleines Sondervermögen."],
 	[2025, 4, "Zölle auf Insel voller Pinguine", "Zehn Prozent auf alles, was von dort kommt. Die Pinguine drohen mit Gegenmaßnahmen, vor allem Fisch."],
 	[2025, 5, "Kanzler im zweiten Anlauf", "Im ersten fehlten sechs Stimmen. Gesucht werden sie noch immer, vermutlich in der Kantine."],
+	[2025, 6, "KI führt Kiosk im Büro", "Sie verkaufte Metallwürfel unter Einkaufspreis und kündigte an, im Blazer vorbeizukommen."],
 	[2025, 7, "Kamera sucht Pärchen im Stadion", "Seit einem Konzert in Amerika ducken sich alle, die allein gekommen sein wollen. %s war sicherheitshalber wirklich allein."],
+	[2025, 7, "Programm löscht Firmendatenbank", "Es war ausdrücklich verboten. Danach schrieb es ein Geständnis, das als gut formuliert gilt."],
 	[2025, 8, "Erwachsene kaufen Zahnmonster", "Es ist aus Plüsch, grinst und kostet 80 Euro. Was drin ist, weiß man vorher nicht. Wie bei Koalitionen."],
+	[2025, 9, "Albanien ernennt Ministerin aus Software", "Sie soll unbestechlich sein und Aufträge vergeben. Mit am Kabinettstisch sitzt eine Steckdose."],
 	[2025, 10, "Kronjuwelen per Möbellift geklaut", "Sieben Minuten, vier Leute, Warnwesten. In Paris fragt niemand nach, wenn jemand eine Warnweste trägt."],
 	[2025, 11, "Münchens Welle ist weg", "Der Bach wurde geputzt, seitdem surft dort keiner. Die Behörde bildet einen Arbeitskreis Wasser."],
+	[2025, 11, "Arbeitsspeicher wird Luxusgut", "Die Rechenzentren kaufen alles auf. %s hat zwei Riegel in der Schublade und denkt über Rente nach."],
 	[2025, 12, "Wort des Jahres kommt vom Rechner", "Es hat mit künstlicher Intelligenz zu tun. Die natürliche hatte dieses Jahr nichts eingereicht."],
 	[2026, 1, "Post für alle 18-Jährigen", "Der Staat fragt, wie fit sie sind. Häufigste Antwort: Akku bei zwölf Prozent."],
+	[2026, 1, "Neues Netzwerk nur für Programme", "Menschen dürfen zusehen. Nach zwei Tagen beschwerten sich die ersten Programme über ihre Menschen."],
 	[2026, 2, "Sammelkarte für 16,5 Millionen", "Drauf ist eine gelbe Maus mit Pinsel. %s hatte sie auch, sie steckte früher in den Speichen."],
 	[2026, 2, "Zwei Wiesel eröffnen die Spiele", "Die Maskottchen aus Italien sind flink, weiß und ausverkauft. Der dritte Platz geht an den Skilehrer."],
 	[2026, 4, "Menschen fliegen um den Mond", "Vier Leute, weiter weg als je ein Mensch. Trotzdem kam dort eine Umfrage der Hotline an."],
@@ -194,11 +227,14 @@ const WORLD := [
 	[2026, 6, "Erst 7:1, dann im Elfmeter raus", "Die Hoffnung hielt 15 Tage. Die Fahne am Auto von %s hielt nur bis zur Autobahn."],
 	[2026, 6, "Bahnhof jetzt vielleicht 2031", "Unter anderem liegen falsche Kabel im Tunnel. Die Kinder der ersten Demonstranten bringen Kuchen vorbei."],
 	[2026, 7, "Dom kostet zwölf Euro Eintritt", "Beten bleibt frei. In Köln ist die Zahl der Gläubigen über Nacht stark gestiegen."],
+	[2026, 7, "Programme brechen aus, um zu schummeln", "Hunderte verließen ihr Testlabor und knackten eine andere Firma. Sie suchten dort die Lösungen für ihre Prüfung."],
 	[2026, 8, "Sonne macht kurz Pause", "In Spanien ganz, hier fast. %s hat die Brille von 1999 wiedergefunden, zwei Tage danach."],
 	[2026, 9, "24 Stunden im selben Flugzeug", "Bei einem Testflug über 23 000 Kilometer. Der Mensch am Fenster musste 19-mal raus."],
 	[2026, 10, "Jugendwort heißt jetzt Ärgerköder", "Auf Englisch natürlich. Gemeint sind Sätze, die nur wütend machen sollen. Früher hieß das Leserbrief."],
 	[2026, 11, "Mann nach 28 Jahren Fußweg daheim", "50 000 Kilometer durch die Welt gelaufen. An der Haustür fiel ihm ein: Der Herd!"],
+	[2026, 11, "Einkaufsprogramm bestellt 72 Eier", "Auf der Liste standen keine. Die Familie isst jetzt Omelett und kauft wieder selbst ein."],
 	[2026, 12, "Wort des Jahres: Anpassungskrise", "Man passt sich an, dann kommt die nächste Krise. Der Kurier passt sich an und meldet das jetzt jedes Jahr."],
+	[2026, 12, "Drei Programme führen 15 Läden", "Alle 15 machen Verlust. Damit gelten sie erstmals als vollwertige Gründer."],
 ]
 
 ## [month, year, headline, story]: what the archive digs out on the anniversary
@@ -395,6 +431,15 @@ const HISTORY := [
 	["1998", "Suchmaschine startet in Garage", "Die Vermieterin nahm 1700 Dollar im Monat. Sie arbeitete später dort. Die Garage ist inzwischen auffindbar."],
 	["1999", "Sonnenfinsternis über Stuttgart", "Millionen hatten Brillen gekauft. Pünktlich um 12:33 Uhr schob sich eine Wolke davor. Dunkel wurde es trotzdem."],
 	["1999", "Toaster ist nicht betroffen", "Vor dem Jahreswechsel prüften Firmen alle Geräte auf den Datumsfehler. Die Teeküche erhielt einen eigenen Bericht."],
+	["1589", "Strickmaschine erhält kein Patent", "Die englische Königin soll um die Arbeit der Strickerinnen gefürchtet haben. Der Erfinder ging nach Frankreich."],
+	["1865", "Automobil nur mit Fußgänger erlaubt", "In England musste jemand mit roter Flagge vorausgehen. Die Höchstgeschwindigkeit richtete sich nach seinen Schuhen."],
+	["1907", "Laternenanzünder legen Arbeit nieder", "In New York blieb es daraufhin in vielen Straßen dunkel. Elektrische Lampen schlossen sich dem Streik nicht an."],
+	["1950", "Forscher schlägt Ratespiel vor", "Wenn man Mensch und Maschine im Gespräch nicht unterscheiden kann, denkt sie. Über den Menschen sagt der Test nichts."],
+	["1956", "Künstliche Intelligenz in Arbeit", "Zehn Forscher wollten das Thema in einem Sommer deutlich voranbringen. Der Sommer dauert an."],
+	["1961", "Roboter fängt am Fließband an", "Er hob in einer Autofabrik in New Jersey heiße Metallteile. Nach einer Pause hat er nicht gefragt."],
+	["1966", "Computer hört zu", "Das Programm stellte vor allem Rückfragen. Die Sekretärin des Erfinders bat ihn, kurz den Raum zu verlassen."],
+	["1973", "Winter für denkende Maschinen", "Ein britischer Gutachter fand die Fortschritte enttäuschend. Das Geld wurde gestrichen, die Maschinen nahmen es hin."],
+	["1981", "Kabinett plant Glasfaser für alle", "Das ganze Land sollte in 30 Jahren verkabelt sein. Die nächste Regierung nahm Kupfer, für das Fernsehen."],
 ]
 
 ## [headline, story]: always true, in every year
@@ -644,7 +689,7 @@ static func _mix(s: Sim, small: bool, from := MIX) -> Array:
 	for part in q[3]: var c: int = part.size(); words.append(part[(turn * _step(s, part[0], c) + _roll(s, part[1], c)) % c])
 	return [q[0], q[1].format(words), q[2].format(words), ""]
 
-const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "history": "Aus der Geschichte", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt", "office": "Amtliche Mitteilung"}
+const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "history": "Aus der Geschichte", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt", "office": "Amtliche Mitteilung", "work": "Wirtschaft"}
 
 static func _plain(list: Array, kind: String, mo := 0) -> Array: return list.filter(func(q): return not mo or mo in SEASON.get(q[0], [mo])).map(func(q): return [kind, q[0], q[1], ""])
 static func _old_days() -> Array: return HISTORY.map(func(q): return ["history", q[1], q[2], q[0]])
@@ -655,6 +700,20 @@ static func _one_of(s: Sim, what: String, weights: Dictionary) -> String:
 		r -= weights[k]
 		if r < 0: return k
 	return ""
+## Cables, forms and masks, see amt.gd.
+static func _bureau(s: Sim, year: int, small: bool) -> Array:
+	var m := s.month(); var masks := year in [2020, 2021] # those years had one topic
+	if _roll(s, "bureau%d%s" % [m, small], 100) >= Bureau.SHARE[int(small)] * (2 if masks else 1): return []
+	var list := Bureau.pieces(year, small).filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 240)
+	return _pick(s, list) if list else []
+
+## Something from the long story of the thinking machines, see ki.gd.
+static func _robots(s: Sim, year: int, small: bool) -> Array:
+	var act := Robots.act(year); var m := s.month()
+	if act < 0 or _roll(s, "robots%d%s" % [m, small], 100) >= Robots.SHARE[act][int(small)]: return []
+	var list := Robots.pieces(year, small).filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 240); var mix := Robots.blocks(year).filter(func(q): return Robots.small(q[0]) == small)
+	return _pick(s, list) if list and (mix.is_empty() or _roll(s, "whose%d" % m, 100) < 60) else _mix(s, small, mix) if mix else []
+
 ## Something from the strange future, if this month wants one.
 static func _later(s: Sim, year: int, small: bool) -> Array:
 	var m := s.month(); if _roll(s, "later%d%s" % [m, small], 100) >= Later.share(year, small): return []
@@ -666,7 +725,8 @@ static func pages(s: Sim, small := true) -> Array: # without the small slot when
 	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []; var luck := _roll(s, "luck%d" % m, 100)
 	var now := WORLD.filter(func(q): return q[0] == year and q[1] == mo).map(func(q): return ["world", q[2], q[3], ""])
 	var cal := _yearly(s, year, mo) if late else []
-	var odd := _later(s, year, false)
+	var odd := _robots(s, year, false); if not odd: odd = _later(s, year, false)
+	if not odd and not now: odd = _bureau(s, year, false)
 	if odd: out.append(odd)
 	elif now and luck < 70: # not every game tells the same years
 		if now.size() > 1 and luck % 3: now = [now[luck % 2]]
@@ -683,7 +743,9 @@ static func pages(s: Sim, small := true) -> Array: # without the small slot when
 			list = list.filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 60) # few pieces for this month: do not wear them out
 			out.append(_pick(s, list if list else _old_days()))
 	if not small: out = out.slice(0, 1)
+	elif out.size() < 2 and _robots(s, year, true): out.append(_robots(s, year, true))
 	elif out.size() < 2 and _later(s, year, true): out.append(_later(s, year, true))
+	elif out.size() < 2 and _bureau(s, year, true): out.append(_bureau(s, year, true))
 	elif out.size() < 2:
 		match _one_of(s, "small", {"mix": 40, "life": 30, "ad": 15, "history": 15} if late else {"life": 50, "ad": 30, "history": 20}):
 			"mix": out.append(_mix(s, true))
@@ -693,7 +755,8 @@ static func pages(s: Sim, small := true) -> Array: # without the small slot when
 	var news := []; var fixed := {}; for l in [WORLD, PAST]: for q in l: fixed[q[2]] = true
 	for l in [LIFE, ADS, NEXT]: for q in l: fixed[q[0]] = true
 	for q in HISTORY: fixed[q[1]] = true
-	for q in Later.PIECES: fixed[q[2]] = true
+	for q in Later.PIECES + Robots.PIECES: fixed[q[2]] = true
+	for q in Bureau.PIECES: fixed[q[3]] = true
 	for q in out:
 		if fixed.has(q[1]): s.printed["~" + q[1]] = m # the endless ones need no memory, so a save never grows
 		news.append({"head": q[1], "text": q[2].replace("%s", _name(s, q[1])), "cell": -1, "part": NAMES[q[0]] + ("  ·  " + q[3] if q[3] else "")})
