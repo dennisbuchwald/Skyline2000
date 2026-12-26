@@ -5,7 +5,7 @@ func check(n: String, ok: bool, info = "") -> void: bad += int(not ok); print("P
 func _gcd(a: int, b: int) -> int: return a if b == 0 else _gcd(b, a % b)
 func _init() -> void:
 	var seen := {}; var wrong := []; var count := {}
-	for pack in [["world", Kurier.WORLD, 2], ["past", Kurier.PAST, 2], ["life", Kurier.LIFE, 0], ["history", Kurier.HISTORY, 1], ["ad", Kurier.ADS, 0], ["next", Kurier.NEXT, 0]]:
+	for pack in [["world", Kurier.WORLD, 2], ["past", Kurier.PAST, 2], ["life", Kurier.LIFE, 0], ["history", Kurier.HISTORY, 1], ["ad", Kurier.ADS, 0], ["later", Later.PIECES, 2], ["next", Kurier.NEXT, 0]]:
 		count[pack[0]] = pack[1].size()
 		for q in pack[1]:
 			var h: String = q[pack[2]]; var t: String = q[pack[2] + 1]
@@ -28,10 +28,10 @@ func _init() -> void:
 			if Kurier.SEASON.has(q.head) and not (m % 12 + 1) in Kurier.SEASON[q.head]: month_wrong += 1
 			for w in Kurier.WORLD:
 				if w[2] == q.head and (w[1] != m % 12 + 1 or w[0] > 2000 + m / 12): month_wrong += 1
-	check("two pieces in every issue", small == 0, small); check("all of them labelled", none == 0 and placeholders == 0, [none, placeholders]); check("nothing out of its time", month_wrong == 0, month_wrong); check("no quick repeats", soon.is_empty(), soon.slice(0, 5)); check("a good mix", parts.size() == 6, parts); check("almost everything gets printed", when.size() > seen.size() * .95, [when.size(), seen.size()])
+	check("two pieces in every issue", small == 0, small); check("all of them labelled", none == 0 and placeholders == 0, [none, placeholders]); check("nothing out of its time", month_wrong == 0, month_wrong); check("no quick repeats", soon.is_empty(), soon.slice(0, 5)); check("a good mix", parts.size() == 7, parts); check("almost everything gets printed", when.size() > seen.size() * .95, [when.size(), seen.size()])
 	# a thousand years, and far beyond: the endless part
 	var even := true
-	for q in Kurier.MIX: for x in q[3].size(): for y in x: even = even and _gcd(q[3][x].size(), q[3][y].size()) == 1
+	for q in Kurier.MIX + Later.MIX: for x in q[3].size(): for y in x: even = even and _gcd(q[3][x].size(), q[3][y].size()) == 1
 	check("lists share no divisor", even)
 	var far := Sim.new({}, 1); far.title = "Fernau"; var heads := {}; var soon2 := []; var long_ := []; var by := {}; var stories := {}; var issues := 0; var made := {}; var near := 99999; var t0 := Time.get_ticks_msec()
 	for m in range(1200, 13200):
@@ -56,6 +56,16 @@ func _init() -> void:
 	check("three games read differently", same < 3600 * .25 and early < 972 * .5, [same / 36.0, early / 9.72]); check("the same game reads the same", read.call(11) == games[0])
 	var free := {}; for n in 20: free[Sim.new({}).press] = true
 	check("a new city draws its own lot", free.size() == 20)
+	# the strange future creeps in and never takes over
+	var odd := {}; for q in Later.PIECES: odd[q[2]] = q[0]
+	var often := {}; var early_ := []; var told := {}; var g2 := Sim.new({}, 9)
+	for m in 2400:
+		g2.day = m * 25
+		for q in Kurier.pages(g2):
+			var o: bool = odd.has(q.head) or not Kurier.ADS.any(func(x): return x[0] == q.head) and Later.MIX.any(func(x): return q.head.begins_with(x[1].get_slice("{", 0)) and q.head.ends_with(x[1].get_slice("}", 1)))
+			var d := m / 240; often[d] = often.get(d, 0) + (100.0 / 480 if o else 0.0); told[q.head] = true
+			if o and 2000 + m / 12 < odd.get(q.head, 2040): early_.append([q.head, m])
+	check("nothing of it before its year", early_.is_empty(), early_); check("none before 2040, a little then, a quarter later", often[0] + often[1] == 0 and often[2] > 4 and often[2] < 18 and often[6] > 18 and often[6] < 35, often); check("all of it gets told", odd.keys().all(func(h): return told.has(h)), odd.keys().filter(func(h): return not told.has(h)))
 	# printing for real, and saving
 	s.day = 25 * 30; s.units[0] = 100; s.homes[0] = 100; s.papers = [{"month": 3, "news": [{"head": "Alt", "text": "Ohne Rubrik.", "cell": -1}]}]; s.printed = {}; s.deeds = {"round": 1}; Life.print_paper(s)
 	check("city news come first", s.papers.size() == 2 and not s.papers[0].news[0].has("part") and s.papers[0].news[-1].has("part"), s.papers[0].news.map(func(q): return q.head))

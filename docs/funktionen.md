@@ -93,7 +93,8 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
 - **Wahrzeichen:** 14 berühmte Bauwerke aus Europa. Ein Ziel schaltet jedes frei, Geld baut es, und die ganze Stadt hat etwas davon. *(0.20.0)*
 - **Satire in der Zeitung:** 531 Meldungen über echte Ereignisse, Jahrestage, Alltag und Zukunft, passend zu Monat und Jahr. Ab 2027 kommen laufend neu erfundene dazu, ohne Ende. Jedes Spiel liest eine andere Zeitung. *(0.21.0 bis 0.21.2)*
-- **Stadtgespräch:** 16 Fortsetzungsgeschichten über Leute aus deiner Stadt, je fünf Teile über mehrere Monate. *(0.22.0)*
+- **Seltsame Zukunft:** Ab 2040 berichtet die Zeitung trocken über Sterne, Abos und eigensinnige Geräte. *(0.23.0)*
+- **Stadtgespräch:** 20 Fortsetzungsgeschichten über Leute aus deiner Stadt, je fünf Teile über mehrere Monate. *(0.22.0)*
 - **Leserbriefe:** Bürger schreiben zu dem, was du zuletzt gebaut hast. *(0.22.0)*
 - **Titelbild:** Jede Ausgabe zeigt ein Foto aus deiner Stadt, ein Klick springt hin. *(0.22.0)*
 - **Sammelalbum:** Zeigt jedes Ziel mit Fortschritt und belohnt 5, 10 und 14 Wahrzeichen. *(0.20.0)*

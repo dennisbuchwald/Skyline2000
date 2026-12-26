@@ -5,6 +5,21 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.23.0 - 26.12.2026: Schöne neue Zeitung
+
+### Neu
+- Seltsame Zukunft: Ab 2040 schleichen sich 72 Meldungen über Sterne, Abos und sehr hilfsbereite Geräte ein. Die Zeitung findet daran nichts merkwürdig
+- Ein Baukasten erfindet danach laufend weitere, auch nach dem Jahr 2130
+- Neue Rubrik: Amtliche Mitteilung
+- Vier Fortsetzungsgeschichten ab 2045, 2050, 2060 und 2070, etwa über Gerda 3 im Rathaus
+- Leserbriefe und Bildzeilen aus der Zukunft ab 2060
+
+### Gut zu wissen
+- Vor 2040 kommt nichts davon. Später ist es etwa jede vierte Meldung
+
+### Geprüft
+- 1.200 Jahre Zeitung am Stück, keine erfundene Meldung kommt innerhalb von 100 Jahren doppelt
+
 ## 0.22.0 - 26.12.2026: Stadtgespräch
 
 ### Neu

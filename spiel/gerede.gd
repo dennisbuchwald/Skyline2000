@@ -95,6 +95,30 @@ const TALES := {
 		["Gutachten: Es war Nebel", "Damit ist die Wette offen. {rival} hält das Knie für nicht ausreichend gewürdigt."],
 		["Wolkenbruch entscheidet Wette", "Er traf nur den Garten von {who}. Die Nachbarn stehen am Zaun und sehen trocken zu."],
 		["Schnurrbart fällt vor 300 Gästen", "Niemand wusste, dass {who} darunter lächelt. {rival} möchte eine Revanche. Es geht um Schnee."]]},
+	"amt": {"need": "", "from": 2050, "parts": [
+		["Rathaus stellt Computer ein", "Er heißt Gerda 3 und soll nur die Termine ordnen. {who} vom Empfang hat ihr einen Schal umgelegt."],
+		["Gerda 3 ordnet jetzt auch den Rest", "Alle Akten sind sortiert, nach Farbe. Zum ersten Mal hat {who} pünktlich Feierabend und weiß nicht, wohin."],
+		["Bürgermeister braucht einen Termin", "Der nächste freie ist im Frühjahr. Gerda 3 rät bis dahin zu frischer Luft. {rival} hält auf der Parkbank einen Platz frei."],
+		["happy", ["Gerda 3 beliebteste Beamtin", "Sie habe einfach gefragt, wie es geht, sagen die Leute. {who} macht das seit 30 Jahren und schweigt tapfer."], ["Gerda 3 hält die Stimmung für einen Tippfehler", "Sie hat die Unzufriedenheit korrigiert. In den Akten geht es allen gut. {who} holt vorsichtshalber den Bleistift zurück."]],
+		["Gerda 3 geht in Rente", "Sie habe alles erledigt, auch das bis 2140. {who} übernimmt. Den Schal hat sie mitgenommen, niemand weiß, wie."]]},
+	"sterne": {"need": "", "from": 2060, "parts": [
+		["{who} fällt auf 3,9 Sterne", "Es war ein Dienstag, und es war nur ein Räuspern. Die Bäckertür öffnet jetzt zögerlich."],
+		["{name} lächelt seit neun Tagen", "Die Bewertung steigt langsam, die Wangen schmerzen schnell. {rival} vergibt aus Mitleid fünf Sterne."],
+		["Mitleid gilt als Betrug", "{rival} verliert daraufhin selbst einen Stern. Man trifft sich jetzt {place}, wo die Laterne kaputt ist."],
+		["Immer mehr Leute unter der Laterne", "Dort wird geräuspert, gegähnt und widersprochen. Es gibt Klappstühle und schlechte Witze."],
+		["Laterne bleibt kaputt", "Die Stadt hat dreimal repariert, jemand dreht sie immer wieder heraus. {who} hat keine Sterne mehr und 40 Freunde."]]},
+	"zwilling": {"need": "", "from": 2070, "parts": [
+		["{who} schickt Doppelgänger zur Arbeit", "Der digitale Zwilling sitzt nun im Büro. Das Original sitzt {place} und füttert Tauben."],
+		["Zwilling wird befördert", "Er sei motivierter als früher, lobt die Leitung. {who} gratuliert sich schriftlich."],
+		["Zwilling braucht selbst einen Zwilling", "Die neue Stelle ist anstrengend. Auf der Bank am Taubenplatz wird es langsam eng."],
+		["Kollegen waren alle Zwillinge", "Das fiel auf, als der Strom weg war. Die Originale kannten sich längst, vom Taubenfüttern."],
+		["Büro zieht in den Park", "Die Zwillinge arbeiten weiter, wofür, ist unklar. {who} und {rival} leiten jetzt die Abteilung Tauben."]]},
+	"haus": {"need": "", "from": 2045, "parts": [
+		["Haus von {who} macht nicht auf", "Es kenne diese Person nicht, sagt die Tür. {who} war beim Friseur."],
+		["Verhandlung an der Haustür", "Das Haus verlangt eine Entschuldigung für den Winter 2041. {name} erinnert sich nicht, das macht es schlimmer."],
+		["{rival} darf hinein, {who} nicht", "Man habe höflich geklopft. Durch das Fenster sieht {name} zu, wie jemand anderes baden darf."],
+		["Haus lässt Ersatzschlüssel fallen", "Offiziell war es ein Versehen. {name} hatte vor der Tür ein Lied gesungen, drei Strophen, die dritte war gut."],
+		["{who} wohnt wieder zu Hause", "Beide haben sich ausgesprochen. Das Haus darf den Friseur künftig mit aussuchen."]]},
 	"brief": {"need": "", "parts": [
 		["Liebesbrief falsch zugestellt", "Er lag bei {who}, gemeint war Hausnummer 6. Es sei der schönste Brief seit Jahren, von der Stadtkasse abgesehen."],
 		["{who} antwortet trotzdem", "Aus Höflichkeit, heißt es. Es wurden vier Seiten. Hausnummer 6 bekam inzwischen die Gasrechnung."],
@@ -188,7 +212,7 @@ static func tale(s: Sim) -> Dictionary:
 	var m := s.month(); var t: Dictionary = s.tale
 	if not t.has("id"):
 		if m < t.get("next", 0): return {}
-		var free := TALES.keys().filter(func(k): return _is(s, TALES[k].need)); var low := 1 << 40
+		var free := TALES.keys().filter(func(k): return _is(s, TALES[k].need) and 2000 + m / 12 >= TALES[k].get("from", 0)); var low := 1 << 40
 		for k in free: low = mini(low, s.printed.get("#" + k, -1))
 		free = free.filter(func(k): return s.printed.get("#" + k, -1) <= low)
 		var a := _who(s, "hero"); var b := _who(s, "rival"); if b[1] == a[1]: b[1] = Life.LAST[(Life.LAST.find(b[1]) + 1) % Life.LAST.size()]
@@ -217,7 +241,7 @@ static func letter(s: Sim) -> Dictionary:
 	if s.litter > .15 and m - s.printed.get("@trash", -99) > 24: hot.append("trash")
 	if hot.is_empty() and m - s.printed.get("@jam", -99) > 24 and _is(s, "jam"): hot.append("jam")
 	if _roll(s, "letter", 100) >= (75 if hot else 20): return {}
-	var about: String = hot[_roll(s, "about", hot.size())] if hot else ""; var texts: Array = LETTERS[about]
+	var about: String = hot[_roll(s, "about", hot.size())] if hot else "later" if m >= 720 and _roll(s, "odd", 2) else ""; var texts: Array = Later.LETTERS if about == "later" else LETTERS[about]
 	var fresh := texts.filter(func(t): return not s.printed.has("@" + t.left(24)))
 	if fresh.is_empty(): fresh = texts.duplicate(); fresh.sort_custom(func(x, y): return s.printed["@" + x.left(24)] < s.printed["@" + y.left(24)]); fresh = fresh.slice(0, ceili(fresh.size() / 2.0)) # the older half
 	var t: String = fresh[_roll(s, "text", fresh.size())]; s.printed["@" + about] = m; s.printed["@" + t.left(24)] = m
@@ -227,6 +251,10 @@ static func letter(s: Sim) -> Dictionary:
 
 ## Where the photographer goes: to the first news with a place, else to something worth seeing. [cell, caption]
 static func picture(s: Sim, news: Array) -> Array:
+	var p := _picture(s, news)
+	if s.month() >= 720 and _roll(s, "odd", 6) == 0: p[1] = Later.CAPTION[(s.month() / 6) % Later.CAPTION.size()].format({"title": s.title})
+	return p
+static func _picture(s: Sim, news: Array) -> Array:
 	var c := -1
 	for q in news: if q.cell >= 0 and c < 0: c = q.cell
 	if c < 0:

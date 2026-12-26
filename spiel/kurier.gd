@@ -638,13 +638,13 @@ static func _step(s: Sim, what: String, n: int) -> int: # shares no divisor with
 static func _gcd(a: int, b: int) -> int: return a if b == 0 else _gcd(b, a % b)
 
 ## Something new from the building blocks. The count of months decides, so nothing has to be remembered.
-static func _mix(s: Sim, small: bool) -> Array:
-	var list := MIX.filter(func(q): return (q[0] != "next") == small); var m := s.month(); var n := list.size(); var turn := m / n; var words := []
+static func _mix(s: Sim, small: bool, from := MIX) -> Array:
+	var list := from.filter(func(q): return (q[0] in ["life", "ad"]) == small); var m := s.month(); var n := list.size(); var turn := m / n; var words := []
 	var q: Array = list[(m % n * _step(s, "row%d" % turn, n) + _roll(s, "from%d" % turn, n)) % n]
 	for part in q[3]: var c: int = part.size(); words.append(part[(turn * _step(s, part[0], c) + _roll(s, part[1], c)) % c])
 	return [q[0], q[1].format(words), q[2].format(words), ""]
 
-const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "history": "Aus der Geschichte", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt"}
+const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "history": "Aus der Geschichte", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt", "office": "Amtliche Mitteilung"}
 
 static func _plain(list: Array, kind: String, mo := 0) -> Array: return list.filter(func(q): return not mo or mo in SEASON.get(q[0], [mo])).map(func(q): return [kind, q[0], q[1], ""])
 static func _old_days() -> Array: return HISTORY.map(func(q): return ["history", q[1], q[2], q[0]])
@@ -655,13 +655,20 @@ static func _one_of(s: Sim, what: String, weights: Dictionary) -> String:
 		r -= weights[k]
 		if r < 0: return k
 	return ""
+## Something from the strange future, if this month wants one.
+static func _later(s: Sim, year: int, small: bool) -> Array:
+	var m := s.month(); if _roll(s, "later%d%s" % [m, small], 100) >= Later.share(year, small): return []
+	var list := Later.pieces(year, small).filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 240)
+	return _pick(s, list) if list and _roll(s, "own%d" % m, 100) < 65 else _mix(s, small, Later.MIX)
 
 ## The two satirical pieces of one issue: something from the big world or from history, and something small. It never runs dry.
 static func pages(s: Sim, small := true) -> Array: # without the small slot when the town itself has something to tell
 	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []; var luck := _roll(s, "luck%d" % m, 100)
 	var now := WORLD.filter(func(q): return q[0] == year and q[1] == mo).map(func(q): return ["world", q[2], q[3], ""])
 	var cal := _yearly(s, year, mo) if late else []
-	if now and luck < 70: # not every game tells the same years
+	var odd := _later(s, year, false)
+	if odd: out.append(odd)
+	elif now and luck < 70: # not every game tells the same years
 		if now.size() > 1 and luck % 3: now = [now[luck % 2]]
 		out.append_array(now)
 	elif cal and (mo in [2, 6, 9] or (year + _roll(s, "cal%d" % mo, 3)) % 3 == 0): out.append(cal[0])
@@ -676,6 +683,7 @@ static func pages(s: Sim, small := true) -> Array: # without the small slot when
 			list = list.filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 60) # few pieces for this month: do not wear them out
 			out.append(_pick(s, list if list else _old_days()))
 	if not small: out = out.slice(0, 1)
+	elif out.size() < 2 and _later(s, year, true): out.append(_later(s, year, true))
 	elif out.size() < 2:
 		match _one_of(s, "small", {"mix": 40, "life": 30, "ad": 15, "history": 15} if late else {"life": 50, "ad": 30, "history": 20}):
 			"mix": out.append(_mix(s, true))
@@ -685,6 +693,7 @@ static func pages(s: Sim, small := true) -> Array: # without the small slot when
 	var news := []; var fixed := {}; for l in [WORLD, PAST]: for q in l: fixed[q[2]] = true
 	for l in [LIFE, ADS, NEXT]: for q in l: fixed[q[0]] = true
 	for q in HISTORY: fixed[q[1]] = true
+	for q in Later.PIECES: fixed[q[2]] = true
 	for q in out:
 		if fixed.has(q[1]): s.printed["~" + q[1]] = m # the endless ones need no memory, so a save never grows
 		news.append({"head": q[1], "text": q[2].replace("%s", _name(s, q[1])), "cell": -1, "part": NAMES[q[0]] + ("  ·  " + q[3] if q[3] else "")})

@@ -17,10 +17,10 @@ func _init() -> void:
 			for q in ([p] if p.size() == 2 else [p[1], p[2]]):
 				parts += 1; var h: String = q[0].format(words); var t: String = q[1].format(words)
 				if h.length() > 58 or t.length() > 190 or "{" in h + t or "—" in h + t or "–" in h + t or not t[-1] in ".!?": wrong.append([k, h, h.length(), t.length()])
-	check("every part is complete", wrong.is_empty(), wrong); check("there are many", Gossip.TALES.size() >= 16 and parts >= 80, [Gossip.TALES.size(), parts])
+	check("every part is complete", wrong.is_empty(), wrong); check("there are many", Gossip.TALES.size() >= 20 and parts >= 100, [Gossip.TALES.size(), parts])
 	wrong = []; var letters := 0
 	for k in Gossip.LETTERS:
-		if k and not k in ["marks", "tax", "jam", "trash", "raze", "bridge", "ride", "extend"] and not Sim.THINGS.has(k) and not Sim.STREETS.has(k) and not k in ["tunnel", "oneway", "buslane", "doze", "tree", "rail", "round", "highway"]: wrong.append(["nobody can do this", k])
+		if k and not k in ["later", "marks", "tax", "jam", "trash", "raze", "bridge", "ride", "extend"] and not Sim.THINGS.has(k) and not Sim.STREETS.has(k) and not k in ["tunnel", "oneway", "buslane", "doze", "tree", "rail", "round", "highway"]: wrong.append(["nobody can do this", k])
 		for t in Gossip.LETTERS[k]:
 			letters += 1
 			if t.length() > 175 or "—" in t or "–" in t or not t[-1] in ".!?": wrong.append(t)
@@ -40,7 +40,8 @@ func _init() -> void:
 			if q.get("part", "") == "Leserbrief": mail += 1; if m - seen.get(q.text.left(40), -999) < 15: twice += 1; print("again ", m - seen[q.text.left(40)], " ", q.text.left(60))
 			if q.get("part", "") == "Leserbrief": seen[q.text.left(40)] = m
 	check("parts come in order", order.is_empty(), order); check("with a pause between", gaps.min() >= 2 and gaps.max() <= 13, [gaps.min(), gaps.max()])
-	check("all fitting stories are told", tales.size() >= 13, tales.size()); check("no story twice before all were told", tales.values().max() - tales.values().min() <= 1, tales)
+	check("all fitting stories are told", tales.size() >= 13, tales.size()); for k in Gossip.TALES: if Gossip.TALES[k].has("from"): tales.erase(k)
+	check("no story twice before all were told", tales.values().max() - tales.values().min() <= 1, tales)
 	check("letters now and then", mail > months * .15 and mail < months * .7, [mail, months, seen.size()]); check("no letter twice within a year", twice == 0, twice); check("an issue stays short", most <= 5, most)
 	check("every issue has a picture to take", s.papers.all(func(p): return p.photo[0] >= 0 and p.photo[1].length() > 10 and not "{" in p.photo[1]), s.papers[0].photo)
 	# letters fit the deeds
