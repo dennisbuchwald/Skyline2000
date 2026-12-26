@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.20.0.jpg)
 
-**Stand:** Version 0.24.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.25.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -50,7 +50,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 
 ![Das Sammelalbum mit den Wahrzeichen](docs/wahrzeichen-0.20.0.jpg)
 
-![Die Zeitung mit Titelbild, Stadtgespräch, Satire und Leserbrief](docs/zeitung-0.22.0.jpg)
+![Die Zeitung mit Titelbild, Stadtgespräch, Satire und Leserbrief](docs/zeitung-0.25.0.jpg)
 
 ![Das Startmenü](docs/start-0.20.0.jpg)
 

@@ -5,6 +5,28 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.25.0 - 26.12.2026: Die Zeitung hat Zeit
+
+### Neu
+- Die Zeitung folgt der Spielzeit statt dem Kalender: Alle drei Minuten kommt eine Ausgabe, auf jeder Stufe gleich. Pause zählt nicht mit
+- Echte Ereignisse behalten ihren Bezug, hängen aber an keinem Spieljahr mehr. Jede Stadt beginnt an einer anderen Stelle
+- Künstliche Intelligenz und Corona laufen als eigene Fäden in ihrer Reihenfolge, Ausgabe für Ausgabe
+- Ungelesene Ausgaben bleiben liegen, die Zahl steht am Zeitungsknopf. Geöffnet wird die älteste ungelesene
+- Bei 20 ungelesenen Ausgaben wartet die Druckerei, bis jemand liest. „Zur neuesten“ überspringt den Stapel
+- Jede Ausgabe hat eine Nummer, das Archiv reicht 60 Ausgaben zurück
+
+### Besser
+- Fortsetzungsgeschichten kommen dichter: jeder Teil nach ein bis zwei Ausgaben
+- Eine neue Ausgabe blättert beim Lesen nicht mehr um
+- Die Karte „Ziel geschafft“ verdeckt die Zeitung nicht mehr
+
+### Gut zu wissen
+- Jahreszeit, Bierpreis und Jahrhundertsommer richten sich weiter nach dem Spielkalender
+- In älteren Spielständen beginnt die Zählung bei Nummer 1
+
+### Geprüft
+- 15 Stunden Zeitung auf langsamer und schnellster Stufe: keine Weltmeldung doppelt, nichts geht bei hohem Tempo verloren
+
 ## 0.24.0 - 26.12.2026: Künstliche Intelligenz und echter Amtsschimmel
 
 ### Neu

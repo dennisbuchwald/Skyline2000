@@ -175,17 +175,28 @@ static func _stories(s: Sim) -> Array:
 	return out
 static func _num(n: int) -> String: var t := str(n); return t if n < 1000 else t.left(-3) + "." + t.right(3)
 
+## The press runs by time played, not by the calendar: an issue every three minutes at any speed. It waits when too many lie unread, so no story is wasted.
+const EVERY := 180.0
+const PILE := 20
+static func press(s: Sim, dt: float) -> bool:
+	s.ink = minf(s.ink + dt, EVERY)
+	if s.ink < EVERY or unread(s) >= PILE: return false
+	if s.residents() < 40: s.ink = EVERY - 20; s.deeds = {}; return false
+	s.ink = 0.0; print_paper(s); return true
+static func unread(s: Sim) -> int: return s.papers.filter(func(p): return not p.get("read", true)).size()
+
 static func print_paper(s: Sim) -> void:
 	if s.residents() < 40: s.deeds = {}; return
 	Gossip.note(s); var tale := Gossip.tale(s); var letter := Gossip.letter(s)
-	var all := _stories(s).filter(func(q): return s.month() - s.printed.get(q[0], -99) > (5 if q[1] > 6 else 9)); var news := []
-	for q in all: q.append(q[1] + s.rng.randf() * 3)
+	var all := _stories(s).filter(func(q): return s.issue - s.printed.get(q[0], -99) > (5 if q[1] > 6 else 9)); var news := []
+	for q in all: q.append(q[1] + Kurier._roll(s, "city%d%s" % [s.issue, q[0]], 300) / 100.0) # never the dice of the simulation: the paper follows the clock on the wall
 	all.sort_custom(func(x, y): return x[5] > y[5])
-	for q in all.slice(0, 2 if tale or letter else 3): news.append({"head": q[2], "text": q[3], "cell": q[4]}); s.printed[q[0]] = s.month()
+	for q in all.slice(0, 2 if tale or letter else 3): news.append({"head": q[2], "text": q[3], "cell": q[4]}); s.printed[q[0]] = s.issue
 	s.deeds = {}
 	if all and all[0][1] > 7: s.say("paper", "Skyline Kurier: " + news[0].head, news[0].cell, 3)
 	if tale: news.append(tale); if " Teil 1 " in tale.part: s.say("paper", "Skyline Kurier: " + tale.head, tale.cell, 6)
 	news.append_array(Kurier.pages(s, not tale and not letter)); if letter: news.append(letter)
 	for q in news: if q.get("part", "") == Kurier.NAMES.world: s.say("paper", "Skyline Kurier: " + q.head, -1, 6)
-	if news: s.papers.push_front({"month": s.month(), "news": news, "photo": Gossip.picture(s, news)}); s.papers = s.papers.slice(0, 24)
-	for q in s.papers.slice(10): q.erase("jpg") # old pictures would only fill the save
+	if news: s.papers.push_front({"month": s.month(), "no": s.issue + 1, "read": false, "news": news, "photo": Gossip.picture(s, news)}); s.papers = s.papers.slice(0, 60)
+	s.issue += 1
+	for q in s.papers.slice(PILE): q.erase("jpg") # old pictures would only fill the save

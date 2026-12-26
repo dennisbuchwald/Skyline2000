@@ -950,7 +950,7 @@ func _process(dt: float) -> void:
 	if direct and get_window().has_focus():
 		_let_through()
 		var w := get_window(); _ask_mouse(DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT != 0, Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position()) / w.content_scale_factor)
-	if speed: time += dt; clock += dt
+	if speed: time += dt; clock += dt; if Life.press(sim, minf(dt, .5)): ui.printed()
 	if _mass: _mass -= 1
 	elif _holes: _fill_holes()
 	if _fit_wait > 0:

@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "pr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.24.0"
+const VERSION := "0.25.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -345,6 +345,7 @@ func escape() -> void:
 func fresh() -> void: # another city is on the table
 	bubbles.clear(); heard = main.sim.feed[0] if main.sim.feed else null; _bubbles(); city_month = -1; sum_day = -1; used = {}; guide_mark = ""; open = ""; _side()
 	for k in badges: badges[k].text = ""; badges[k].hide()
+	_count()
 	if current != "look": choose("look")
 	show_view("")
 
@@ -686,7 +687,7 @@ func _tasks(v: VBoxContainer) -> void:
 func _paper(v: VBoxContainer) -> void:
 	var s: Sim = main.sim; var ink := Color("2b2620"); var c := PanelContainer.new(); var sb := box(Color("f3ead6"), 3, 12); c.add_theme_stylebox_override("panel", sb); v.add_child(c); var w := VBoxContainer.new(); w.add_theme_constant_override("separation", 2); c.add_child(w); var serif := SystemFont.new(); serif.font_names = PackedStringArray(["Georgia", "Times New Roman"]); serif.font_weight = 700; var plain := SystemFont.new(); plain.font_names = serif.font_names
 	var p: Dictionary = s.papers[clampi(_issue, 0, s.papers.size() - 1)]; var t := _label(w, "Skyline Kurier", 25, ink); t.add_theme_font_override("font", serif); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var d := _label(w, "%s %d  ·  %s  ·  2 Cent" % [MONTH_NAMES[p.month % 12], 2000 + p.month / 12, s.title], 11, Color("6b5f4d")); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; d.clip_text = true
+	p.read = true; _count(); var d := _label(w, ("Nr. %d  ·  " % p.no if p.has("no") else "") + "%s %d  ·  %s  ·  2 Cent" % [MONTH_NAMES[p.month % 12], 2000 + p.month / 12, s.title], 11, Color("6b5f4d")); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; d.clip_text = true
 	for n in p.news.size():
 		var q: Dictionary = p.news[n]; var line := ColorRect.new(); line.color = Color("6b5f4d", .55); line.custom_minimum_size.y = 1; w.add_child(line)
 		if q.get("part", ""): var part := _label(w, q.part, 11, Color("8a4b2a")); part.add_theme_font_override("font", serif); part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -698,9 +699,18 @@ func _paper(v: VBoxContainer) -> void:
 				pic.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: main.jump(p.photo[0]))
 				var under := _label(w, p.photo[1], 11, Color("6b5f4d")); under.add_theme_font_override("font", plain); under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; w.move_child(under, pic.get_index() + 1)
 		if q.cell >= 0: for l in [head, text]: l.mouse_filter = Control.MOUSE_FILTER_STOP; l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; l.tooltip_text = "Zeigen"; l.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: main.jump(q.cell))
-	if s.papers.size() > 1: var h := HBoxContainer.new(); v.add_child(h); _button(h, "‹ Älter", func(): _issue = mini(_issue + 1, s.papers.size() - 1); _side()).disabled = _issue >= s.papers.size() - 1; _button(h, "Neuer ›", func(): _issue = maxi(_issue - 1, 0); _side()).disabled = _issue == 0
+	if s.papers.size() > 1: var h := HBoxContainer.new(); v.add_child(h); _button(h, "‹ Älter", func(): _issue = mini(_issue + 1, s.papers.size() - 1); _side()).disabled = _issue >= s.papers.size() - 1; _button(h, "Neuer ›", func(): _issue = maxi(_issue - 1, 0); _side()).disabled = _issue == 0; if Life.unread(s) > 1: _button(h, "Zur neuesten", _all_read).tooltip_text = "Alle anderen gelten dann als gelesen"
 var _issue := 0
-var _next_paper := 0
+## The badge on the newspaper counts the issues nobody has read yet.
+func _count() -> void:
+	if badges.has("paper"): var n := Life.unread(main.sim); badges.paper.text = str(n); badges.paper.visible = n > 0
+## A new issue is out. Whoever is reading keeps the page.
+func printed() -> void:
+	if open == "paper": _issue += int(main.sim.papers.size() > 1); _side()
+	else: _count()
+func _all_read() -> void:
+	for p in main.sim.papers: p.read = true
+	_issue = 0; _side()
 
 # --- the city as a film -----------------------------------------------------------
 
@@ -727,7 +737,9 @@ func save_city() -> void:
 	else: toast("Speichern hat nicht geklappt")
 
 func toggle(what: String, force := false) -> void:
-	open = "" if open == what and not force else what; _side()
+	open = "" if open == what and not force else what
+	if open == "paper": _issue = 0; for n in main.sim.papers.size(): if not main.sim.papers[n].get("read", true): _issue = n # the oldest one still unread, so stories are read in their order
+	_side()
 	if main.picked >= 0: main.picked = -1; main.top.queue_redraw()
 
 func show_info(i: int) -> void:
@@ -735,7 +747,7 @@ func show_info(i: int) -> void:
 
 func _side() -> void:
 	for c in side_panel.get_children(): side_panel.remove_child(c); c.queue_free()
-	side_panel.visible = open != ""; feed_box.visible = open == ""; _place_map(); if badges.has(open): badges[open].text = ""; badges[open].hide()
+	side_panel.visible = open != ""; _dodge(); feed_box.visible = open == ""; _place_map(); _count(); if badges.has(open) and open != "paper": badges[open].text = ""; badges[open].hide()
 	if not open: return
 	var v := _head(side_panel, "", "", func(): if open == "info": main.select(-1) else: toggle(open), "Schließen, Esc"); v.add_theme_constant_override("separation", 4); _roll(v); var s: Sim = main.sim
 	match open:
@@ -863,11 +875,13 @@ func build_mark(k: String) -> void: open = ""; _side(); wanted = [k, {}]; choose
 
 ## A goal is reached: a card with the picture, it goes away by itself.
 var _card: PanelContainer
+func _dodge() -> void: # the newspaper is wide: the card makes room for it
+	if _card: var x := -80 if open == "paper" else 0; _card.offset_left = x; _card.offset_right = x
 func praise(keys: Array) -> void:
 	if _card: _card.queue_free()
 	if keys.is_empty(): _card = null; return
 	var k: String = keys[0]; var th: Dictionary = Sim.THINGS[k]; var sb := glass(12, 14); sb.border_color = Color("ffc531"); sb.set_border_width_all(2)
-	_card = PanelContainer.new(); var c := _card; c.add_theme_stylebox_override("panel", sb); hud.add_child(c); c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); c.grow_horizontal = Control.GROW_DIRECTION_BOTH; c.offset_top = 70
+	_card = PanelContainer.new(); var c := _card; c.add_theme_stylebox_override("panel", sb); hud.add_child(c); c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); c.grow_horizontal = Control.GROW_DIRECTION_BOTH; c.offset_top = 70; _dodge()
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); c.add_child(h); var pic := TextureRect.new(); pic.texture = _close_up("b%d" % th.tile); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic.custom_minimum_size = Vector2(120, 120); h.add_child(pic)
 	var w := VBoxContainer.new(); w.custom_minimum_size.x = 270; w.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(w); _label(w, "Ziel geschafft!", 13, Color("ffc531")); _label(w, th.name, 21); _wrap(_label(w, th.note, 13, SOFT))
 	if keys.size() > 1: _label(w, "und %d weitere%s Wahrzeichen" % [keys.size() - 1, "s" if keys.size() == 2 else ""], 13, Color("8fe0ae"))
@@ -962,9 +976,8 @@ func _feed() -> void:
 	for m in fresh_:
 		if m.has("marks") and not founding: praise(m.marks); continue
 		var k := "paper" if is_event(m) else "voices"
-		if m.get("key", "") != "paper" or Time.get_ticks_msec() > _next_paper: bubbles.push_front({"m": m, "left": 14.0}); _next_paper = Time.get_ticks_msec() + 20000 if m.get("key", "") == "paper" else _next_paper # at full speed a year takes nine seconds
-		if k == "paper": _issue = 0
-		if open != k: badges[k].text = str(int(badges[k].text) + 1); badges[k].show()
+		bubbles.push_front({"m": m, "left": 14.0})
+		if open != k and k == "voices": badges[k].text = str(int(badges[k].text) + 1); badges[k].show()
 	if bubbles.size() > 3: bubbles.resize(3)
 	_bubbles()
 func _answer(m: Dictionary) -> void: # a click on a message leads to its place, or to the tool that helps

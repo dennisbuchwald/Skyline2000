@@ -1,8 +1,8 @@
 extends SceneTree
-## Reads the newspaper aloud, to check the tone. -- SEED YEAR...
+## Reads the newspaper aloud, to check the tone. -- SEED FROM TO (issues)
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); var s := Sim.new({}, int(a[0]))
-	for m in 3600: 
-		s.day = m * 25; var p := Kurier.pages(s); if not str(2000 + m / 12) in a: continue
-		for q in p: print(2000 + m / 12, "-", m % 12 + 1, " [", q.part, "] ", q.head, " | ", q.text)
+	for n in int(a[2]):
+		s.issue = n; s.day = n * 14 * 25; var p := Kurier.pages(s); if n < int(a[1]): continue
+		for q in p: print(n, " (", Kurier.era(s), ") [", q.part, "] ", q.head, " | ", q.text)
 	quit()

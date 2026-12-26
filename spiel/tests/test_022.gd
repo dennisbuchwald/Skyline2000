@@ -30,12 +30,12 @@ func _init() -> void:
 	var astray := []; var balcony := 0
 	for seed_ in 8:
 		var g := Sim.new({}, 50 + seed_)
-		for m in range(150, 1100):
-			g.day = m * 25; Gossip.tale(g); var id: String = g.tale.get("id", "")
+		for m in 500:
+			g.issue = m; Gossip.tale(g); var id: String = g.tale.get("id", "")
 			if id and g.tale.part == 1 and m == g.printed.get("#" + id, -1):
-				var y := 2000 + m / 12; balcony += int(id == "balkon"); if y < Gossip.TALES[id].get("from", 0) or y >= Gossip.TALES[id].get("to", 99999): astray.append([id, y])
+				var y := Kurier.era(g); balcony += int(id == "balkon"); if y < Gossip.TALES[id].get("from", 0) or y >= Gossip.TALES[id].get("to", 99999): astray.append([id, y])
 	check("stories start in their years", astray.is_empty(), astray); check("the balcony sings in most towns", balcony >= 5, balcony)
-	# sixty years of newspapers
+	# seven hundred issues
 	var tales := {}; var heads := {}; var last := {}; var gaps := []; var mail := 0; var months := 0; var order := []; var most := 0; var twice := 0; var tools := ["park", "round", "school", "wind", "marks"]; var seen := {}
 	for m in range(12, 732):
 		s.day = m * 25; months += 1
@@ -48,22 +48,22 @@ func _init() -> void:
 				last = {"n": n, "m": m}; if n == 1: tales[s.tale.get("id", "")] = tales.get(s.tale.get("id", ""), 0) + 1
 			if q.get("part", "") == "Leserbrief": mail += 1; if m - seen.get(q.text.left(40), -999) < 15: twice += 1; print("again ", m - seen[q.text.left(40)], " ", q.text.left(60))
 			if q.get("part", "") == "Leserbrief": seen[q.text.left(40)] = m
-	check("parts come in order", order.is_empty(), order); check("with a pause between", gaps.min() >= 2 and gaps.max() <= 13, [gaps.min(), gaps.max()])
+	check("parts come in order", order.is_empty(), order); check("with a pause between", gaps.min() >= 1 and gaps.max() <= 8, [gaps.min(), gaps.max()])
 	check("all fitting stories are told", tales.size() >= 13, tales.size()); for k in Gossip.TALES: if Gossip.TALES[k].has("from"): tales.erase(k)
 	check("no story twice before all were told", tales.values().max() - tales.values().min() <= 1, tales)
 	check("letters now and then", mail > months * .15 and mail < months * .7, [mail, months, seen.size()]); check("no letter twice within a year", twice == 0, twice); check("an issue stays short", most <= 5, most)
 	check("every issue has a picture to take", s.papers.all(func(p): return p.photo[0] >= 0 and p.photo[1].length() > 10 and not "{" in p.photo[1]), s.papers[0].photo)
 	# letters fit the deeds
 	var t := city(3); t.printed = {}; var hit := 0; t.lately = {}
-	for m in 24: t.day = (400 + m * 12) * 25; t.lately = {"zoo": t.month()}; t.traffic.fill(0); t.litter = 0; var l := Gossip.letter(t); if l and ("Zoo" in l.text or "Löwen" in l.text): hit += 1
+	for m in 24: t.issue = 400 + m * 13; t.lately = {"zoo": t.issue}; t.traffic.fill(0); t.litter = 0; var l := Gossip.letter(t); if l and ("Zoo" in l.text or "Löwen" in l.text): hit += 1
 	check("a zoo brings letters about the zoo", hit >= 8, hit)
 	# another game, another story; saved and loaded the story goes on
-	var first := {}; for n in range(1, 13): var g := Sim.new({}, n); g.day = 300; Gossip.tale(g); first[g.tale.id + g.tale.who] = true
+	var first := {}; for n in range(1, 13): var g := Sim.new({}, n); Gossip.tale(g); first[g.tale.id + g.tale.who] = true
 	check("every game tells another one", first.size() >= 9, first.keys())
 	s.papers[0].jpg = PackedByteArray([1, 2, 3]); s.save("user://test_22.sav"); var z := Sim.new(); z.restore("user://test_22.sav"); check("saved and loaded", z.tale == s.tale and z.lately == s.lately and z.papers == s.papers)
 	for k in ["ca", "cb"]: if s._w.has(k): z._w[k] = s._w[k] # the running game works out the middle of the city every month
 	var a := []; var b := []
-	for m in range(740, 800): for q in [[s, a], [z, b]]: q[0].day = m * 25; q[1].append(Gossip.tale(q[0])); q[1].append(Gossip.letter(q[0]))
+	for m in range(740, 800): for q in [[s, a], [z, b]]: q[0].issue = m; q[1].append(Gossip.tale(q[0])); q[1].append(Gossip.letter(q[0]))
 	check("and goes on the same", a == b, range(a.size()).filter(func(i): return a[i] != b[i]).slice(0, 2).map(func(i): return [a[i].get("text", ""), b[i].get("text", "")])); DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_22.sav"))
 	z.tale = {"id": "gone", "part": 3, "next": 0}; check("a story of another version ends quietly", Gossip.tale(z).is_empty() and z.tale.is_empty())
 	print("ALL PASSED" if bad == 0 else "FAILED %d" % bad); quit(bad)

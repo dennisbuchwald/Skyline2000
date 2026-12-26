@@ -246,21 +246,21 @@ static func _is(s: Sim, what: String) -> bool:
 			for t in s.traffic: if t > 120: return true
 			return false
 	return s.counts.get(what, 0) > 0 or s.lately.has(what)
-static func _roll(s: Sim, what: String, n: int) -> int: return Kurier._roll(s, what + str(s.month()), n)
+static func _roll(s: Sim, what: String, n: int) -> int: return Kurier._roll(s, what + str(s.issue), n)
 static func _who(s: Sim, what: String) -> Array: return [Life.FIRST[_roll(s, what + "f", Life.FIRST.size())], Life.LAST[_roll(s, what + "l", Life.LAST.size())]]
 
-## The mayor's deeds of this month are remembered, so that letters can still come a little later.
+## The mayor's deeds since the last issue are remembered, so that letters can still come a little later.
 static func note(s: Sim) -> void:
-	for k in s.deeds: s.lately[k] = s.month()
+	for k in s.deeds: s.lately[k] = s.issue
 
 # --- stories in parts ----------------------------------------------------------
 
-## The next part of the running story, or nothing. A new one starts a few months after the last has ended.
+## The next part of the running story, or nothing. A new one starts a few issues after the last has ended.
 static func tale(s: Sim) -> Dictionary:
-	var m := s.month(); var t: Dictionary = s.tale
+	var m := s.issue; var t: Dictionary = s.tale; var year := Kurier.era(s)
 	if not t.has("id"):
 		if m < t.get("next", 0): return {}
-		var free := TALES.keys().filter(func(k): return _is(s, TALES[k].need) and 2000 + m / 12 >= TALES[k].get("from", 0) and 2000 + m / 12 < TALES[k].get("to", 99999)); var low := 1 << 40
+		var free := TALES.keys().filter(func(k): return _is(s, TALES[k].need) and year >= TALES[k].get("from", 0) and year < TALES[k].get("to", 99999)); var low := 1 << 40
 		for k in free: low = mini(low, s.printed.get("#" + k, -1))
 		free = free.filter(func(k): return s.printed.get("#" + k, -1) <= low)
 		var now := free.filter(func(k): return TALES[k].has("now")); if now: free = now
@@ -274,15 +274,15 @@ static func tale(s: Sim) -> Dictionary:
 	if not TALES.has(t.id): s.tale = {}; return {} # a story of another version
 	var parts: Array = TALES[t.id].parts; var p: Array = parts[t.part]; var words := {"who": t.who, "name": t.name, "rival": t.rival, "place": t.place, "town": t.town, "title": s.title}
 	if p.size() == 3: p = p[1] if _is(s, p[0]) else p[2]
-	t.part += 1; t.next = m + 2 + _roll(s, "gap", 3); var label := "Stadtgespräch  ·  Teil %d von %d" % [t.part, parts.size()]
-	if t.part >= parts.size(): s.tale = {"next": m + 4 + _roll(s, "rest", 6)}
+	t.part += 1; t.next = m + 1 + _roll(s, "gap", 2); var label := "Stadtgespräch  ·  Teil %d von %d" % [t.part, parts.size()]
+	if t.part >= parts.size(): s.tale = {"next": m + 2 + _roll(s, "rest", 3)}
 	return {"head": p[0].format(words), "text": p[1].format(words), "cell": t.cell, "part": label}
 
 # --- letters --------------------------------------------------------------------
 
-## A letter about something of the last three months, or about life as such. Not every month brings one.
+## A letter about something of the last three issues, or about life as such. Not every issue brings one.
 static func letter(s: Sim) -> Dictionary:
-	var m := s.month(); var hot := []
+	var m := s.issue; var hot := []; var year := Kurier.era(s)
 	for k in s.lately:
 		var about: String = "marks" if Marks.ALL.has(k) else k
 		if LETTERS.has(about) and m - s.lately[k] < 3 and m - s.printed.get("@" + about, -99) > 12 and not about in hot: hot.append(about)
@@ -290,7 +290,7 @@ static func letter(s: Sim) -> Dictionary:
 	if s.litter > .15 and m - s.printed.get("@trash", -99) > 24: hot.append("trash")
 	if hot.is_empty() and m - s.printed.get("@jam", -99) > 24 and _is(s, "jam"): hot.append("jam")
 	if _roll(s, "letter", 100) >= (75 if hot else 20): return {}
-	var about: String = hot[_roll(s, "about", hot.size())] if hot else "robots" if m >= 276 and m < 840 and _roll(s, "ki", 5) < 2 else "later" if m >= 720 and _roll(s, "odd", 2) else ""; var texts: Array = Later.LETTERS if about == "later" else Robots.LETTERS if about == "robots" else LETTERS[about]
+	var about: String = hot[_roll(s, "about", hot.size())] if hot else "robots" if year > 2022 and year < 2070 and _roll(s, "ki", 5) < 2 else "later" if year > 2050 and _roll(s, "odd", 2) else ""; var texts: Array = Later.LETTERS if about == "later" else Robots.LETTERS if about == "robots" else LETTERS[about]
 	var fresh := texts.filter(func(t): return not s.printed.has("@" + t.left(24)))
 	if fresh.is_empty(): fresh = texts.duplicate(); fresh.sort_custom(func(x, y): return s.printed["@" + x.left(24)] < s.printed["@" + y.left(24)]); fresh = fresh.slice(0, ceili(fresh.size() / 2.0)) # the older half
 	var t: String = fresh[_roll(s, "text", fresh.size())]; s.printed["@" + about] = m; s.printed["@" + t.left(24)] = m
@@ -301,7 +301,7 @@ static func letter(s: Sim) -> Dictionary:
 ## Where the photographer goes: to the first news with a place, else to something worth seeing. [cell, caption]
 static func picture(s: Sim, news: Array) -> Array:
 	var p := _picture(s, news)
-	if s.month() >= 720 and _roll(s, "odd", 6) == 0: p[1] = Later.CAPTION[(s.month() / 6) % Later.CAPTION.size()].format({"title": s.title})
+	if Kurier.era(s) > 2050 and _roll(s, "odd", 6) == 0: p[1] = Later.CAPTION[(s.issue / 6) % Later.CAPTION.size()].format({"title": s.title})
 	return p
 static func _picture(s: Sim, news: Array) -> Array:
 	var c := -1
@@ -311,4 +311,4 @@ static func _picture(s: Sim, news: Array) -> Array:
 		if sights: c = sights[_roll(s, "sight", sights.size())]
 	if c < 0: return [s.start, CAPTION[""][_roll(s, "say", 3)].format({"title": s.title})]
 	var a := s.anchor[c]; var thing := s.thing_at(c) if a >= 0 and s.stage[a] == 0 else ""; var kind := "road" if Sim.is_road(s.tile[c]) else "thing" if thing else ("home" if s.kind(a) == 0 else "work") if a >= 0 and s.stage[a] else ""
-	var texts: Array = CAPTION[kind]; return [c, texts[(Kurier._roll(s, "say", 99) + s.month()) % texts.size()].format({"what": Sim.THINGS[thing].name if thing else "", "place": Life.place(s, c), "title": s.title})]
+	var texts: Array = CAPTION[kind]; return [c, texts[(Kurier._roll(s, "say", 99) + s.issue) % texts.size()].format({"what": Sim.THINGS[thing].name if thing else "", "place": Life.place(s, c), "title": s.title})]

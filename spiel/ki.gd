@@ -5,7 +5,7 @@ class_name Robots
 
 const ACTS := [2027, 2034, 2046, 2058, 2070]
 ## of a hundred pieces per act: big slot, small slot
-const SHARE := [[20, 15], [32, 24], [40, 30], [32, 24], [9, 7]]
+const SHARE := [[28, 24], [34, 26], [40, 30], [32, 24], [9, 7]]
 
 ## [act, kind, headline, story]
 const PIECES := [
@@ -137,6 +137,7 @@ const MIX := [
 const LETTERS := ["Mein Assistent hat diesen Brief geschrieben. Ich wollte eigentlich Brötchen holen.", "Man sagt, die Maschinen nehmen uns die Arbeit weg. Meine hat bisher keiner abgeholt.", "Ein Programm hat bei uns eingebrochen und den Keller aufgeräumt. Wie erreiche ich es?", "Ich war auf einer Hochzeit, die ein Computer geplant hat. Ich saß neben dem Drucker.", "Ich fragte die Maschine, ob ich mir Sorgen machen muss. Sie fragte, seit wann ich das weiß.", "Mein Enkel lässt alles vom Computer schreiben. Zum Geburtstag bekam ich ein Gutachten.", "Ihre Zeitung ist doch auch von einer Maschine. Dafür sind mir zu viele Kommas richtig.", "Früher hatte ich Angst vor dem Chef, jetzt vor der Software. Der Chef übrigens auch.", "Seit mein Agent mit Ihrem Agenten spricht, habe ich drei Abos. Lesen kann ich nur eins.", "Alle sagen, man müsse mit der Zeit gehen. Ich bin gegangen, aber sie war schon weg."]
 
 static func act(year: int) -> int:
+	if year >= 2110: year = 2027 + (year - 2027) % 83 # the next machines, the same story
 	var n := -1; for y in ACTS: n += int(year >= y)
 	return n
 static func small(kind: String) -> bool: return kind in ["life", "ad"]

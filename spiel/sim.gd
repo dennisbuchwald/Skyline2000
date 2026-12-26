@@ -269,6 +269,8 @@ var party := {} ## {kind, cell, left}
 var deeds := {} ## what the mayor did this month, for the newspaper
 var printed := {}
 var papers := []
+var issue := 0 ## the newspaper counts its own time, see Life.press
+var ink := 0.0 ## seconds played since the last issue
 var tale := {} ## the story that is running in the newspaper
 var lately := {} ## the month of the last deed of each kind, for the letters
 var press := 0 ## what makes the newspaper of this city its own
@@ -431,9 +433,8 @@ func say(key: String, text: String, cell := -1, pause := 12) -> void:
 func tick() -> void:
 	while not tick_some(): pass
 
-const LONG := {0: ["_month_start", "_weigh"], 20: ["_freight", "_people"], 23: ["_mend", "_chance", "_tidy", "_paper"], 24: ["_hints", "_talk"]}
+const LONG := {0: ["_month_start", "_weigh"], 20: ["_freight", "_people"], 23: ["_mend", "_chance", "_tidy"], 24: ["_hints", "_talk"]}
 func _weigh() -> void: flow.weigh(self)
-func _paper() -> void: Life.print_paper(self)
 ## A whole day on small maps. On the biggest one growing takes long, so such a day comes in five parts. True when it is over.
 var _part := 0
 func tick_some() -> bool:
@@ -461,7 +462,7 @@ func tick_some() -> bool:
 		20: _freight(); _people()
 		21: _census()
 		22: _milestones(); _echo(); Life.month(self)
-		23: _mend(); _chance(); _tidy(); Life.print_paper(self)
+		23: _mend(); _chance(); _tidy()
 		24: _voices()
 	if cut: _part = 1; return false
 	if grows: _grow(d - 3)
@@ -2156,7 +2157,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "tale", "lately", "papers", "press", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "tale", "lately", "papers", "issue", "ink", "press", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	while _part: tick_some() # a day under way ends first
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -2171,9 +2172,10 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
-	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; tale = {}; lately = {}; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; issue = 0; ink = 0.0; tale = {}; lately = {}; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
+	if not d.has("issue"): printed = {}; tale = {}; lately = {}; ink = 150.0 # before 0.25 the paper counted months
 	if not press: press = absi(hash(title + str(start))) | 1 # before 0.21.2
 	if d.tax.size() < 4: # before 0.12: every density was free, tall shops were offices
 		opened = {}; tax.append(tax[1]); demand.append(0.0); units.append(0); units_relief.append(0); caps.append(1000)

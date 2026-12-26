@@ -65,6 +65,7 @@ func _init() -> void:
 	check("tasks appear", v.quests.size() > 0, v.quests.map(func(x): return x.title)); check("the texts are filled in", v.quests.all(func(x): return "%" not in x.text)); v.quests = [{"kind": "trees", "cell": -1, "title": "x", "text": "", "until": 999, "time": 8, "money": 300, "joy": 3, "on": false}]; Life.accept(v, v.quests[0]); var cash := v.money; put(v, "tree", 60, 60, 66, 66); cash = v.money; Life._quests(v); check("a solved task pays", v.money == cash + 300 and v.wins == 1, [v.money - cash, v.wins])
 	put(v, "park", 35, 27); put(v, "harbor", 60, 98); put(v, "hall", 40, 28); put(v, "school", 44, 28)
 	for k in Life.PARTIES: v.party = {}; check("party " + k, Life.throw_party(v, k), v.party)
+	for i in 5: Life.print_paper(v)
 	check("newspaper", v.papers.size() > 3 and v.papers[0].news.size() > 0, v.papers.slice(0, 3).map(func(x): return x.news.map(func(y): return y.head)))
 	var f := 0
 	for x in v.papers: for y in x.news: f += 1 if "%" in y.head.replace(" %", "") or "%s" in y.text or "%d" in y.text else 0

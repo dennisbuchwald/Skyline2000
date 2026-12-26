@@ -1,6 +1,7 @@
 class_name Kurier
 ## The satirical pages of the newspaper: the real world, seen from a small town that has its own problems.
-## Real events with their real month, but no real names. Disasters, wars and victims stay out.
+## The paper has a clock of its own: it counts issues, not the years of the game, so nothing rushes by at high speed. Real events keep their order and lose their date.
+## Real events, but no real names. Disasters, wars and victims stay out.
 ## "%s" becomes the name of a resident.
 
 const MONTHS := ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
@@ -674,7 +675,7 @@ static func _yearly(s: Sim, year: int, mo: int) -> Array:
 		12: return [["next", "Wort des Jahres: %s%s" % [WORD[0][year * 5 % 13], WORD[1][year * 3 % 11]], "Niemand hat es je benutzt. Die Jury ist sich deshalb sehr sicher.", ""]]
 	return []
 
-## A number that only this city, this month and this question give: every game is different, and a loaded one goes on the same.
+## A number that only this city, this issue and this question give: every game is different, and a loaded one goes on the same.
 static func _roll(s: Sim, what: String, n: int) -> int: return absi(hash([s.press, what])) % n
 static func _step(s: Sim, what: String, n: int) -> int: # shares no divisor with n, so stepping by it visits everything once
 	var k := 1 + _roll(s, what, n - 1)
@@ -682,9 +683,9 @@ static func _step(s: Sim, what: String, n: int) -> int: # shares no divisor with
 	return k
 static func _gcd(a: int, b: int) -> int: return a if b == 0 else _gcd(b, a % b)
 
-## Something new from the building blocks. The count of months decides, so nothing has to be remembered.
+## Something new from the building blocks. The number of the issue decides, so nothing has to be remembered.
 static func _mix(s: Sim, small: bool, from := MIX) -> Array:
-	var list := from.filter(func(q): return (q[0] in ["life", "ad"]) == small); var m := s.month(); var n := list.size(); var turn := m / n; var words := []
+	var list := from.filter(func(q): return (q[0] in ["life", "ad"]) == small); var m := s.issue; var n := list.size(); var turn := m / n; var words := []
 	var q: Array = list[(m % n * _step(s, "row%d" % turn, n) + _roll(s, "from%d" % turn, n)) % n]
 	for part in q[3]: var c: int = part.size(); words.append(part[(turn * _step(s, part[0], c) + _roll(s, part[1], c)) % c])
 	return [q[0], q[1].format(words), q[2].format(words), ""]
@@ -695,63 +696,82 @@ static func _plain(list: Array, kind: String, mo := 0) -> Array: return list.fil
 static func _old_days() -> Array: return HISTORY.map(func(q): return ["history", q[1], q[2], q[0]])
 static func _one_of(s: Sim, what: String, weights: Dictionary) -> String:
 	var sum := 0; for k in weights: sum += weights[k]
-	var r := _roll(s, what + str(s.month()), sum)
+	var r := _roll(s, what + str(s.issue), sum)
 	for k in weights:
 		r -= weights[k]
 		if r < 0: return k
 	return ""
+## The year the running stories have reached. It has nothing to do with the calendar of the city: four issues are a year, and every city starts somewhere else.
+static func era(s: Sim) -> int: return 2010 + (s.issue + _roll(s, "era", 24)) / 4
+
+## Two threads out of WORLD that only work in their order: the thinking machines until 2026, and the years with the masks.
+const MACHINES := ["Computer gewinnt Quizshow", "Telefon antwortet jetzt", "Computer schlägt Meister im Go", "Chatprogramm nach 16 Stunden abgeschaltet", "Computer ruft beim Friseur an", "Textprogramm zu gefährlich für die Welt", "Maschine schreibt Sätze zu Ende", "Ingenieur hält Programm für ein Wesen", "Kunstpreis geht an Rechner", "Leeres Eingabefeld geht online", "Maschine schreibt jetzt Aufsätze", "Papst im weißen Daunenmantel", "Experten fordern sechs Monate Pause", "Anwalt zitiert erfundene Urteile", "KI-Firma feuert Chef für fünf Tage", "Chatprogramm verkauft Auto für einen Dollar", "Fluglinie muss Chatprogramm glauben", "Suchmaschine empfiehlt Pizza mit Klebstoff", "KI führt Kiosk im Büro", "Programm löscht Firmendatenbank", "Albanien ernennt Ministerin aus Software", "Arbeitsspeicher wird Luxusgut", "Wort des Jahres kommt vom Rechner", "Neues Netzwerk nur für Programme", "Programme brechen aus, um zu schummeln", "Einkaufsprogramm bestellt 72 Eier", "Drei Programme führen 15 Läden"]
+const MASKS := ["Klopapier ist die neue Währung", "Büro zieht in die Küche", "Eltern unterrichten Bruchrechnen", "Das Autokino ist zurück", "Warn-App ist da", "Micky Maus war in jeder Kneipe", "Fest nur mit zwei Haushalten", "Land lässt Haare wachsen", "Osterruhe hält anderthalb Tage", "Teststation in jedem Nagelstudio", "2G, 3G oder 2G plus", "Letzte Maskenpflicht endet"]
+static func _event(head: String) -> Array:
+	for q in WORLD: if q[2] == head: return ["world", q[2], q[3], ""]
+	return []
+## The next piece of a thread, if this issue is its turn. The masks fill every issue of their years, the machines are spread over all years until 2027.
+static func _thread(s: Sim) -> Array:
+	var now := s.issue + _roll(s, "era", 24); var mask := now - 40
+	if mask >= 0 and mask < MASKS.size(): return _event(MASKS[mask]) if _roll(s, "mask%d" % now, 100) < 65 else []
+	if now >= 68: return []
+	var k := (now + 1) * MACHINES.size() / 68; return _event(MACHINES[k - 1]) if k > now * MACHINES.size() / 68 else []
+
+## The big world in its order. Every city begins at another place, and the next six are shuffled a little.
+static func _world(s: Sim) -> Array:
+	var list := WORLD.filter(func(q): return not q[2] in MACHINES and not q[2] in MASKS); var a := _roll(s, "start", list.size()); list = list.slice(a) + list.slice(0, a)
+	var fresh := list.filter(func(q): return not s.printed.has("~" + q[2]))
+	if fresh.is_empty(): fresh = list; fresh.sort_custom(func(x, y): return s.printed["~" + x[2]] < s.printed["~" + y[2]])
+	return _event(fresh[_roll(s, "world%d" % s.issue, mini(6, fresh.size()))][2])
+
 ## Cables, forms and masks, see amt.gd.
 static func _bureau(s: Sim, year: int, small: bool) -> Array:
-	var m := s.month(); var masks := year in [2020, 2021] # those years had one topic
-	if _roll(s, "bureau%d%s" % [m, small], 100) >= Bureau.SHARE[int(small)] * (2 if masks else 1): return []
+	var m := s.issue; var masks := year in [2020, 2021] # those years had one topic
+	if _roll(s, "bureau%d%s" % [m, small], 100) >= Bureau.SHARE[int(small)] * (3 if masks else 1): return []
 	var list := Bureau.pieces(year, small).filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 240)
+	if masks: var some := list.filter(func(q): return Bureau.PIECES.any(func(x): return x[3] == q[1] and x[0] >= 2020 and x[1] <= 2023)); if some: list = some
 	return _pick(s, list) if list else []
 
 ## Something from the long story of the thinking machines, see ki.gd.
 static func _robots(s: Sim, year: int, small: bool) -> Array:
-	var act := Robots.act(year); var m := s.month()
+	var act := Robots.act(year); var m := s.issue
 	if act < 0 or _roll(s, "robots%d%s" % [m, small], 100) >= Robots.SHARE[act][int(small)]: return []
 	var list := Robots.pieces(year, small).filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 240); var mix := Robots.blocks(year).filter(func(q): return Robots.small(q[0]) == small)
-	return _pick(s, list) if list and (mix.is_empty() or _roll(s, "whose%d" % m, 100) < 60) else _mix(s, small, mix) if mix else []
+	return _pick(s, list) if list and (mix.is_empty() or _roll(s, "whose%d" % m, 100) < 75) else _mix(s, small, mix) if mix else []
 
-## Something from the strange future, if this month wants one.
+## Something from the strange future, if this issue wants one.
 static func _later(s: Sim, year: int, small: bool) -> Array:
-	var m := s.month(); if _roll(s, "later%d%s" % [m, small], 100) >= Later.share(year, small): return []
+	var m := s.issue; if _roll(s, "later%d%s" % [m, small], 100) >= Later.share(year, small): return []
 	var list := Later.pieces(year, small).filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 240)
-	return _pick(s, list) if list and _roll(s, "own%d" % m, 100) < 65 else _mix(s, small, Later.MIX)
+	return _pick(s, list) if list and _roll(s, "own%d" % m, 100) < 75 else _mix(s, small, Later.MIX)
 
 ## The two satirical pieces of one issue: something from the big world or from history, and something small. It never runs dry.
+## Only the season and the yearly rituals (price of beer, summer of the century) follow the calendar of the city.
 static func pages(s: Sim, small := true) -> Array: # without the small slot when the town itself has something to tell
-	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []; var luck := _roll(s, "luck%d" % m, 100)
-	var now := WORLD.filter(func(q): return q[0] == year and q[1] == mo).map(func(q): return ["world", q[2], q[3], ""])
-	var cal := _yearly(s, year, mo) if late else []
-	var odd := _robots(s, year, false); if not odd: odd = _later(s, year, false)
-	if not odd and not now: odd = _bureau(s, year, false)
+	var m := s.issue; var year := era(s); var today := 2000 + s.month() / 12; var mo := s.month() % 12 + 1; var out := []
+	var odd := _thread(s); if not odd: odd = _robots(s, year, false)
+	if not odd: odd = _later(s, year, false)
+	if not odd: odd = _bureau(s, year, false)
+	var cal := _yearly(s, today, mo) if today > 2026 and m - s.printed.get("§%d" % mo, -999) >= 60 and _roll(s, "cal%d" % m, 100) < 15 else []
 	if odd: out.append(odd)
-	elif now and luck < 70: # not every game tells the same years
-		if now.size() > 1 and luck % 3: now = [now[luck % 2]]
-		out.append_array(now)
-	elif cal and (mo in [2, 6, 9] or (year + _roll(s, "cal%d" % mo, 3)) % 3 == 0): out.append(cal[0])
+	elif cal: out.append(cal[0]); s.printed["§%d" % mo] = m
 	else:
-		var kind := _one_of(s, "big", {"mix": 40, "history": 30, "archive": 10, "past": 10, "next": 10} if late else {"history": 60, "past": 25, "archive": 15}); var list := []
-		match kind:
+		match _one_of(s, "big", {"world": 60, "history": 15, "mix": 12, "past": 7, "next": 6}):
+			"world": out.append(_world(s))
 			"mix": out.append(_mix(s, false))
-			"archive": list = WORLD.filter(func(q): return q[0] <= year - 5 and q[1] == mo).map(func(q): return ["archive", q[2], q[3], "%s %d, vor %d Jahren" % [MONTHS[mo - 1], q[0], year - q[0]]])
-			"past": list = PAST.filter(func(q): return q[0] == mo).map(func(q): return ["past", q[2], q[3], "%s im Jahr %d" % [MONTHS[mo - 1], q[1]]])
-			"next": list = _plain(NEXT, "next")
-		if out.is_empty():
-			list = list.filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 60) # few pieces for this month: do not wear them out
-			out.append(_pick(s, list if list else _old_days()))
-	if not small: out = out.slice(0, 1)
-	elif out.size() < 2 and _robots(s, year, true): out.append(_robots(s, year, true))
-	elif out.size() < 2 and _later(s, year, true): out.append(_later(s, year, true))
-	elif out.size() < 2 and _bureau(s, year, true): out.append(_bureau(s, year, true))
-	elif out.size() < 2:
-		match _one_of(s, "small", {"mix": 40, "life": 30, "ad": 15, "history": 15} if late else {"life": 50, "ad": 30, "history": 20}):
-			"mix": out.append(_mix(s, true))
-			"life": out.append(_pick(s, _plain(LIFE, "life", mo)))
-			"ad": out.append(_pick(s, _plain(ADS, "ad", mo)))
-			"history": out.append(_pick(s, _old_days().filter(func(q): return q[1] != out[0][1])))
+			"past": out.append(_pick(s, PAST.map(func(q): return ["past", q[2], q[3], "%s im Jahr %d" % [MONTHS[q[0] - 1], q[1]]])))
+			"next": out.append(_pick(s, _plain(NEXT, "next")))
+			_: out.append(_pick(s, _old_days()))
+	if small:
+		var little := _robots(s, year, true); if not little: little = _later(s, year, true)
+		if not little: little = _bureau(s, year, true)
+		if not little:
+			match _one_of(s, "small", {"life": 42, "mix": 24, "ad": 20, "history": 14}):
+				"mix": little = _mix(s, true)
+				"life": little = _pick(s, _plain(LIFE, "life", mo))
+				"ad": little = _pick(s, _plain(ADS, "ad", mo))
+				"history": little = _pick(s, _old_days().filter(func(q): return q[1] != out[0][1]))
+		out.append(little)
 	var news := []; var fixed := {}; for l in [WORLD, PAST]: for q in l: fixed[q[2]] = true
 	for l in [LIFE, ADS, NEXT]: for q in l: fixed[q[0]] = true
 	for q in HISTORY: fixed[q[1]] = true
@@ -768,6 +788,6 @@ static func _pick(s: Sim, list: Array) -> Array:
 	var age := func(q: Array) -> int: return s.printed.get("~" + q[1], -1)
 	var some := list.filter(func(q): return age.call(q) < 0)
 	if some.is_empty(): some = list.duplicate(); some.sort_custom(func(x, y): return age.call(x) < age.call(y)); some = some.slice(0, maxi(1, some.size() / 2))
-	return some[_roll(s, "%s%d" % [list[0][0], s.month()], some.size())]
+	return some[_roll(s, "%s%d" % [list[0][0], s.issue], some.size())]
 static func _name(s: Sim, seed_: String) -> String:
-	var h := _roll(s, seed_ + str(s.month()), 1 << 40); return "%s %s" % [Life.FIRST[h % Life.FIRST.size()], Life.LAST[h / 97 % Life.LAST.size()]]
+	var h := _roll(s, seed_ + str(s.issue), 1 << 40); return "%s %s" % [Life.FIRST[h % Life.FIRST.size()], Life.LAST[h / 97 % Life.LAST.size()]]
