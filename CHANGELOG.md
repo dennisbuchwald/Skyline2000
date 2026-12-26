@@ -24,6 +24,7 @@ Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repositor
 ### Besser
 - Weiche, gemeinsame Schatten für die ganze Stadt. Häuser werfen sie jetzt auch auf Straßen, Nachbarn und Autos
 - Viel mehr Verkehr auf den Straßen, dafür viel weniger Müllautos
+- Startmenü und Kartenauswahl zeigen die neue Grafik (nachgereicht)
 
 ### Behoben
 - Nach dem Laden kennt die Stadt sofort alle Häuser und Läden. Vorher fuhr im ersten Monat kaum jemand los

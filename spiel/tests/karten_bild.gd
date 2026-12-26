@@ -6,7 +6,7 @@ func play() -> void:
 	var out: String = OS.get_cmdline_user_args()[0]; change_scene_to_file("res://main.tscn"); for i in 8: await process_frame
 	var m = current_scene; m.autosave = false; m.ui.set_speed(0); var info := []
 	for n in MAPS.size():
-		var q: Array = MAPS[n]; var d := MapMaker.make(q[0], q[1], q[2], q[3], q[4], 128); m.new_city("easy", d); var s: Sim = m.sim; var im := Image.create(128, 128, false, Image.FORMAT_RGB8); var dry := 0; var trees := 0; var top := 0; var flat := 0
+		var q: Array = MAPS[n]; var d := MapMaker.make(q[0], q[1], q[2], q[3], q[4], 128); m.new_city("easy", d); var s: Sim = m.sim; s.day = 25 * 6; m.light.weather = "klar"; m.light._weather_left = 9999; m.light.clock = .5; m.light.jump(); var im := Image.create(128, 128, false, Image.FORMAT_RGB8); var dry := 0; var trees := 0; var top := 0; var flat := 0
 		for i in 128 * 128:
 			var h: int = s.land[i]; var c: Color
 			if s.wet[i]: c = Color("0f4a55")
