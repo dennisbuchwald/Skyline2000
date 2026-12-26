@@ -56,7 +56,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 
 ## Verkehr
 
-- **Autos mit Ziel:** Sie fahren zur Arbeit und nehmen bei Stau eine Nebenstraße. *(0.13.0)*
+- **Autos mit Ziel:** Sie fahren zur Arbeit und nehmen bei Stau eine Nebenstraße. Hilft das nicht, suchen die Leute Arbeit in der Nähe. *(0.13.0, 0.17.0)*
 - **Einbahnstraßen und Busspuren:** Über die Straße ziehen, nochmal ziehen nimmt sie weg. *(0.13.0)*
 - **Linien:** Halte anklicken, dann fahren Bus, Straßenbahn oder U-Bahn. *(0.13.0)*
 - **Lieferungen:** Läden brauchen Waren. Kommt der Lieferwagen nicht durch, bleiben die Regale leer. Der Laden nennt den Grund: Stau oder abgeschnitten. *(0.13.0, 0.16.0)*

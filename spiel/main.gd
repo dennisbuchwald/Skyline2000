@@ -79,7 +79,7 @@ var _warm := 4
 func _ready() -> void:
 	var w := get_window(); var scale_ := DisplayServer.screen_get_scale(); w.content_scale_factor = scale_
 	var room := DisplayServer.screen_get_usable_rect(); w.size = Vector2i(mini(int(1440 * scale_), room.size.x), mini(int(860 * scale_), room.size.y - int(30 * scale_))); w.position = room.position + (room.size - w.size) / 2
-	w.min_size = Vector2i(Vector2(1180, 700) * scale_); w.size_changed.connect(fit)
+	w.min_size = Vector2i(Vector2(1180, 700) * scale_); w.size_changed.connect(func(): _fit_wait = .15; _mass = 2; _hole_view = Rect2())
 	use_art(true)
 	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, .8)); gr.set_color(1, Color(1, 1, 1, 0)); puff = GradientTexture2D.new(); puff.gradient = gr; puff.fill = GradientTexture2D.FILL_RADIAL; puff.fill_from = Vector2(.5, .5); puff.fill_to = Vector2(1, .5)
 	add_child(light); add_child(air); cam = Camera2D.new(); add_child(cam); cam.make_current()
@@ -96,7 +96,7 @@ func fit() -> void:
 	var w := get_window(); var dpi := DisplayServer.screen_get_scale(); var room := Vector2(w.size) / dpi; var base := minf(room.x / 1440, room.y / 860); var k := base
 	if base > 1 and not (ui.menu and ui.menu.visible): k = minf(base, maxf(1, pow(base, .6) * [.8, 1.0, 1.3][ui.settings.size]))
 	if is_equal_approx(k, ui_scale) and is_equal_approx(w.content_scale_factor, dpi * k): return
-	cam.zoom *= ui_scale / k; ui_scale = k; w.content_scale_factor = dpi * k; top.queue_redraw()
+	cam.zoom *= ui_scale / k; ui_scale = k; _mass = 2; _hole_view = Rect2(); w.content_scale_factor = dpi * k; top.queue_redraw() # the engine now draws everything again
 func lens() -> float: return cam.zoom.x * ui_scale ## real size of the city on the screen
 
 func _stack() -> void: # all layers from back to front, again whenever the size changes
@@ -112,8 +112,8 @@ func _stack() -> void: # all layers from back to front, again whenever the size 
 		live.append(_layer(_draw_live.bind(k))); decks.append(_layer(_draw_deck.bind(k))); smoke.append([])
 	for l in pieces:
 		if l: fixed.append(l)
+	laid_all = laid.filter(func(l): return l != null); stale_laid.clear(); _holes.clear()
 	top = _layer(_draw_top); fx = _layer(_draw_fx); waves.clear(); set_view(view); light.stack()
-	laid_all = laid.filter(func(l): return l != null)
 	for l in grounds + fixed + laid_all + live: l.material = light.skin
 	for l in decks: l.material = light.sky
 func _paint() -> void:
@@ -269,8 +269,26 @@ func mask(i: int, f: Callable) -> int:
 
 func _span(k: int, e: int) -> Vector2i: return Vector2i(maxi(maxi(0, k - N + 1), e * N / PARTS), mini(mini(N, k + 1), (e + 1) * N / PARTS))
 var laid_all := []
+## When all pieces are drawn at once, those out of sight stay empty at first and follow bit by bit.
+var _mass := 0 ## frames for which this holds
+var _holes := {} ## the empty pieces
+var _hole_view := Rect2()
+var _fit_wait := 0.0 ## the window has a new size, wait until it rests
+func _near(k: int, e: int, r := seen().grow(300)) -> bool:
+	var w := _span(k, e); return Rect2((2 * w.x - k) * TW, (k - 14) * TH, (w.y - w.x) * 2 * TW, 28 * TH).intersects(r)
+func _fill_holes() -> void:
+	var r := seen().grow(300); var some := []
+	if _hole_view.encloses(r): some = _holes.keys().slice(0, 8)
+	else: _hole_view = r.grow(500); some = _holes.keys().filter(func(q): return _near(q / PARTS, q % PARTS, _hole_view))
+	for q in some:
+		_holes.erase(q)
+		for l in [pieces[q] if q < pieces.size() else null, laid[q]]: if l: l.queue_redraw()
+var stale_laid := {} ## pieces of street whose parked cars are old, no hurry
+var _top_old := false ## the signs may come a quarter of a second later
+var _top_wait := 0.0
 func _is_laid(i: int, t: int) -> bool: return t >= 14 and sim.anchor[i] < 0 and not sim.wet[i] and (Sim.is_road(t) or Sim.is_rail(t) or t == Sim.ROUND + 4) and not Sim.is_gate(t)
 func _draw_laid(l: Layer, k: int, e: int) -> void:
+	if _mass and not _near(k, e): _holes[k * PARTS + e] = true; return
 	for a in range(_span(k, e).x, _span(k, e).y):
 		var i := a * N + k - a; var t := sim.tile[i]
 		if not _is_laid(i, t): continue
@@ -279,6 +297,7 @@ func _draw_laid(l: Layer, k: int, e: int) -> void:
 		if more.tracks.has(i): more.track(l, i)
 	street.draw_parked(l)
 func _draw_fixed(l: Layer, k: int, e: int) -> void:
+	if _mass and not _near(k, e): _holes[k * PARTS + e] = true; return
 	var from := e * N / PARTS; var to := from + N / PARTS
 	if smoke[k]: smoke[k] = smoke[k].filter(func(x): return x[2] < from or x[2] >= to)
 	for a in range(maxi(from, k - N + 1), mini(to, k + 1)): # single cells
@@ -633,11 +652,11 @@ func _draw_top(l: Layer) -> void:
 var _dark_part := 0
 var _dark_new := []
 var _dark_wait := 0.0
-func _find_dark() -> void: # an eighth of the map per frame
-	var size := N * N / 8; var from := _dark_part * size
+func _find_dark() -> void: # a part of the map per frame
+	var turns := N * N / 2048; var size := 2048; var from := _dark_part * size
 	if not _dark_part: dark_old = false; _dark_wait = 0; _dark_new = [[], [], {}, {}, [], {}]
 	var dark_: Array = _dark_new[0]; var dry_: Array = _dark_new[1]; var seen_: Dictionary = _dark_new[2]; var seen_dry: Dictionary = _dark_new[3]
-	_dark_part = (_dark_part + 1) % 8
+	_dark_part = (_dark_part + 1) % turns
 	for i in range(from, from + size):
 		if sim.trash[i] >= 85:
 			var g := i / N / 6 * N + i % N / 6
@@ -725,6 +744,7 @@ func redraw_all() -> void:
 	if N != Sim.N or not earth: _stack()
 	if sim.goals_dirty: sim._find_goals() # which streets are open where, parked cars need it
 	sim.changed.clear(); stale.clear(); stale_ground.clear(); _dark_part = 0; hung.resize(N * N); empty_lot.resize(N * N); sim.find_exits(); earth.show_city(sim); light.ground(); light.all(); _find_decks(); _paint(); top.queue_redraw()
+	_mass = 2; _hole_view = Rect2()
 	for l in fixed + laid_all + decks: l.queue_redraw()
 	for i in N * N: hung[i] = _piece_of(i); empty_lot[i] = 1 if sim.zone[i] and sim.anchor[i] < 0 else 0
 
@@ -747,8 +767,8 @@ func _redraw_changed() -> void:
 		if not sim.changed[i]: # one house: only the pieces it left and came to
 			if empty_lot[i] != bare: stale_ground[part] = true
 			empty_lot[i] = bare
-			for q in [was, hung[i]]: if pieces[q]: stale[q] = true
-			continue
+			for q in [was, hung[i]]: if pieces[q]: stale.get_or_add(q, false)
+			_kerbs(i); continue
 		parts[part] = true; empty_lot[i] = bare
 		var a: int = i / N; var last := mini(N - 1, a + 2) * PARTS / N
 		for d in range(-3, 7):
@@ -760,7 +780,9 @@ func _redraw_changed() -> void:
 	for k in ks:
 		decks[k].queue_redraw()
 	for c in parts: grounds[c].queue_redraw(); stale_ground.erase(c)
-	sim.changed.clear(); top.queue_redraw(); _redraw_stale()
+	sim.changed.clear(); _redraw_stale()
+	if parts: top.queue_redraw()
+	else: _top_old = true
 
 ## Some pieces per frame, those on the screen first, so nothing stutters while the city grows.
 func _piece_of(i: int) -> int: # where _draw_fixed puts what stands on this cell
@@ -776,8 +798,26 @@ func _redraw_stale() -> void:
 		else: later.append(q)
 	for q in later.slice(0, left / 2): _again(q)
 func _again(q: int) -> void:
+	pieces[q].queue_redraw()
+	if stale[q] and laid[q]: laid[q].queue_redraw(); stale_laid.erase(q)
 	stale.erase(q)
-	for l in [pieces[q], laid[q]]: if l: l.queue_redraw()
+func _kerbs(i: int) -> void: # the streets around a house, where its cars are parked
+	var o := sim.anchor[i] if sim.anchor[i] >= 0 else i; var s := sim.side(o); var a := o / N; var b := o % N
+	for n in s:
+		for j in [Sim.at(a - 1, b + n), Sim.at(a + s, b + n), Sim.at(a + n, b - 1), Sim.at(a + n, b + s)]:
+			if j >= 0 and sim.tile[j] == Sim.ROAD: stale_laid[(j / N + j % N) * PARTS + j / N * PARTS / N] = true
+func _redraw_kerbs() -> void:
+	var left := 2; var r := seen().grow(100); var tries := 0
+	for q in stale_laid.keys():
+		var k: int = q / PARTS; var w := _span(k, q % PARTS); tries += 1
+		if tries > 200: return
+		stale_laid.erase(q)
+		if not laid[q]: continue
+		if Rect2((2 * w.x - k) * TW, (k - 14) * TH, (w.y - w.x) * 2 * TW, 28 * TH).intersects(r):
+			laid[q].queue_redraw(); left -= 1
+			if not left: return
+		elif tries % 40 == 0: laid[q].queue_redraw() # out of sight, one now and then
+		else: stale_laid[q] = true
 
 func set_view(v: String) -> void:
 	view = v
@@ -894,6 +934,11 @@ func _process(dt: float) -> void:
 		_let_through()
 		var w := get_window(); _ask_mouse(DisplayServer.mouse_get_button_state() & MOUSE_BUTTON_MASK_LEFT != 0, Vector2(DisplayServer.mouse_get_position() - DisplayServer.window_get_position()) / w.content_scale_factor)
 	if speed: time += dt; clock += dt
+	if _mass: _mass -= 1
+	elif _holes: _fill_holes()
+	if _fit_wait > 0:
+		_fit_wait -= dt
+		if _fit_wait <= 0: fit()
 	var budget := 4
 	var began := Time.get_ticks_usec()
 	while speed and clock >= DAY[speed] and budget and (budget == 4 or Time.get_ticks_usec() - began < 4000):
@@ -910,7 +955,10 @@ func _process(dt: float) -> void:
 	clock = minf(clock, DAY[speed] + .1) # a slow moment is not made up for
 	earth.look.set_shader_parameter("clock", time)
 	if street.follow and street.follow.at.is_finite() and not panning: cam.position = cam.position.lerp(street.follow.at, 1 - exp(-dt * 5)); top.queue_redraw()
-	_redraw_changed(); light.frame(dt); _drive(dt if speed else 0.0); air.frame(dt if speed else 0.0)
+	_redraw_changed(); _top_wait -= dt
+	if stale_laid: _redraw_kerbs()
+	if _top_old and _top_wait <= 0: _top_old = false; _top_wait = .25; top.queue_redraw()
+	light.frame(dt); _drive(dt if speed else 0.0); air.frame(dt if speed else 0.0)
 	var m := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
 	var pull := 0.0
 	if not Input.is_key_pressed(KEY_META) and not Input.is_key_pressed(KEY_CTRL):

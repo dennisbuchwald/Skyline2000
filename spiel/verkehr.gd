@@ -14,6 +14,9 @@ const REACH := 4 ## how far people walk to a stop
 var net := AStar2D.new()
 var dirty := true
 var builds := 0
+var _mark := 0 ## of the streets the net was made from
+func look_again(mark: int) -> void: # a new house or zone needs no new net
+	if mark != _mark: _mark = mark; dirty = true
 var homes := PackedInt32Array()
 var works := PackedInt32Array()
 var shops := PackedInt32Array()
@@ -101,9 +104,18 @@ func commute(s: Sim) -> void:
 		var line := ride(s, a, b)
 		if line >= 0: s.riders += s.crowd(o) * 4; s.lines[line].load = s.lines[line].get("load", 0) + s.crowd(o) * 4; continue
 		var p := way(s, a, b)
+		if stuck(s, p) > 3: # who stands in a jam every day looks for work closer to home
+			var other := _nearest(s, o, works, 8); var c := front(s, other) if other >= 0 and s.anchor[other] == other else -1
+			var q := way(s, a, c) if c >= 0 else PackedInt32Array()
+			if q and stuck(s, q) < stuck(s, p): p = q
 		if p.is_empty(): continue
 		if s.look(o) == "rad" and p.size() < 40 and s.rng.randf() < .5: show_route(p, "bike"); continue
 		drive(s, p, load, "car")
+
+static func stuck(s: Sim, p: PackedInt32Array) -> int: # jammed cells on a way
+	var n := 0; var size := Sim.N * Sim.N
+	for j in p: if j < size and s.traffic[j] > JAM: n += 1
+	return n
 
 ## The line that takes somebody from street a to street b, or -1 when they rather drive.
 func ride(s: Sim, a: int, b: int) -> int:
@@ -138,11 +150,10 @@ func _lorry(s: Sim, i: int) -> void:
 	if s.anchor[i] != i or not s.stage[i] or s.state[i] != Sim.OK or s.kind(i) != 1: return
 	var to := front(s, i); var p := PackedInt32Array(); var jam := 0
 	if to < 0: return
-	for n in 2: # when the first way is jammed, another supplier tries
-		var o := _nearest(s, i, from_, 5); jam = 0
+	for n in 3: # when the first way is jammed, other suppliers try
+		var o := _nearest(s, i, from_, 5)
 		if o < 0: return
-		p = way(s, o if s.anchor[o] < 0 else front(s, o), to)
-		for j in p: if j < Sim.N * Sim.N and s.traffic[j] > JAM: jam += 1
+		p = way(s, o if s.anchor[o] < 0 else front(s, o), to); jam = stuck(s, p)
 		if p and (jam < 6 or jam * 2 <= p.size()): break
 	if p.is_empty() or jam > 5 and jam * 2 > p.size():
 		if not s.bare.has(i): s.bare[i] = s.month()

@@ -27,7 +27,8 @@ var night := 0.0
 var _weather_left := 70.0
 var _power_at := -1
 var _lamps := PackedByteArray()
-var _lamps_old := true
+var _lamps_old := true ## all of them
+var _lamps_new := false ## a few, already in the list
 var _set := {}
 
 func _init(main_) -> void:
@@ -56,7 +57,10 @@ func all() -> void:
 	_lamps_old = true; var k: int = m.N / PART
 	for i in k * k: _wait[i] = true
 func touch(i: int) -> void: # something stands or stood on cell i
-	_wait[i / m.N / PART * (m.N / PART) + i % m.N / PART] = true; _lamps_old = true
+	_wait[i / m.N / PART * (m.N / PART) + i % m.N / PART] = true
+	if _lamps_old or _lamps.size() != m.N * m.N: return
+	var on_ := 255 if m.sim.tile[i] >= Sim.ROAD and Sim.is_road(m.sim.tile[i]) else 0
+	if _lamps[i] != on_: _lamps[i] = on_; _lamps_new = true
 
 func _draw_bed() -> void:
 	var s: Sim = m.sim; var n: int = m.N; var w := n / PART; var seen := {}
@@ -85,9 +89,10 @@ func _shadows() -> void:
 		_cast_now = _next.keys(); _next = {}; _cast.queue_redraw(); cast.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if not _wait: return
 	var w: int = m.N / PART; _now = _wait.keys()
-	if _now.size() > 20: # those on the screen first
+	var most := 20 if _now.size() > 60 else 6 # quick after loading, else a little per frame
+	if _now.size() > most: # those on the screen first
 		var i: int = m.pick(m.cam.position); if i < 0: i = m.sim.start
-		var mid := Vector2(i / m.N, i % m.N) / PART; _now.sort_custom(func(x, y): return Vector2(x / w, x % w).distance_squared_to(mid) < Vector2(y / w, y % w).distance_squared_to(mid)); _now = _now.slice(0, 20)
+		var mid := Vector2(i / m.N, i % m.N) / PART; _now.sort_custom(func(x, y): return Vector2(x / w, x % w).distance_squared_to(mid) < Vector2(y / w, y % w).distance_squared_to(mid)); _now = _now.slice(0, most)
 	for c in _now:
 		_wait.erase(c)
 		for d in [[0, 0], [1, 0], [0, -1], [1, -1]]: # shadows fall this way
@@ -101,7 +106,8 @@ func _grids() -> void:
 	if _lamps_old:
 		_lamps_old = false; if _lamps.size() != n * n: _lamps.resize(n * n)
 		for i in n * n: _lamps[i] = 255 if s.tile[i] >= Sim.ROAD and Sim.is_road(s.tile[i]) else 0
-		_grid("lamps", _lamps, 1)
+		_lamps_new = true
+	if _lamps_new: _lamps_new = false; _grid("lamps", _lamps, 1)
 var _maps := {}
 func _grid(k: String, bytes: PackedByteArray, f: int) -> void:
 	var im := Image.create_from_data(m.N, m.N, false, Image.FORMAT_L8, bytes)

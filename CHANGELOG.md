@@ -5,6 +5,20 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.17.0 - 26.12.2026: Weniger Stau, mehr Tempo
+
+### Besser
+- Wer jeden Tag im Stau steht, sucht sich Arbeit näher am Zuhause. Schlecht geplante Städte ersticken seltener im Verkehr
+- Lieferwagen versuchen drei statt zwei Lieferanten, bevor ein Laden leer bleibt
+- Der Hinweis bei Dauerstau nennt zuerst die Hauptstraße, das günstigste Mittel. Leere Läden sagen das jetzt auch
+- Größte Karte: auf schnellster Stufe etwa doppelt so viele Bilder je Sekunde, auf normaler Stufe kürzere Ruckler
+- Neue Fenstergröße auf der größten Karte: 0,2 statt 2 Sekunden Wartezeit
+- Nach dem Bauen von Häusern und Gebieten wird das Straßennetz nicht mehr unnötig neu berechnet
+
+### Behoben
+- Beim Wechsel zwischen Kartengrößen brach das Umschalten der Ansicht intern ab
+- Speichern mitten in einem Spieltag der größten Karte ließ einen Teil des Tages doppelt laufen
+
 ## 0.16.0 - 26.12.2026: Europäische Skyline
 
 ### Neu
