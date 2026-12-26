@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.20.0.jpg)
 
-**Stand:** Version 0.25.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.26.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -42,7 +42,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
 - **Nachbarstädte:** beliebig viele Straßen zum Kartenrand, jede mit eigenem Vertrag
 - **Geld:** Steuern, Kredite, Gesetze, drei Schwierigkeitsgrade
-- **Gelände:** eigene Karten, Berge formen, Seen anlegen, zwei Kartengrößen
+- **Gelände:** 16 Karten, eigene Karten, Berge formen, Seen anlegen, zwei Kartengrößen
 - **Spielstände:** beliebig viele Städte, jede mit Name und Bild
 - **Katastrophen:** Feuer, Tornado, Erdbeben, Hochwasser und Ufo
 
@@ -54,7 +54,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 
 ![Das Startmenü](docs/start-0.20.0.jpg)
 
-![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.20.0.jpg)
+![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.26.0.jpg)
 
 ![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.20.0.jpg)
 

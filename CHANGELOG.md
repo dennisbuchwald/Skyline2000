@@ -5,6 +5,24 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.26.0 - 26.12.2026: Sechs neue Landschaften
+
+### Neu
+- Sechs Landschaftsformen: Fjord, Flussdelta, Nehrung, Zwillinge, Seenplatte und Meerenge, jeweils klassisch und groß
+- Sechs neue Karten dazu: Nebelfjord, Storchendelta, Dünenhaken, Zwillingsgipfel, Libellenseen und Fährenge
+- Auch für die eigene Karte wählbar, mit Reglern für Berge, Wasser und Bäume
+
+### Besser
+- Die Kartenauswahl steht in zwei Reihen, damit alle 16 Karten zu sehen sind
+- Inselkarten mit vollem Wasserregler behalten genug Land für eine Stadt
+
+### Gut zu wissen
+- Alle Landschaften sind selbst entworfen, keine ist aus einem anderen Spiel kopiert
+- Die bisherigen Karten sehen genau so aus wie vorher
+
+### Geprüft
+- Ein Testspieler hat auf jeder neuen Karte bis zu 30 Jahre gebaut, mit 5.000 bis 54.000 Einwohnern
+
 ## 0.25.0 - 26.12.2026: Die Zeitung hat Zeit
 
 ### Neu

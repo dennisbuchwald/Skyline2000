@@ -70,5 +70,5 @@ func _init() -> void:
 		for n in 25 * 30: s.tick()
 		if s.residents() > 100: live += 1
 		else: print(k, " ", s.residents(), " ", s.guide())
-	check("people move in on every kind of map", live == 5, live)
+	check("people move in on every kind of map", live == MapMaker.KINDS.size(), live)
 	print("FAILED %d" % bad if bad else "ALL PASSED"); quit()

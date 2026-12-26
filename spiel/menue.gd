@@ -14,7 +14,13 @@ const MAPS := [
 	["Krabbeninsel", "islands", "Eine große Insel mit kleinen Nachbarn. Wasser gibt es überall, Platz nicht.", 9, .4, .6, .5],
 	["Sieben Schwestern", "islands", "Viele kleine Inseln. Nur für Leute, die Brücken lieben.", 77, .7, .9, .7],
 	["Großes Feld", "plain", "Flach bis zum Horizont. Du kannst sofort loslegen.", 3, .1, .2, .3],
-	["Tausend Bäume", "plain", "Flaches Land unter dichtem Wald, dazwischen kleine Seen.", 64, .4, .5, .9]]
+	["Tausend Bäume", "plain", "Flaches Land unter dichtem Wald, dazwischen kleine Seen.", 64, .4, .5, .9],
+	["Nebelfjord", "fjord", "Schmale Meeresarme zwischen steilen Bergen. Gebaut wird am Ufer oder ganz oben.", 3, .5, .5, .5],
+	["Storchendelta", "delta", "Ein Fluss teilt sich in viele Arme. Flaches Land in Streifen, jeder Streifen ein Stadtteil.", 3, .5, .5, .4],
+	["Dünenhaken", "spit", "Eine schmale Insel schützt die Küste. Dazwischen liegt ruhiges Wasser für Häfen.", 3, .5, .5, .3],
+	["Zwillingsgipfel", "twins", "Zwei große Berge bewachen ein grünes Tal. Den Fluss dazwischen teilen sie sich.", 2, .6, .5, .5],
+	["Libellenseen", "lakes", "Mehr Seen, als jemand zählen will. Fast jedes Haus bekommt Wasserblick.", 3, .4, .5, .5],
+	["Fährenge", "strait", "Zwei Ufer kommen sich in der Mitte ganz nah. Eine Brücke macht daraus eine Stadt.", 3, .5, .5, .5]]
 const NAMES := ["Neu-Heilbronn", "Taubenau", "Sonnenfurt", "Lindenbrück", "Rosenhafen", "Goldstetten", "Möwenburg", "Apfelbach", "Kieselheim", "Sternwerder", "Birkenfelde", "Funkelstadt", "Marienau", "Weinhalde", "Wolkenstein", "Blaufurt"]
 
 var ui
@@ -135,9 +141,9 @@ func _new() -> void:
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, INK)
 	card = _box(Rect2(0, 24, 300, 0)); card.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT); card.grow_horizontal = GROW_DIRECTION_BEGIN; card.offset_right = -24; card.offset_left = -324; card.offset_top = 24
 	var strip := _box(Rect2(0, 0, 0, 0), 10); strip.set_anchors_preset(PRESET_BOTTOM_WIDE); strip.grow_vertical = GROW_DIRECTION_BEGIN; strip.offset_left = 24; strip.offset_right = -24; strip.offset_bottom = -34; strip.offset_top = -34
-	var r := HBoxContainer.new(); r.alignment = BoxContainer.ALIGNMENT_CENTER; r.add_theme_constant_override("separation", 6); strip.add_child(r); var g := ButtonGroup.new()
+	var r := GridContainer.new(); r.columns = ceili((MAPS.size() + 1) / 2.0); r.size_flags_horizontal = SIZE_SHRINK_CENTER; r.add_theme_constant_override("h_separation", 6); r.add_theme_constant_override("v_separation", 4); strip.add_child(r); var g := ButtonGroup.new()
 	for n in MAPS.size() + 1:
-		var own := n == MAPS.size(); var k: Button = ui._button(r, "Eigene Karte" if own else MAPS[n][0], func(): chosen = n; _choose_map(), true); k.button_group = g; k.set_pressed_no_signal(n == chosen); k.icon = load("res://grafik/zeichen/wuerfel.svg" if own else "res://grafik/menue/mini%d.png" % n); k.expand_icon = true; k.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; k.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; k.custom_minimum_size = Vector2(116, 112); k.add_theme_font_override("font", ui.strong); k.add_theme_font_size_override("font_size", 12); k.tooltip_text = "" if own else MAPS[n][2]
+		var own := n == MAPS.size(); var k: Button = ui._button(r, "Eigene Karte" if own else MAPS[n][0], func(): chosen = n; _choose_map(), true); k.button_group = g; k.set_pressed_no_signal(n == chosen); k.icon = load("res://grafik/zeichen/wuerfel.svg" if own else "res://grafik/menue/mini%d.png" % n); k.expand_icon = true; k.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; k.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; k.custom_minimum_size = Vector2(116, 92); k.add_theme_font_override("font", ui.strong); k.add_theme_font_size_override("font_size", 12); k.tooltip_text = "" if own else MAPS[n][2]
 		k.add_theme_stylebox_override("normal", ui.box(Color.TRANSPARENT, 5, 4))
 		if own: k.add_theme_color_override("icon_pressed_color", Color("12232d")); k.add_theme_color_override("icon_hover_pressed_color", Color("12232d")); k.add_theme_constant_override("icon_max_width", 40)
 	_choose_map()

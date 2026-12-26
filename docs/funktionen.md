@@ -105,13 +105,13 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 
 ## Karte und Bedienung
 
-- **Karten mit Vorschau:** Fünf Landschaften, Regler für Berge, Wasser und Bäume. *(0.4.0)*
+- **Karten mit Vorschau:** Elf Landschaftsformen, Regler für Berge, Wasser und Bäume. *(0.4.0, 0.26.0)*
 - **Tastatur:** WASD bewegt die Karte, jedes Werkzeug hat eine Taste, F1 zeigt alle. *(0.8.0)*
 - **Moderne Grafik:** Alle Gebäude sind neu gebaut, mit Schatten, Rauch und fließendem Wasser.
 - **Zwei Grafiksets:** Neu mit vielen kleinen Szenen oder Klassisch, umschaltbar in den Einstellungen. *(0.12.0)*
 - **Eigene Musik und Geräusche** mit getrennten Reglern. *(0.3.0)*
 
-- **Karten mit Namen:** Zehn feste Landschaften wie Silberfluss oder Steilküste, dazu die eigene Karte. *(0.10.0)*
+- **Karten mit Namen:** 16 feste Landschaften wie Silberfluss, Nebelfjord oder Storchendelta, dazu die eigene Karte. *(0.10.0, 0.26.0)*
 - **Viele Städte:** Jede Stadt hat Namen, Bild und eine eigene automatische Sicherung. *(0.10.0)*
 - **Freies Bauen:** Unbegrenztes Geld und alles freigeschaltet, wenn du magst. *(0.10.0)*
 - **Lebendige Siedlungen:** Zwölf neue Einfamilienhäuser richten sich nach der Straße aus, und Nachbarn sehen verschieden aus. *(0.19.0)*
