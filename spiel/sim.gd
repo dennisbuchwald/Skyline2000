@@ -269,6 +269,8 @@ var party := {} ## {kind, cell, left}
 var deeds := {} ## what the mayor did this month, for the newspaper
 var printed := {}
 var papers := []
+var tale := {} ## the story that is running in the newspaper
+var lately := {} ## the month of the last deed of each kind, for the letters
 var press := 0 ## what makes the newspaper of this city its own
 var last_bridge := -1
 var album := [] ## {day, people, jpg}, pictures for the time lapse
@@ -2089,7 +2091,7 @@ func add_line(kind_: String, stops: Array) -> bool:
 	if stops.size() < 2 or money < cost or lines.size() >= 24 or kind_ == "metro" and not has("metro") or flow.course(self, kind_, stops).is_empty(): return false
 	var n := 1
 	while lines.any(func(l): return l.nr == n): n += 1
-	money -= cost; lines.append({"kind": kind_, "nr": n, "name": str(n), "color": Flow.COLORS[(n - 1) % Flow.COLORS.size()], "stops": stops.duplicate(), "load": 0, "month": 0}); goals_dirty = true; deeds.line = 1; founded = true; return true
+	money -= cost; lines.append({"kind": kind_, "nr": n, "name": str(n), "color": Flow.COLORS[(n - 1) % Flow.COLORS.size()], "stops": stops.duplicate(), "load": 0, "month": 0}); goals_dirty = true; deeds.ride = 1; founded = true; return true
 func drop_line(n: int) -> void: lines.remove_at(n); goals_dirty = true
 
 func _carry(p: Dictionary) -> void:
@@ -2154,7 +2156,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "press", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "tale", "lately", "papers", "press", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	while _part: tick_some() # a day under way ends first
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -2169,7 +2171,7 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
-	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; tale = {}; lately = {}; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
 	if not press: press = absi(hash(title + str(start))) | 1 # before 0.21.2

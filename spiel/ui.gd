@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "pr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.21.2"
+const VERSION := "0.22.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -319,7 +319,7 @@ func _map() -> void:
 	frame.draw.connect(func(): var q: Rect2 = main.seen(); var z := mini_map.size; frame.draw_rect(Rect2((q.position.x / (128.0 * Sim.N) + .5) * z.x, (q.position.y + 190) / (64.0 * Sim.N) * z.y, q.size.x / (128.0 * Sim.N) * z.x, q.size.y / (64.0 * Sim.N) * z.y), Color.WHITE, false, 1.5))
 func show_map(on: bool) -> void: map_box.visible = on; keep("map", on); _map_mark = []; wait = 0; _place_map()
 func _place_map() -> void: # a tall panel on the right pushes the map aside
-	var x := -14.0 if not side_panel.visible else -394.0; map_box.offset_left = x; map_box.offset_right = x
+	var x := -14.0 if not side_panel.visible else -546.0 if open == "paper" else -394.0; map_box.offset_left = x; map_box.offset_right = x
 func show_all(on: bool) -> void: # false: nothing but the city
 	photo = not on; hud.visible = on; cost.hide()
 	if photo: let_go(); toast("Ein Klick zeigt alles wieder", true)
@@ -691,6 +691,12 @@ func _paper(v: VBoxContainer) -> void:
 		var q: Dictionary = p.news[n]; var line := ColorRect.new(); line.color = Color("6b5f4d", .55); line.custom_minimum_size.y = 1; w.add_child(line)
 		if q.get("part", ""): var part := _label(w, q.part, 11, Color("8a4b2a")); part.add_theme_font_override("font", serif); part.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var head := _label(w, q.head, 18 if n == 0 else 14, ink); head.add_theme_font_override("font", serif); head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var text := _label(w, q.text, 13, Color("453d31")); text.add_theme_font_override("font", plain); text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if q.head == "": head.hide()
+		if n == 0 and p.has("photo"):
+			if p.get("jpg", PackedByteArray()).size():
+				var im := Image.new(); im.load_jpg_from_buffer(p.jpg); var pic := TextureRect.new(); pic.texture = ImageTexture.create_from_image(im); pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.custom_minimum_size.y = 190; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.tooltip_text = "Zeigen"; pic.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; w.add_child(pic); w.move_child(pic, line.get_index() + 1)
+				pic.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: main.jump(p.photo[0]))
+				var under := _label(w, p.photo[1], 11, Color("6b5f4d")); under.add_theme_font_override("font", plain); under.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; w.move_child(under, pic.get_index() + 1)
 		if q.cell >= 0: for l in [head, text]: l.mouse_filter = Control.MOUSE_FILTER_STOP; l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; l.tooltip_text = "Zeigen"; l.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: main.jump(q.cell))
 	if s.papers.size() > 1: var h := HBoxContainer.new(); v.add_child(h); _button(h, "‹ Älter", func(): _issue = mini(_issue + 1, s.papers.size() - 1); _side()).disabled = _issue >= s.papers.size() - 1; _button(h, "Neuer ›", func(): _issue = maxi(_issue - 1, 0); _side()).disabled = _issue == 0
 var _issue := 0
@@ -741,7 +747,7 @@ func _side() -> void:
 			for m in s.feed:
 				if is_event(m) != (open == "paper") or some >= (3 if open == "paper" and s.papers else 7 - s.quests.size()): continue
 				some += 1; _label(v, _when(m.day), 12, SOFT); var b := _button(v, m.text, func(): _answer(m)); b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 13)
-			if not some: _label(v, "Noch ist es still in %s." % s.title if open == "voices" else "Die erste Ausgabe kommt bald.")
+			if not some and (open == "voices" or not s.papers): _label(v, "Noch ist es still in %s." % s.title if open == "voices" else "Die erste Ausgabe kommt bald.")
 		"city":
 			_title(v, "Stadt"); var called := LineEdit.new(); called.text = s.title; called.max_length = 24; called.tooltip_text = "Stadtname ändern"; v.add_child(called)
 			called.text_changed.connect(func(t): s.title = t.strip_edges() if t.strip_edges() else "Meine Stadt"; refresh()); called.text_submitted.connect(func(_t): called.release_focus())
@@ -870,13 +876,13 @@ func praise(keys: Array) -> void:
 
 func _roll(v: VBoxContainer) -> void: # long panels scroll instead of leaving the screen
 	var m := v.get_parent(); m.remove_child(v); var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; m.add_child(r); r.add_child(v); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE; v.custom_minimum_size.x = 288 # the bar must not change the line breaks: text and bar would chase each other until the engine runs out of memory
+	r.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE; v.custom_minimum_size.x = 440 if open == "paper" else 288 # the bar must not change the line breaks: text and bar would chase each other until the engine runs out of memory
 	var now := {"due": false, "frame": -1, "times": 0}; var id := r.get_instance_id() # the panel may be gone when the turn comes
 	var fit_ := func():
 		now.due = false; var box_: ScrollContainer = instance_from_id(id)
 		if not box_ or not box_.is_inside_tree(): return
 		var high := minf(box_.get_child(0).get_combined_minimum_size().y, root.size.y - 122 - 58 - 62)
-		if absf(box_.custom_minimum_size.y - high) > .5: box_.custom_minimum_size.y = high; side_panel.reset_size()
+		if absf(box_.custom_minimum_size.y - high) > .5 or side_panel.size.x > side_panel.get_combined_minimum_size().x + 1: box_.custom_minimum_size.y = high; side_panel.reset_size()
 	var ask := func(): # at most three times per frame, the rest waits for the next one
 		if now.due: return
 		if now.frame != Engine.get_process_frames(): now.frame = Engine.get_process_frames(); now.times = 0

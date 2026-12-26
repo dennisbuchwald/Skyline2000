@@ -657,7 +657,7 @@ static func _one_of(s: Sim, what: String, weights: Dictionary) -> String:
 	return ""
 
 ## The two satirical pieces of one issue: something from the big world or from history, and something small. It never runs dry.
-static func pages(s: Sim) -> Array:
+static func pages(s: Sim, small := true) -> Array: # without the small slot when the town itself has something to tell
 	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []; var luck := _roll(s, "luck%d" % m, 100)
 	var now := WORLD.filter(func(q): return q[0] == year and q[1] == mo).map(func(q): return ["world", q[2], q[3], ""])
 	var cal := _yearly(s, year, mo) if late else []
@@ -675,7 +675,8 @@ static func pages(s: Sim) -> Array:
 		if out.is_empty():
 			list = list.filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 60) # few pieces for this month: do not wear them out
 			out.append(_pick(s, list if list else _old_days()))
-	if out.size() < 2:
+	if not small: out = out.slice(0, 1)
+	elif out.size() < 2:
 		match _one_of(s, "small", {"mix": 40, "life": 30, "ad": 15, "history": 15} if late else {"life": 50, "ad": 30, "history": 20}):
 			"mix": out.append(_mix(s, true))
 			"life": out.append(_pick(s, _plain(LIFE, "life", mo)))

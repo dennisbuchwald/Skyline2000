@@ -5,6 +5,26 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.22.0 - 26.12.2026: Stadtgespräch
+
+### Neu
+- Stadtgespräch: 16 Fortsetzungsgeschichten in je fünf Teilen über Leute aus deiner Stadt. Manche hängen davon ab, was du gebaut hast und wie es der Stadt geht
+- Leserbriefe: 104 Briefe, meist zu dem, was du zuletzt gebaut hast
+- Titelbild: Jede Ausgabe zeigt ein Foto aus deiner Stadt mit Bildzeile. Ein Klick springt zum Ort
+
+### Besser
+- Die Zeitung hat jetzt eine feste, gut lesbare Breite
+- Eine Stromleitung meldet nicht mehr „Neue Linie fährt los“
+- Unter einer Zeitung steht nicht mehr „Die erste Ausgabe kommt bald“
+
+### Gut zu wissen
+- Bei hohem Tempo entsteht höchstens alle zwei Sekunden ein Foto. Manche alte Ausgabe hat darum keines
+- Die zehn neuesten Fotos liegen im Spielstand, das sind etwa 1 MB mehr
+
+### Geprüft
+- 60 Jahre Zeitung am Stück: Teile in richtiger Reihenfolge, kein Leserbrief doppelt innerhalb eines Jahres
+- Höchstes Tempo in einer Stadt mit 45.000 Leuten: kein messbarer Unterschied durch die Fotos
+
 ## 0.21.2 - 26.12.2026: Jede Zeitung ist anders
 
 ### Neu

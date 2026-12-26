@@ -134,7 +134,7 @@ static func _stories(s: Sim) -> Array:
 	if did.call("bridge") > 3: out.append(["bridge", 10, "Neue Brücke steht", "Beide Ufer reden wieder miteinander. Erste Angler beschweren sich über den Schatten.", s.last_bridge])
 	if did.call("oneway"): out.append(["oneway", 8, "Einbahnstraße verwirrt Anwohner", "%s kommt nur noch über drei Umwege nach Hause." % name_, -1])
 	if did.call("buslane"): out.append(["buslane", 7, "Bus überholt Sportwagen", "Seit es die Busspur gibt, winken die Fahrgäste aus dem Fenster.", -1])
-	if did.call("line"): out.append(["line", 10, "Neue Linie fährt los", "Zur ersten Fahrt kamen alle. Zur zweiten kam %s." % name_, -1])
+	if did.call("ride"): out.append(["line", 10, "Neue Linie fährt los", "Zur ersten Fahrt kamen alle. Zur zweiten kam %s." % name_, -1])
 	if did.call("doze") > 25: out.append(["doze", 8, "Bagger im Dauereinsatz", "%d Felder abgeräumt. Der Bürgermeister spricht von Fortschritt, die Nachbarn von Staub." % did.call("doze"), -1])
 	if did.call("raze"): out.append(["raze", 7, "Haus weg, Baustelle da", "%s war nur kurz Brötchen holen." % name_, -1])
 	if did.call("park") + did.call("bigpark") > 0: out.append(["parks", 6, "Mehr Grün für alle", "Der neue Park ist offen. Die erste Ente ist schon eingezogen.", -1])
@@ -177,12 +177,15 @@ static func _num(n: int) -> String: var t := str(n); return t if n < 1000 else t
 
 static func print_paper(s: Sim) -> void:
 	if s.residents() < 40: s.deeds = {}; return
+	Gossip.note(s); var tale := Gossip.tale(s); var letter := Gossip.letter(s)
 	var all := _stories(s).filter(func(q): return s.month() - s.printed.get(q[0], -99) > (5 if q[1] > 6 else 9)); var news := []
 	for q in all: q.append(q[1] + s.rng.randf() * 3)
 	all.sort_custom(func(x, y): return x[5] > y[5])
-	for q in all.slice(0, 3): news.append({"head": q[2], "text": q[3], "cell": q[4]}); s.printed[q[0]] = s.month()
+	for q in all.slice(0, 2 if tale or letter else 3): news.append({"head": q[2], "text": q[3], "cell": q[4]}); s.printed[q[0]] = s.month()
 	s.deeds = {}
 	if all and all[0][1] > 7: s.say("paper", "Skyline Kurier: " + news[0].head, news[0].cell, 3)
-	news.append_array(Kurier.pages(s))
+	if tale: news.append(tale); if " Teil 1 " in tale.part: s.say("paper", "Skyline Kurier: " + tale.head, tale.cell, 6)
+	news.append_array(Kurier.pages(s, not tale and not letter)); if letter: news.append(letter)
 	for q in news: if q.get("part", "") == Kurier.NAMES.world: s.say("paper", "Skyline Kurier: " + q.head, -1, 6)
-	if news: s.papers.push_front({"month": s.month(), "news": news}); s.papers = s.papers.slice(0, 24)
+	if news: s.papers.push_front({"month": s.month(), "news": news, "photo": Gossip.picture(s, news)}); s.papers = s.papers.slice(0, 24)
+	for q in s.papers.slice(10): q.erase("jpg") # old pictures would only fill the save

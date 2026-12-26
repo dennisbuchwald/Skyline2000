@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.20.0.jpg)
 
-**Stand:** Version 0.21.2, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.22.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -33,7 +33,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 - **Verkehr:** Autos und Lieferwagen mit echtem Ziel, Brücken, Tunnel, Einbahnstraßen, Autobahnen und Bahn
 - **Eigene Linien:** Bus, Straßenbahn und U-Bahn, Halt für Halt angeklickt
 - **Hilfe beim Platzieren:** Grün und Rot zeigen, wo eine Schule oder Feuerwehr fehlt
-- **Stadtleben:** Feste, Aufgaben der Bürger, Besucher, eine Zeitung mit Satire-Seiten und ein Zeitraffer der Stadt
+- **Stadtleben:** Feste, Aufgaben der Bürger, Besucher, eine Zeitung mit Titelbild, Fortsetzungsgeschichten und Satire und ein Zeitraffer der Stadt
 - **Lebendige Straßen:** Autos halten Abstand, Leute gehen von Tür zu Tür, die Feuerwehr kommt mit Blaulicht. Klick auf jemanden und geh mit
 - **Stimmung:** Jahreszeiten, Tag und Nacht und Wetter, einzeln einschaltbar
 - **Europäische Skyline:** Türme nach Vorbildern aus London und Frankfurt, mit Dachgärten, Stein und Backstein
@@ -50,7 +50,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 
 ![Das Sammelalbum mit den Wahrzeichen](docs/wahrzeichen-0.20.0.jpg)
 
-![Die Zeitung mit Nachrichten aus der Stadt und Satire aus aller Welt](docs/zeitung-0.21.0.jpg)
+![Die Zeitung mit Titelbild, Stadtgespräch, Satire und Leserbrief](docs/zeitung-0.22.0.jpg)
 
 ![Das Startmenü](docs/start-0.20.0.jpg)
 
@@ -89,6 +89,7 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 | `spiel/verkehr.gd` | Wege, Linien und Lieferungen |
 | `spiel/leben.gd` | Besucher, Aufgaben, Feste und Zeitung |
 | `spiel/kurier.gd` | Satire-Seiten der Zeitung |
+| `spiel/gerede.gd` | Stadtgespräch, Leserbriefe und Titelbild |
 | `spiel/mehr.gd` | Zeichnet Brücken, Linien, Effekte und Versorgung |
 | `spiel/karten.gd` | Erzeugt neue Karten |
 | `spiel/boden.gd`, `boden.gdshader` | Gelände und Wasser |

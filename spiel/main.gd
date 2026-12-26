@@ -969,6 +969,8 @@ func _process(dt: float) -> void:
 		if sim.day % 25 == 20: _spawn(); _spawn_trains()
 		if autosave and sim.month() / 12 > saved_year: saved_year = sim.month() / 12; store(true)
 		if sim.day % 600 == 26 and (sim.residents() > 0): more.shoot()
+	more._photo -= dt
+	if more._photo <= 0 or ui.open == "paper": more.photo()
 	clock = minf(clock, DAY[speed] + .1) # a slow moment is not made up for
 	earth.look.set_shader_parameter("clock", time)
 	if street.follow and street.follow.at.is_finite() and not panning: cam.position = cam.position.lerp(street.follow.at, 1 - exp(-dt * 5)); top.queue_redraw()

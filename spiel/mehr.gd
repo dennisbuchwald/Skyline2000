@@ -364,6 +364,18 @@ func frame(dt: float) -> void:
 # --- the album: a picture every two years ---------------------------------------------
 
 const VIEW := Vector2i(800, 500)
+const PHOTO := Vector2i(900, 420)
+var _photo := 0.0
+## The picture of the newest newspaper. The marks and faces of the player are on a layer of their own that no camera but theirs sees.
+func photo() -> void:
+	var s: Sim = m.sim; var p: Dictionary = s.papers[0] if s.papers else {}
+	if not p.has("photo") or p.has("jpg") or m.view or m._holes or m._mass or DisplayServer.get_name() == "headless": return
+	_photo = 2.0; m.top.visibility_layer = 2; m.fx.visibility_layer = 2; p.jpg = PackedByteArray()
+	var v := SubViewport.new(); v.size = PHOTO; v.canvas_cull_mask = 1; v.world_2d = m.get_world_2d(); v.render_target_update_mode = SubViewport.UPDATE_ONCE; var c := Camera2D.new(); v.add_child(c); m.add_child(v)
+	c.position = m.pos_i(p.photo[0]) + Vector2(0, -60); c.zoom = Vector2.ONE * .62; c.make_current()
+	await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
+	p.jpg = v.get_texture().get_image().save_jpg_to_buffer(.65); v.queue_free()
+	if is_same(s, m.sim) and m.ui.open == "paper": m.ui._side()
 func shoot() -> void:
 	var s: Sim = m.sim
 	if DisplayServer.get_name() == "headless" or s.residents() == 0 and s.album: return
