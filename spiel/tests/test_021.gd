@@ -2,6 +2,7 @@ extends SceneTree
 ## The satirical pages: every piece is complete and fits, nothing repeats too soon, and no year runs dry.
 var bad := 0
 func check(n: String, ok: bool, info = "") -> void: bad += int(not ok); print("PASS " if ok else "FAIL ", n, "  ", info)
+func _gcd(a: int, b: int) -> int: return a if b == 0 else _gcd(b, a % b)
 func _init() -> void:
 	var seen := {}; var wrong := []; var count := {}
 	for pack in [["world", Kurier.WORLD, 2], ["past", Kurier.PAST, 2], ["life", Kurier.LIFE, 0], ["ad", Kurier.ADS, 0], ["next", Kurier.NEXT, 0]]:
@@ -26,6 +27,22 @@ func _init() -> void:
 			for w in Kurier.WORLD:
 				if w[2] == q.head and (w[1] != m % 12 + 1 or w[0] > 2000 + m / 12): month_wrong += 1
 	check("two pieces in every issue", small == 0, small); check("all of them labelled", none == 0 and placeholders == 0, [none, placeholders]); check("nothing out of its time", month_wrong == 0, month_wrong); check("no quick repeats", soon.is_empty(), soon.slice(0, 5)); check("a good mix", parts.size() == 5, parts); check("almost everything gets printed", when.size() > seen.size() * .95, [when.size(), seen.size()])
+	# a thousand years, and far beyond: the endless part
+	var even := true
+	for q in Kurier.MIX: for x in q[3].size(): for y in x: even = even and _gcd(q[3][x].size(), q[3][y].size()) == 1
+	check("lists share no divisor", even)
+	var far := Sim.new({}, 1); far.title = "Fernau"; var heads := {}; var soon2 := []; var long_ := []; var by := {}; var stories := {}; var issues := 0; var made := {}; var near := 99999; var t0 := Time.get_ticks_msec()
+	for m in range(1200, 13200):
+		far.day = m * 25; issues += 1; var news := Kurier.pages(far)
+		if news.size() != 2: long_.append(["size", m])
+		for q in news:
+			var key: String = q.head + q.text.get_slice(".", 0); if stories.has(q.head + q.text) and m - stories[q.head + q.text] < 36: soon2.append([q.head, m - stories[q.head + q.text]])
+			if not far.printed.has("~" + q.head) and not q.head.split(" ")[0] in ["Rente", "Winterspiele", "Uhren", "Bahnhof", "Grand", "WM", "EM", "Jahrhundertsommer", "Bundestagswahl", "Maß", "Wort"]:
+				if made.has(q.head + q.text): near = mini(near, m - made[q.head + q.text])
+				made[q.head + q.text] = m
+			stories[q.head + q.text] = m; heads[q.head] = true; by[q.part.split("  ·  ")[0]] = by.get(q.part.split("  ·  ")[0], 0) + 1
+			if q.head.length() > 50 or q.text.length() > 185 or "{" in q.head + q.text or "%" in q.head + q.text: long_.append([q.head, q.text])
+	check("the years 2100 to 3100 never run dry", long_.is_empty(), long_.slice(0, 4)); check("nothing twice within three years", soon2.is_empty(), soon2.slice(0, 5)); check("an invented piece comes back after a hundred years at the earliest", near >= 1200 and made.size() > 3000, [near / 12, made.size(), stories.size(), by]); check("the save does not grow", far.printed.size() <= seen.size(), far.printed.size()); check("it is quick", Time.get_ticks_msec() - t0 < issues * 5, Time.get_ticks_msec() - t0)
 	check("the dice of the city stay untouched", s.rng.state == dice)
 	s.day = 25 * (6 * 12 + 5); check("June 2006 brings its summer", Kurier.pages(s)[0].head == "Sommermärchen im ganzen Land")
 	# another city, another order

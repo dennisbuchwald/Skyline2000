@@ -288,9 +288,9 @@ const LIFE := [
 	["Wohnung, 12 Quadratmeter, hell", "300 Bewerber. Die Helligkeit kommt aus dem Kühlschrank."],
 	["Makler verkauft Garage als Loft", "Offener Grundriss, Industriecharme, Tor zur Welt. Das Tor klemmt."],
 	["Wetterbericht hatte recht", "Die Stadt war vorbereitet auf Sonne und deshalb zutiefst verunsichert."],
-	["Jahrhundertsommer Nummer sieben", "Das Freibad begrüßt den millionsten Pommes-Gast. Er hatte Ketchup."],
+	["Freibad feiert Besucherrekord", "Begrüßt wurde der millionste Pommes-Gast. Er hatte Ketchup."],
 	["Deutscher Autofahrer lässt einfädeln", "Zeugen sprechen von einem Reißverschluss wie aus dem Lehrbuch. Er bleibt anonym."],
-	["Tempolimit: Debatte im 50. Jahr", "Es gibt kein Limit für die Länge der Debatte."],
+	["Tempolimit: Debatte geht weiter", "Es gibt kein Limit für die Länge der Debatte."],
 	["Radfahrer grüßt Autofahrer", "Es stellte sich heraus, dass er nur abbiegen wollte."],
 	["E-Auto sucht Säule", "Säule gefunden, Karte falsch, App lädt, Auto nicht. %s hat jetzt drei neue Freunde am Rasthof."],
 	["Kassierer schneller als Einpacker", "Der Rekord im Wurst-über-den-Scanner liegt nun bei 0,3 Sekunden. %s räumt noch ein."],
@@ -408,26 +408,105 @@ const NEXT := [
 	["Känguru gewinnt Breakdance-Gold", "Es war die Rückkehr des Jahres. Die Professorin ist die Trainerin."],
 ]
 
+## Endless supply for the years after 2026: [kind, headline, story, lists of parts]. "{0}" takes from the first list, and so on.
+## The lengths of the lists of one pattern share no divisor, so a pattern repeats only after the product of them all.
+const MIX := [
+	["next", "{0} wird olympisch", "Deutschland gilt als Favorit, scheitert aber {1}. Gold geht an {2}.", [
+		["Kistenstapeln", "Rasenkantenschneiden", "Schlangestehen", "Regalaufbau", "Rückwärtseinparken", "Tiefgaragenslalom", "Handtuchweitwurf", "Synchrongähnen", "Müllsortieren", "Formularlauf", "Koffertetris", "Zaungespräch", "Bierbankbalancieren"],
+		["am Formular", "am eigenen Schiedsrichter", "wegen Rückenwind", "an der Mittagsruhe", "im Elfmeterschießen", "am Dopingtest auf Kaffee", "an einer Baustelle"],
+		["Liechtenstein", "die Marskolonie", "einen Saugroboter", "eine Rentnerin aus Island", "die Schwerkraft"]]],
+	["next", "Minister für {0} ernannt", "Erste Amtshandlung: {1}. Der Rücktritt ist für {2} geplant.", [
+		["Wetter und Laune", "Parkplätze", "Langeweile", "Weltraumbeziehungen", "Kabelsalat", "verlorene Socken", "gute Ausreden", "Roboterrechte", "Warteschlangen", "das Übermorgen", "Leitungswasser"],
+		["ein Logo", "ein Foto mit Helm", "die Gründung einer Kommission", "eine Dienstreise nach Mallorca", "ein neuer Bürostuhl", "eine Hymne", "das Verlegen der Brille"],
+		["Donnerstag", "nach dem Mittagessen", "das Jahresende", "den ersten Skandal", "vorgestern"]]],
+	["next", "Studie: {0} macht glücklich", "Untersucht wurden {1}. Bezahlt hat die Studie {2}.", [
+		["Kartoffelsalat", "Schweigen", "Zuspätkommen", "Nichtstun", "Streicheln von Topfpflanzen", "Barfußlaufen", "Bügeln", "Seufzen", "Umwege fahren", "Kuchen vor zehn Uhr", "Absagen", "Fensterputzen", "Schimpfen"],
+		["neun Freiwillige und ein Dackel", "alle, die gerade da waren", "zwei Zwillinge", "400 Roboter", "der Professor und seine Mutter", "Menschen, die ohnehin glücklich waren", "Leute im Stau", "drei Generationen Müller", "Personen ohne Handyempfang"],
+		["der Verband der Kartoffeln", "niemand, das erklärt einiges", "ein Hersteller von Hängematten", "die Schwester des Autors", "das Ministerium für gute Laune", "ein anonymer Kuchen", "der Steuerzahler, er weiß es nur nicht"]]],
+	["next", "Neu im Handel: {0}", "Kostet {1} und {2}.", [
+		["Schirm mit Meinung", "Toaster mit Therapeut", "Schuhe mit Heimweh", "Kissen mit Vorlesefunktion", "Brille gegen Montage", "Tasse mit Abitur", "Bett mit Rückwärtsgang", "Zahnbürste mit Humor", "Lampe mit Lampenfieber", "Gabel mit Navi", "Hose mit Wetterbericht"],
+		["ein halbes Monatsgehalt", "nichts, nur die Seele", "neun Raten und einen Zeh", "so viel wie eine Kleinstadt", "zwei Nieren, gebraucht", "einen Euro, plus Versand vom Mars", "mehr als ein Pferd"],
+		["funktioniert nur mit Abo", "ist bereits beleidigt", "wurde schon zurückgerufen, kam aber nicht", "möchte zuerst Ihr Geburtsdatum wissen", "spricht nur Sächsisch", "hält exakt bis zum Ende der Garantie", "braucht vier Batterien, die es nicht mehr gibt", "macht das Gleiche wie das alte Modell", "hat nach Feierabend frei"]]],
+	["next", "{0} sucht Bürgermeister", "Voraussetzung: {1}. Bisher bewarb sich nur {2}.", [
+		["Die Mondsiedlung", "Der Mars", "Die Raumstation Kassel", "Die Unterwasserstadt", "Der Jupitermond Europa", "Neu-Bielefeld", "Die schwimmende Insel", "Das virtuelle Wattenmeer", "Die Wolkenstadt", "Klein-Castrop im All", "Der größte Asteroid"],
+		["schwindelfrei und keine Angst vor Formularen", "eigener Sauerstoff", "mindestens drei Arme", "Erfahrung mit Kreisverkehren", "Führerschein der Klasse U wie Ufo", "Geduld, davon alles", "Grillen bei Schwerelosigkeit"],
+		["ein Hamster mit Empfehlung", "der alte Bürgermeister unter falschem Bart", "ein Kaffeeautomat", "der Hausmeister, der alles weiß", "die Schwiegermutter des Vorgängers"]]],
+	["next", "Bürger fordern {0}", "Die Verwaltung prüft das{1}. Dagegen ist nur {2}.", [
+		["Mittagsschlaf für alle", "Tempo 30 für Drohnen", "Montage nur alle zwei Wochen", "Regen nur nachts", "leisere Bonbonpapiere", "kürzere Winter", "ein Recht auf Ausreden", "mehr Sitzbänke im Weltraum", "das Du beim Finanzamt", "Freibier an Schaltjahren", "eine Pause vom Fortschritt"],
+		[" bis zur nächsten Eiszeit", " nach den Ferien", ", sobald der Praktikant zurück ist", " bis zum Fund der Akte", " bis Dienstag, ohne Jahresangabe", ", bis alle vergessen haben, worum es ging", ", sobald der Drucker wieder geht"],
+		["der Verband der Wecker", "Herr Krause, aus Prinzip", "ein Papagei", "die Opposition, bis sie regiert", "das Kleingedruckte"]]],
+	["next", "{0} gewinnt Literaturpreis", "Das Werk heißt {1}. Die Jury lobt {2}.", [
+		["Kühlschrank", "Navi", "Rasenmäher", "Papagei", "Fahrkartenautomat", "Bordcomputer", "Beipackzettel", "Aufzug", "Staubsauger", "Hotline-Ansage", "Verkehrsschild"],
+		["Bitte wenden", "Der Mann, der nie entkalkte", "Krieg und Frieden und Butter", "Tür schließt selbsttätig", "Hundert Jahre Warteschleife", "Zu Risiken und Nebenwirkungen", "Der alte Mann und das Mehrkornbrot"],
+		["die Kürze", "den Mut, einfach aufzuhören", "vor allem das Papier", "die leise Kritik am Eierfach", "das Ende, weil es kam"]]],
+	["life", "Neuer Trend: {0}", "Anhänger schwören darauf, vor allem {1}. Ärzte raten {2}.", [
+		["Dunkelkochen", "Waldbaden im Treppenhaus", "Kaltgrillen", "Digitalfasten per App", "Barfußbügeln", "Steinestreicheln", "Schnellschlafen", "Alleinpolonaise", "Luftkaffee", "Extremsitzen", "Gurkenflüstern"],
+		["beim zweiten Mal", "vor Zuschauern", "ohne jedes Ergebnis", "auf Fotos", "bei Neumond", "nach dem dritten Kurs für 400 Euro", "die Hersteller"],
+		["zu Suppe", "erst einmal zum Sitzen", "ab, machen aber heimlich mit", "zu gar nichts, sie hatten Mittagspause", "zu festem Schuhwerk"]]],
+	["life", "Streit um {0} beigelegt", "Nach {1} einigte man sich auf {2}. Der Nächste liegt schon vor.", [
+		["den Parkplatz", "die Hecke", "das letzte Stück Kuchen", "die Fernbedienung", "den Grill auf dem Balkon", "die Mülltonne", "das Fenster im Büro", "den Hausflur", "die Armlehne im Kino", "das WLAN-Passwort", "die Heizung"],
+		["zwölf Jahren", "drei Anwälten", "einem sehr langen Blick", "einer Mediation mit Handpuppen", "acht Gutachten", "zwei Kreuzfahrten", "einer Runde Schnaps"],
+		["eisiges Grüßen", "eine Skizze mit Uhrzeiten", "den Hund als Zeugen", "Halbe-halbe, aber ungern", "das Gegenteil"]]],
+	["ad", "Verkaufe {0}", "{1}. Abholung {2}.", [
+		["Flugtaxi, dritte Hand", "Hausroboter, leicht beleidigt", "Hologramm von Tante Gerda", "Zeitreisekoffer", "Mondgrundstück, Nordlage", "Gedankenleser, sehr diskret", "Schwebesofa, senkt sich", "Klon, fast unbenutzt", "Raumanzug, eingelaufen", "Teleporter, nur Hinweg", "Sprachassistent, redet zu viel"],
+		["Grund: Er weiß zu viel", "Macht Geräusche, aber schöne", "Nur an Nichtraucher ohne Fragen", "Tausche auch gegen echte Tomaten", "Läuft einwandfrei, meistens weg", "Anleitung liegt auf Finnisch bei", "Meine Frau weiß noch nichts davon"],
+		["nur bei Schwerkraft", "bitte leise", "seit Dienstag überfällig", "mit starken Nerven", "im dritten Stock, Aufzug beleidigt"]]],
+	["ad", "Suche {0}", "Biete dafür {1}. Bitte melden {2}.", [
+		["jemanden für die Steuer", "vierten Mann für Skat", "das andere Ende vom Kabel", "Babysitter für Roboterhund", "Lehrer für Handschrift", "Parkplatz im Orbit", "meine Jugend, zuletzt in den Achtzigern", "Dolmetscher für Teenager", "jemanden, der noch faxen kann", "Mitbewohner ohne Hobby", "Zeugen für einen gelungenen Witz"],
+		["Marmelade", "ewige Dankbarkeit bis Freitag", "eine Gitarre mit vier Saiten", "gute Ratschläge, ungefragt", "zwei Theaterkarten von gestern", "Kuchen, verhandelbar", "meinen Bruder"],
+		["per Rauchzeichen", "nach dem Mittagsschlaf", "beim Wirt", "mit Lichtbild vom Hund", "irgendwann, also nie"]]],
+]
+const WORD := [["Dauer", "Rest", "Not", "Schnell", "Wunsch", "Schein", "Zukunfts", "Ersatz", "Probe", "Herbst", "Komfort", "Grund", "Nach"], ["pause", "gipfel", "wende", "müdigkeit", "bremse", "optimismus", "kuchen", "verzicht", "schleife", "gefühl", "abstand"]]
+
+## What comes back every year or every few years, with numbers that grow along. For any year after 2026.
+static func _yearly(s: Sim, year: int, mo: int) -> Array:
+	var h := absi(hash("jahr%d" % year + s.title)); var ago := year - 2026; var place := 17 + h % 9
+	match mo:
+		1: return [["next", "Rente jetzt mit %d" % (67 + ago / 4), "Wer früher gehen will, braucht ein Attest von den Eltern.", ""]]
+		2: return [["next", "Winterspiele %d eröffnet" % year, ["Schnee kommt per Spedition. Der Fahrer gewinnt Bronze.", "Gerodelt wird auf Sand, gejubelt in Handschuhen.", "Der Skisprung findet drinnen statt. Die Decke hält, bisher."][h % 3], ""]] if year % 4 == 2 else []
+		3: return [["next", "Uhren zum letzten Mal umgestellt", "Das letzte Mal wurde 2019 beschlossen. Seither war es das %d. letzte Mal." % (year - 2018), ""]]
+		4: return [["next", "Bahnhof öffnet sicher %d" % (year + 5), "Der Bauleiter ist zuversichtlich. Das war schon sein Großvater." if ago > 40 else "Der Bauleiter ist zuversichtlich. Er hat ja auch einen Vertrag bis zur Rente.", ""]]
+		5: return [["next", "Grand Prix %d: Platz %d" % [year, place], "Das Lied war mutig, sagen die Freunde. Gewonnen hat %s." % ["Luxemburg, zur eigenen Überraschung", "Island mit Nebelmaschine", "San Marino mit allen Einwohnern", "Australien, geografisch umstritten", "ein Akkordeon"][h % 5], ""]]
+		6: return [["next", "WM %d: Vorrunde, dann Urlaub" % year if h % 3 else "WM %d: Land im Rausch" % year, "Der Trainer spricht von einem Umbruch. Es ist der %d. seit 2018." % (ago / 4 + 3) if h % 3 else "Autokorso bis drei Uhr früh. Dabei war es erst die Auslosung der Kabinen.", ""]] if year % 4 == 2 else ([["next", "EM %d: Alle sind Trainer" % year, "Außer dem Trainer, der ist seit gestern Experte beim Fernsehen.", ""]] if year % 4 == 0 else [])
+		7: return [["next", "Jahrhundertsommer Nummer %d" % (7 + ago / 2), "Das Freibad erhöht auf zwei Handtücher pro Liege. Eis gibt es nur noch gegen Anzahlung.", ""]]
+		9: return [["next", "Bundestagswahl %d ohne Verlierer" % year, "Alle haben gewonnen, sagen alle. Gerechnet wird mit einer Regierung bis %s." % ["Ostern", "Pfingsten", "zur nächsten Wahl", "irgendwann"][h % 4], ""]] if year % 4 == 1 else []
+		10: return [["next", "Maß Bier kostet %d Euro" % (16 + ago * 9 / 10), "Einschenken kostet extra. Die Schlange reicht trotzdem bis Augsburg.", ""]]
+		12: return [["next", "Wort des Jahres: %s%s" % [WORD[0][year * 5 % 13], WORD[1][year * 3 % 11]], "Niemand hat es je benutzt. Die Jury ist sich deshalb sehr sicher.", ""]]
+	return []
+
+## Something new from the building blocks. The count of months decides, so nothing has to be remembered.
+static func _mix(s: Sim, small: bool) -> Array:
+	var list := MIX.filter(func(q): return (q[0] != "next") == small); var m := s.month(); var q: Array = list[m % list.size()]; var turn := m / list.size(); var own := absi(hash(s.title + str(s.start))); var words := []
+	for part in q[3]: words.append(part[(turn + own) % part.size()]); own /= 7
+	return [q[0], q[1].format(words), q[2].format(words), ""]
+
 const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt"}
 
-## The two satirical pieces of one issue: something from the big world, and something small.
+## The two satirical pieces of one issue: something from the big world, and something small. It never runs dry.
 static func pages(s: Sim) -> Array:
-	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var out := []
+	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []
 	var now := WORLD.filter(func(q): return q[0] == year and q[1] == mo).map(func(q): return ["world", q[2], q[3], ""])
-	if now:
-		out.append_array(now.slice(0, 2))
+	var cal := _yearly(s, year, mo) if late else []
+	if now: out.append_array(now.slice(0, 2))
+	elif cal and (mo in [2, 6, 9] or (year + mo / 2) % 3 == 0): out.append(cal[0])
 	else:
-		var old := WORLD.filter(func(q): return q[0] <= year - 5 and q[1] == mo).map(func(q): return ["archive", q[2], q[3], "%s %d" % [MONTHS[mo - 1], q[0]]])
+		var old := WORLD.filter(func(q): return q[0] <= year - 5 and q[1] == mo).map(func(q): return ["archive", q[2], q[3], "%s %d, vor %d Jahren" % [MONTHS[mo - 1], q[0], year - q[0]]])
 		var far := PAST.filter(func(q): return q[0] == mo).map(func(q): return ["past", q[2], q[3], "%s im Jahr %d" % [MONTHS[mo - 1], q[1]]])
-		var next := NEXT.map(func(q): return ["next", q[0], q[1], ""]) if year > 2026 else []
-		var kinds := [far, next, old].filter(func(k): return k.size() > 0)
-		out.append(_pick(s, kinds[(year + mo) % kinds.size()])) # turns, and another one next year in the same month
-		if m - s.printed.get("~" + out[0][1], -99) < 36: # a small choice for this month: rather print something fresh
-			out = [_pick(s, far + next + old)]
-			if m - s.printed.get("~" + out[0][1], -99) < 36: out = [_pick(s, ADS.map(func(q): return ["ad", q[0], q[1], ""]))]; m += int(m % 3 == 0)
+		var next := NEXT.map(func(q): return ["next", q[0], q[1], ""]) if late else []
+		var kinds := [far, next, old].filter(func(k): return k.size() > 0); var turn := (year * 5 + mo) % (kinds.size() + (4 if late else 0)) # late: four of seven are brand new
+		if turn >= kinds.size(): out.append(_mix(s, false))
+		else:
+			out.append(_pick(s, kinds[turn]))
+			if m - s.printed.get("~" + out[0][1], -99) < 36: # a small choice for this month: rather print something fresh
+				out = [_pick(s, far + next + old)]
+				if m - s.printed.get("~" + out[0][1], -99) < 36: out = [_pick(s, ADS.map(func(q): return ["ad", q[0], q[1], ""]))]; m += int(m % 3 == 0)
+	if out.size() < 2 and late and (year + mo) % 2: out.append(_mix(s, true))
 	if out.size() < 2: out.append(_pick(s, ADS.map(func(q): return ["ad", q[0], q[1], ""]) if m % 3 == 0 else LIFE.map(func(q): return ["life", q[0], q[1], ""])))
-	var news := []
-	for q in out: s.printed["~" + q[1]] = s.month(); news.append({"head": q[1], "text": q[2].replace("%s", _name(s, q[1])), "cell": -1, "part": NAMES[q[0]] + ("  ·  " + q[3] if q[3] else "")})
+	var news := []; var fixed := {}; for l in [WORLD, PAST]: for q in l: fixed[q[2]] = true
+	for l in [LIFE, ADS, NEXT]: for q in l: fixed[q[0]] = true
+	for q in out:
+		if fixed.has(q[1]): s.printed["~" + q[1]] = s.month() # the endless ones need no memory, so a save never grows
+		news.append({"head": q[1], "text": q[2].replace("%s", _name(s, q[1])), "cell": -1, "part": NAMES[q[0]] + ("  ·  " + q[3] if q[3] else "")})
 	return news
 
 ## The piece that was printed longest ago; new ones first, in an order that differs from city to city.

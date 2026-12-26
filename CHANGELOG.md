@@ -5,6 +5,17 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.21.1 - 26.12.2026: Zeitung für immer
+
+### Neu
+- Ab 2027 baut die Redaktion laufend neue Meldungen aus Bausteinen: 5.047 verschiedene
+- Wiederkehrende Ereignisse rechnen mit: WM, Wahlen, Rente, Maßpreis und das Wort des Jahres passen zu jedem Jahr
+- Alte Weltmeldungen erscheinen als Nachdruck und sagen, wie lange sie her sind
+
+### Geprüft
+- 1.000 Jahre Zeitung am Stück, von 2100 bis 3100: jede Ausgabe voll, eine erfundene Meldung kommt frühestens nach 128 Jahren wieder
+- Der Spielstand wächst dadurch nicht mit
+
 ## 0.21.0 - 26.12.2026: Der Kurier nimmt die Welt auf die Schippe
 
 ### Neu
