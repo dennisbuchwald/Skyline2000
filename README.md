@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.16.0.jpg)
 
-**Stand:** Version 0.17.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.18.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 

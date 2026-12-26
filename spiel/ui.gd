@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "f
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.17.0"
+const VERSION := "0.18.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -958,7 +958,7 @@ func refresh() -> void:
 		city_month = s.month(); var list := s.city_needs(); var low := 100; var word := ""
 		for q in list:
 			if q[1] < low: low = q[1]; word = q[2]
-		var bad := low < 45 and s.residents() > 0; faces.get_parent().get_parent().tooltip_text = "Stimmung %d %%%s" % [s.approval, ": " + word if bad else ""] if s.residents() else "Noch wohnt hier niemand"; var tip := "Bedarf"
+		var bad := low < 45 and s.residents() > 0; faces.get_parent().get_parent().tooltip_text = "Stimmung %d %%%s" % [s.approval, (": " + word if bad else "") + (". Unzufriedene ziehen weg" if s.approval < 70 else ". Das spricht sich herum" if s.approval > 85 else "")] if s.residents() else "Noch wohnt hier niemand"; var tip := "Bedarf"
 		for z in Sim.ZONES: if s.zone_open(z): tip += "\n%s: %s. %s" % [Sim.ZONES[z][0], _wish_word(z), s.wish_note(z)]
 		city_button.tooltip_text = tip
 		worry.text = word if bad else ""; worry.visible = bad; faces.queue_redraw()

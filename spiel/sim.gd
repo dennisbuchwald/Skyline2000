@@ -293,9 +293,9 @@ func _fit(n: int) -> void: # helpers that are worked out again after loading
 
 ## Best flat spot near the middle, with water not far away.
 func _find_start() -> void:
-	var best := -INF; var f := N / 128
-	for a in range(20 * f, 108 * f + 1, 4 * f):
-		for b in range(20 * f, 108 * f + 1, 4 * f):
+	var best := -INF; var f := N / 128.0; var step := maxi(1, int(4 * f))
+	for a in range(int(20 * f), int(108 * f) + 1, step):
+		for b in range(int(20 * f), int(108 * f) + 1, step):
 			var good := 0.0; var h := land[at(a, b)]; var shore := 0
 			for x in range(-10, 11, 2):
 				for y in range(-10, 11, 2):
@@ -551,13 +551,15 @@ func _power() -> void:
 		if outside:
 			if need > cap: var buy := mini(need - cap, 1200); power_trade += buy; limit += buy
 			else: power_trade -= mini(cap - need, 400)
-		power_max += cap; var used := 0
+		power_max += cap; var used := 0; var alone := true
 		for i in queue:
+			if stage[i]: alone = false
 			if anchor[i] >= 0:
 				if used + NEED[stage[i]] > limit: continue
 				used += NEED[stage[i]]
 			if used < limit or anchor[i] >= 0 or outside: powered[i] = 1
 		power_use += used
+		if alone and cap > 0 and reached > 1: say("lonely", "Dieses Kraftwerk versorgt niemanden. Verbinde es über eine Straße mit der Stadt.", s, 12)
 		if need > limit: say("short", "Der Strom reicht nicht. Baue ein Kraftwerk oder baue eins aus.", s, 6)
 		elif cap > 0 and need > cap * .9 and not outside: say("tight", "Kraftwerke zu 90 % ausgelastet.", s, 12)
 	for i in N * N:
@@ -576,6 +578,7 @@ func _wires(water: bool) -> PackedByteArray:
 				if tile[i] != LINE: out[i] = 1
 	return out
 
+var idle_water := -1 ## a pump or tower that reaches no house
 ## Water runs below roads and buildings, so it needs no pipes of its own.
 func water_supply(i: int) -> int:
 	match tile[i]:
@@ -591,7 +594,7 @@ func water_supply(i: int) -> int:
 	return 0
 
 func _water() -> void:
-	watered.fill(0); water_use = 0; water_max = 0
+	watered.fill(0); water_use = 0; water_max = 0; idle_water = -1
 	var n := N; var size := n * n; var starts := []
 	for i in size:
 		if anchor[i] == i and stage[i] == 0 and water_supply(i) > 0: starts.append(i)
@@ -608,13 +611,15 @@ func _water() -> void:
 			if b < n - 1 and open[i + 1]: open[i + 1] = 0; queue.append(i + 1)
 			if b and open[i - 1]: open[i - 1] = 0; queue.append(i - 1)
 			if through and tunnels.has(i) and open[tunnels[i]]: open[tunnels[i]] = 0; queue.append(tunnels[i])
-		water_max += cap; var used := 0
+		water_max += cap; var used := 0; var alone := true
 		for i in queue:
+			if stage[i]: alone = false
 			if anchor[i] >= 0:
 				if used >= cap: continue
 				used += 1
 			watered[i] = 1
 		water_use += used
+		if alone: idle_water = s
 
 ## Map side a cell lies on, in the order of STEP, -1 inside the map.
 static func border(i: int) -> int: return 0 if i / N == N - 1 else 1 if i / N == 0 else 2 if i % N == 0 else 3 if i % N == N - 1 else -1
@@ -1265,7 +1270,8 @@ func _census() -> void:
 	var work := old * workers / (1.0 + jobs()); var size := (old * 10 + 50000) / 150000.0
 	var goal := [(old / 50.0 + (jobs() + 40 * deals("people")) / workers) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf((ind + off * .7) * work * size, old * .15) * (1.1 if eq > 100 else 1.0) * (1 + .15 * deals("guests")) * (1 + minf(.15, guests / (c * 20.0 + 200))), maxf(15, ind * work * rule(4)), maxf(12, old * office_share() * minf(1.2, work))]
 	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0), 0]
-	for k in 4: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)], -2000, 2000)
+	for k in 4: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)] + mood_pull() * [1, .5, 0, .5][k], -2000, 2000)
+	leisure = 1500 + extra
 	if not off and not zone_open(10): demand[3] = 0.0
 	_wishes()
 	_count_links(); find_exits(); var near := int(500 * deals(""))
@@ -1273,6 +1279,10 @@ func _census() -> void:
 		if not doors.has(d): say("cut%d" % d, "Der Weg nach %s ist unterbrochen. Der Vertrag ruht." % towns[d], -1, 12)
 	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + int(1000 * deals("guests")), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near, 1000 + 1500 * counts.get("college", 0) + near]
 	if r >= 1500 + extra: say("cap", "Die Leute wollen Freizeit. Baue Park, Zoo oder Stadion.", -1, 12)
+
+## Word gets around: a happy city draws people, an unhappy one loses them. Counts like taxes, 30 % is as bad as a tax of 13 %.
+var leisure := 0.0 ## people, in tens, who find enough to do here
+func mood_pull() -> float: return (clampf((approval - 70) * 5.0, -200, 0) + maxf(0, approval - 85) * 3) * clampf((residents() - MESSY) / 2500.0, 0, 1) # villages forgive, from 4,000 people on it counts in full
 
 ## Offices need people who learned something.
 func office_share() -> float: return clampf((eq - 50) / 180.0, .05, .4)
@@ -1295,6 +1305,7 @@ func wish_note(z: int) -> String:
 	if not units[0] and k != 3: return "Die ersten Siedler warten"
 	if units[k] >= caps[k]: return ["Erst mehr Läden und Freizeit bauen", "Braucht einen Flughafen", "Braucht Hafen oder Autobahn", "Braucht eine Hochschule"][k]
 	if d > 200: return [["Familien suchen ein Haus mit Garten", "Viele suchen eine Wohnung in der Stadt", "Junge Leute wollen hoch hinaus"][grade_of(z)], "Es gibt zu wenig Läden", "Viele suchen Arbeit", "Firmen suchen kluge Köpfe"][k]
+	if k == 0 and approval < 60 and residents() >= MESSY and complaints: return "Die Leute sind unzufrieden: %s" % complaints[0]
 	if k == 0: return "Es fehlt Arbeit" if demand[0] < -100 else "Davon gibt es genug"
 	if k == 1: return "Es gibt genug Läden"
 	return "Zu wenig Leute mit guter Bildung" if k == 3 and eq < 85 else "Es fehlen Arbeiter" if jobs() > units[0] * workers else "Davon gibt es genug"
@@ -1343,15 +1354,16 @@ func _life() -> void:
 ## Health drifts slowly towards what the services can carry.
 func _people() -> void:
 	_life(); var p := maxf(residents(), 1.0) * (.6 + 2.0 * share(13, 17)) # old people need more doctors
-	var smog := 0.0; var n := 0; var bad := 0.0; var jam := 0.0; var roads := 0; var din := 0.0
+	var smog := 0.0; var n := 0; var bad := 0.0; var jam := 0.0; var roads := 0; var din := 0.0; var full := 0.0
 	for c in M * M:
 		if dense[c]: smog += dirt[c]; bad += crime[c]; din += noise[c]; n += 1
 	for i in N * N:
-		if traffic[i]: jam += traffic[i]; roads += 1
+		if traffic[i]: jam += traffic[i]; roads += 1; full += int(traffic[i] > 110)
 	din /= maxi(n, 1); smog /= maxi(n, 1); bad /= maxi(n, 1); jam /= maxi(roads, 1)
 	if stat: stat.smog = smog; stat.bad = bad; stat.jam = jam
 	health += (50 + 40 * minf(1, counts.get("hospital", 0) * 10000 * fund("health") * (1.5 if law("clinic") else 1.0) / p) - minf(smog / 4, 20) - litter * 10 + (5 if watered.has(1) else 0) - health) / 40.0
-	var list := [["Verkehr", minf(jam / 4, 25)], ["Schmutz", smog / 4], ["Lärm", maxf(0, din - 45) / 5], ["Kriminalität", bad / 3], ["Hohe Steuern", maxf(0, tax[0] - 7) * 4], ["Müll", litter * 25], ["Leerstand", 50.0 * empty_homes / maxf(units[0] + empty_homes, 1)], ["Zu wenig Bildung", maxf(0, 80 - eq) / 3], ["Zu wenig Ärzte", maxf(0, 70 - health) / 3]]
+	var list := [["Verkehr", minf(jam / 4 + 60 * full / maxi(roads, 1), 30)], ["Schmutz", smog / 4], ["Lärm", maxf(0, din - 45) / 5], ["Kriminalität", bad / 3], ["Hohe Steuern", maxf(0, tax[0] - 7) * 4], ["Müll", litter * 25], ["Leerstand", 50.0 * empty_homes / maxf(units[0] + empty_homes, 1)], ["Zu wenig Bildung", maxf(0, 80 - eq) / 3], ["Zu wenig Ärzte", maxf(0, 70 - health) / 2],
+		["Kein Wasser", 14 * (1 - stat.get("wet", 0) / maxf(stat.get("all", 0), 1)) if residents() >= MESSY and stat else 0.0], ["Zu wenig Freizeit", clampf((units[0] / leisure - .7) * 30, 0, 15) if leisure else 0.0]]
 	list.sort_custom(func(x, y): return x[1] > y[1]); var sum := 0.0
 	for l in list: sum += l[1]
 	complaints = list.filter(func(l): return l[1] >= 4).slice(0, 3).map(func(l): return l[0]); approval = clampi(int(100 - sum + joy), 0, 100)
@@ -1500,8 +1512,10 @@ func _hints() -> void:
 	var p := residents()
 	for q in [["fire", 1500, 20000, "Wir wollen eine Feuerwehr."], ["school", 1000, 8000, "Unsere Kinder brauchen eine Schule."], ["hospital", 2000, 10000, "Uns fehlt ein Krankenhaus."], ["police", 1500, 20000, "Wir fühlen uns nicht sicher. Baue eine Polizei."]]:
 		if p > q[1] and counts.get(q[0], 0) * q[2] < p: say("want_" + q[0], q[3], -1, 12)
+	if p >= MESSY and approval < 50 and complaints: say("mood", "Viele sind unzufrieden und ziehen weg. Größter Ärger: %s." % complaints[0], -1, 12)
 	if p > 2000 and share(13, 17) > .24: say("old", "Viele von uns sind in Rente. Wir brauchen mehr Ärzte.", -1, 48)
-	if p > 800 and water_use < power_use * .9: say("water", "Viele Häuser haben kein Wasser. Baue Pumpen am Ufer oder Wassertürme.", -1, 12)
+	if reached > 1 and idle_water >= 0: say("dry", "Von hier fließt kein Wasser in die Stadt. Verbinde Pumpe oder Turm über eine Straße.", idle_water, 12)
+	elif p > 800 and water_use < power_use * .9: say("water", "Viele Häuser haben kein Wasser. Baue Pumpen am Ufer oder Wassertürme.", -1, 12)
 	if p >= MESSY and (litter > .04 or not waste_room()): say("dump" if not waste_room() else "carts", litter_note(), litter_at, 12)
 	if units[2] >= caps[2]: say("harbor", "Die Industrie braucht einen Hafen oder eine Autobahn zum Kartenrand.", -1, 12)
 	if units[1] >= caps[1]: say("airport", "Das Gewerbe braucht einen Flughafen, um zu wachsen.", -1, 12)

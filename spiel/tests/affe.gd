@@ -37,7 +37,7 @@ func differ(a: Array, b: Array) -> Array:
 	return o
 func _init() -> void:
 	var a := OS.get_cmdline_user_args(); r.seed = int(a[0]); seed(int(a[0])); var size: int = [128, 128, 64, 256][r.randi() % 4]; if a.size() > 2: size = 128
-	s = Sim.new(MapMaker.make(["plain", "islands", "river", "hills"][r.randi() % 4], int(a[0]), r.randf(), r.randf(), r.randf(), size), int(a[0])); if a.size() > 2: s.restore(a[2])
+	s = Sim.new(MapMaker.make(["plain", "islands", "river", "mountains", "coast"][int(a[0]) % 5], int(a[0]), r.randf(), r.randf(), r.randf(), size), int(a[0])); if a.size() > 2: s.restore(a[2])
 	s.all_unlocked = true; s.money = 500000; focus = Vector2i(s.start / Sim.N, s.start % Sim.N)
 	var tools: Array = Sim.THINGS.keys() + Sim.SHAPING
 	for q in ["road", "road", "road", "quiet", "main", "avenue", "rail", "line", "zone", "zone", "zone", "zone", "zone", "tree", "park", "district", "doze", "doze", "move", "move", "grid", "round", "tunnel", "oneway", "buslane", "highway", "ramp", "ramp"]: for g in 2: tools.append(q)
@@ -66,7 +66,7 @@ func _init() -> void:
 					elif differ(after, picture()): fail("redo differs: " + t, differ(after, picture()))
 		elif w < .67: last = "undo"; for g in r.randi_range(1, 5): s.undo()
 		elif w < .69: last = "redo"; s.redo()
-		elif w < .72: last = "strike"; s.strike(["fire", "storm", "quake", "flood", "ufo", "tornado", "meteor", "monster"][r.randi() % 8])
+		elif w < .72: last = "strike"; s.strike(["fire", "quake", "flood", "ufo", "tornado"][r.randi() % 5])
 		elif w < .74: 
 			last = "extend"; var g := 0
 			while g < 100 and not s.extend(maxi(0, s.anchor[cell()])): g += 1

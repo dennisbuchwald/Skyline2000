@@ -104,7 +104,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Karten mit Namen:** Zehn feste Landschaften wie Silberfluss oder Steilküste, dazu die eigene Karte. *(0.10.0)*
 - **Viele Städte:** Jede Stadt hat Namen, Bild und eine eigene automatische Sicherung. *(0.10.0)*
 - **Freies Bauen:** Unbegrenztes Geld und alles freigeschaltet, wenn du magst. *(0.10.0)*
-- **Stimmungsbarometer:** Fünf Gesichter zeigen, wie zufrieden die Stadt ist. *(0.10.0)*
+- **Stimmungsbarometer:** Fünf Gesichter zeigen, wie zufrieden die Stadt ist. Unzufriedene ziehen weg, gute Stimmung lockt neue Leute an. *(0.10.0, 0.18.0)*
 - **Ansichten mit einem Klick:** Strom, Wasser, Verkehr und acht weitere liegen unten in der Leiste. *(0.10.0)*
 - **Zeitung und Meldungen:** Alles zum Nachlesen, ein Klick springt zum Ort. *(0.10.0)*
 - **Nur die Stadt:** Ein Klick blendet die ganze Oberfläche aus. *(0.10.0)*

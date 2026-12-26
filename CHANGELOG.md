@@ -5,6 +5,17 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.18.0 - 26.12.2026: Zufriedenheit zählt
+
+### Besser
+- Die Zufriedenheit war bisher nur eine Anzeige. Jetzt ziehen Leute aus unzufriedenen Städten weg und in zufriedene Städte hin. Dörfer sind ausgenommen, voll zählt sie ab 4.000 Einwohnern
+- Fehlendes Wasser und zu wenig Freizeit drücken die Zufriedenheit. Dauerstau und fehlende Ärzte wiegen schwerer
+- Neuer Hinweis, wenn eine Pumpe, ein Wasserturm oder ein Kraftwerk nicht mit der Stadt verbunden ist. Vorher riet das Spiel, noch mehr davon zu bauen
+- Der Hinweis zur Stimmung sagt, welche Folgen sie hat
+
+### Geprüft
+- Lange Testspiele mit sechs Spielertypen auf allen zehn Karten, dazu Pleite, Stromausfall, Katastrophenserie, Weltstadt und 100 weitere Jahre
+
 ## 0.17.0 - 26.12.2026: Weniger Stau, mehr Tempo
 
 ### Besser

@@ -28,6 +28,7 @@ func _init() -> void:
 	for x in 9:
 		for y in 6: var a := 13 + x * 7; var b := 13 + y * 7; put(c, "zone", a, b, a + 5, b + 5, {"zone": Sim.zone_for([0, 0, 1 + 2 * (x % 2), 2][(x + y) % 4], x / 3)})
 	for q in [[11, 14], [11, 20], [11, 26], [11, 32], [11, 38], [11, 44], [11, 48], [11, 50], [11, 16], [11, 23], [11, 29]]: put(c, "tower", q[0], q[1], q[0], q[1])
+	for q in [["school", 85, 20], ["college", 85, 27], ["hospital", 85, 34], ["police", 85, 41], ["bigpark", 85, 48]]: put(c, q[0], q[1], q[2], q[1], q[2])
 	for i in 25 * 12 * 8: c.tick()
 	var wrong := []; var seen := [{}, {}, {}, {}, {}, {}]; var top := [0, 0, 0]; var works := 0
 	for i in Sim.N * Sim.N:
