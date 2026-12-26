@@ -9,9 +9,10 @@ PANE = {'glas', 'win', 'vorh'}
 WALL = {'glasb', 'glass', 'glass2', 'glassb', 'glassg', 'glasd', 'glasn', 'glasw', 'glaso', 'glasr'}
 SHOP = {'schau'}
 LEAF = {'laub1', 'laub2', 'laub3', 'nadel', 'nadel2', 'herbst', 'leaf', 'leaf2', 'leaf3', 'pine'}
+FLOOD = set() # materials of the building on the stage that lamps on the ground light up at night
 MATS = {}
 def data_mat(n):
-	kind = 'lamp' if n in LAMP else 'pane' if n in PANE else 'wall' if n in WALL else 'shop' if n in SHOP else 'leaf' if n in LEAF else 'water' if n in ('wass', 'water', 'sea') else 'plain'
+	kind = 'lamp' if n in LAMP else 'pane' if n in PANE else 'wall' if n in WALL else 'shop' if n in SHOP else 'leaf' if n in LEAF else 'flood' if n in FLOOD else 'water' if n in ('wass', 'water', 'sea') else 'plain'
 	if kind in MATS: return MATS[kind]
 	x = bpy.data.materials.new('data_'+kind); x.use_nodes = True; t = x.node_tree; t.nodes.clear(); N = t.nodes.new; K = t.links.new
 	def ma(op, a, b=None, clamp=False):
@@ -30,6 +31,7 @@ def data_mat(n):
 	green = 0.0
 	if kind == 'lamp': green = 1.0
 	if kind == 'shop': green = .94
+	if kind == 'flood': green = .07
 	if kind == 'pane': green = ma('ADD', ma('MULTIPLY', g.outputs['Random Per Island'], .75), .12)
 	if kind == 'wall': # one light per room behind a curtain wall
 		v = N('ShaderNodeVectorMath'); v.operation = 'SCALE'; K(g.outputs['Position'], v.inputs[0]); v.inputs['Scale'].default_value = 1/.145; f = N('ShaderNodeVectorMath'); f.operation = 'FLOOR'; K(v.outputs[0], f.inputs[0]); w = N('ShaderNodeTexWhiteNoise'); K(f.outputs[0], w.inputs['Vector']); green = ma('ADD', ma('MULTIPLY', w.outputs['Value'], .75), .12)

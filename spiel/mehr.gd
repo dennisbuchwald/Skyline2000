@@ -349,8 +349,9 @@ func step(dt: float, r: Rect2, small: bool) -> void: # fills live_used, called w
 	_sync(); _ride(dt, r, small); _celebrate(dt)
 func frame(dt: float) -> void:
 	_van -= dt; watch(); _grow(dt)
-	if m.sim.reached > _rank and _rank >= 0: _salute = 9.0; _bang = .3
-	_rank = m.sim.reached
+	var got: int = m.sim.reached + m.sim.earned.size() + m.sim.marks.size()
+	if got > _rank and _rank >= 0: _salute = 9.0; _bang = .3
+	_rank = got
 	if _salute > 0:
 		_salute -= dt; _bang -= dt; m.fx.queue_redraw()
 		if _bang < 0 and not m.view and bits.size() < 220: _bang = randf_range(.25, .7); var r: Rect2 = m.seen(); rocket(r.position + r.size * Vector2(randf_range(.25, .75), randf_range(.5, .85)))

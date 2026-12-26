@@ -96,6 +96,7 @@ func think() -> void:
 	acted = 0
 	if style == "lazy" and s.month() > 96: return
 	var p := s.residents(); var f: int = s.forecast().total; var miser := style == "miser"; var m := s.month()
+	for k in Marks.ALL: if s.earned.has(k) and not s.marks.has(k) and s.money > Sim.THINGS[k].price * 1.4 + 2000: place(k) # landmarks as soon as there is money
 	if m % 3 == 0 and s.money > 600: for q in made: streets(q) # the game says where a street is missing
 	for e in s.feed.slice(0, 12): if e.key == "lonely" and e.day > s.day - 30: # connect the plant
 		var i: int = e.cell; var z := s.side(i); buy("road", i / Sim.N, mini(i % Sim.N + z, Sim.N - 1), s.start / Sim.N, s.start % Sim.N)
@@ -208,6 +209,6 @@ func _play() -> void:
 		if Time.get_ticks_msec() - began > limit * 1000: row.stopped = m / 12; break
 	row.top = top; row.did = acts; row.bad = bad; row.wins = s.wins; row.unlocked = s.unlocked.size(); row.complaints = s.complaints; row.free = spots.size() - used.size(); row.demand = s.demand.map(func(d): return int(d)); row.power = [s.power_use, s.power_max]; row.stat = s.stat
 	var tag := "_".join(a.slice(0, 6)); if a.size() > 6: FileAccess.open("%s/%s.json" % [a[6], tag], FileAccess.WRITE).store_string(JSON.stringify(row)); s.save("%s/%s.sav" % [a[6], tag])
-	print("DONE ", name_, " years ", row.years.size(), " people ", s.residents(), " money ", s.money, " approval ", s.approval, " reached ", s.reached, " sec ", (Time.get_ticks_msec() - began) / 1000)
+	print("DONE ", name_, " years ", row.years.size(), " people ", s.residents(), " money ", s.money, " approval ", s.approval, " reached ", s.reached, " earned ", s.earned, " stand ", s.marks.keys(), " sec ", (Time.get_ticks_msec() - began) / 1000)
 	for k in bad: print("BAD ", k, " x", bad[k][0], " ", bad[k][1])
 	quit()

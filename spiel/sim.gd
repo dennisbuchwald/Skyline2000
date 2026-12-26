@@ -53,6 +53,20 @@ const THINGS := {
 	"hotel": {"name": "Hotel", "tile": 303, "size": 2, "price": 900, "note": "Betten für 220 Besucher"},
 	"zoo": {"name": "Zoo", "tile": 218, "size": 4, "price": 3000, "cap": 2400, "note": "Viel Freizeit"},
 	"stadium": {"name": "Stadion", "tile": 215, "size": 4, "price": 5000, "cap": 2400, "dirt": 4, "note": "Viel Freizeit"},
+	"windmuehle": {"name": "Windmühle", "tile": 260, "size": 2, "price": 2500, "mark": true, "note": "Windräder liefern ein Viertel mehr Strom"},
+	"brandenburg": {"name": "Brandenburger Tor", "tile": 261, "size": 3, "price": 8000, "mark": true, "note": "Alle sind etwas zufriedener"},
+	"bigben": {"name": "Big Ben", "tile": 262, "size": 2, "price": 10000, "mark": true, "note": "Polizei, Schulen und Ärzte kosten ein Zehntel weniger"},
+	"eiffel": {"name": "Eiffelturm", "tile": 263, "size": 4, "price": 100000, "mark": true, "note": "Besucher geben doppelt so viel aus"},
+	"neuschwanstein": {"name": "Schloss Neuschwanstein", "tile": 264, "size": 4, "price": 20000, "mark": true, "note": "Lockt so viele Gäste an wie drei Zoos"},
+	"kolosseum": {"name": "Kolosseum", "tile": 265, "size": 4, "price": 15000, "mark": true, "cap": 2000, "note": "Freizeit für 20.000 Leute"},
+	"pisa": {"name": "Schiefer Turm", "tile": 266, "size": 2, "price": 4000, "mark": true, "note": "Aufgaben bringen doppelt so viel Geld"},
+	"sagrada": {"name": "Sagrada Família", "tile": 267, "size": 3, "price": 35000, "mark": true, "note": "Land weit herum wird wertvoller"},
+	"atomium": {"name": "Atomium", "tile": 268, "size": 3, "price": 18000, "mark": true, "note": "Alle Kraftwerke liefern ein Zehntel mehr"},
+	"elphi": {"name": "Elbphilharmonie", "tile": 269, "size": 3, "price": 30000, "mark": true, "note": "Waren an Nachbarstädte bringen die Hälfte mehr"},
+	"eye": {"name": "London Eye", "tile": 270, "size": 3, "price": 25000, "mark": true, "note": "Bus und Bahn kosten ein Drittel weniger"},
+	"fernsehturm": {"name": "Fernsehturm", "tile": 271, "size": 2, "price": 22000, "mark": true, "note": "Büros wachsen schneller, Platz für 15.000 mehr Büro-Jobs"},
+	"torso": {"name": "Turning Torso", "tile": 272, "size": 2, "price": 40000, "mark": true, "note": "Mehr Leute wollen bei dir wohnen"},
+	"arena": {"name": "Arena München", "tile": 273, "size": 4, "price": 50000, "mark": true, "cap": 2400, "note": "Freizeit für 24.000 Leute, Läden wachsen schneller"},
 	"villa": {"name": "Bürgermeister-Villa", "tile": 243, "size": 2, "price": 0, "gift": 2000, "note": "Dein Zuhause"},
 	"hall": {"name": "Rathaus", "tile": 208, "size": 3, "price": 0, "gift": 10000, "note": "Zeigt, dass du es ernst meinst"},
 	"statue": {"name": "Statue", "tile": 219, "size": 1, "price": 0, "gift": 30000, "note": "Von dankbaren Bürgern"},
@@ -82,6 +96,7 @@ const MOOD := {
 	"police": [20, 10], "fire": [20, 8], "hospital": [20, 14], "school": [16, 12], "college": [18, 8], "library": [14, 10], "museum": [14, 10],
 	"bus": [9, 6], "station": [12, 8], "metro": [6, 8], "park": [4, 4], "bigpark": [10, 10], "zoo": [14, 10], "stadium": [14, 6], "villa": [8, 8], "hall": [14, 10], "statue": [8, 8], "lookout": [16, 12],
 	"coal": [16, -24], "oil": [14, -18], "gas": [10, -10], "atom": [18, -20], "micro": [12, -10], "fusion": [12, -8], "wind": [3, -4], "prison": [14, -20], "clean": [8, -10], "dump": [16, -20], "burn": [12, -10], "hotel": [8, 4], "promenade": [6, 8], "airport": [16, -14], "harbor": [8, -6],
+	"windmuehle": [18, 12], "brandenburg": [18, 12], "bigben": [18, 12], "eiffel": [18, 12], "neuschwanstein": [18, 12], "kolosseum": [18, 12], "pisa": [18, 12], "sagrada": [34, 22], "atomium": [18, 12], "elphi": [18, 12], "eye": [18, 12], "fernsehturm": [18, 12], "torso": [18, 12], "arena": [16, 6],
 }
 const FILLS := ["zone", "park", "tree", "district"] ## tools that can fill a whole block
 const TREATIES := {"goods": ["Waren", "Bringt Geld, mehr mit Industrie und Gewerbe"], "people": ["Pendler", "Mehr Leute wollen bei dir wohnen"], "guests": ["Besucher", "Dein Gewerbe wächst schneller"]}
@@ -245,6 +260,10 @@ var joy := 0.0 ## parties and finished tasks
 var quests := []
 var quest_log := {}
 var wins := 0
+var earned := {} ## landmark -> month its goal was reached
+var marks := {} ## landmarks that stand now -> cell
+var mark_prize := 0 ## the last reward for the collection
+var glad := 0 ## months in a row with a happy town
 var planted := 0
 var party := {} ## {kind, cell, left}
 var deeds := {} ## what the mayor did this month, for the newspaper
@@ -395,6 +414,7 @@ func fund(k: String) -> float: return funds[k] / 100.0
 func law(k: String) -> bool: return laws.get(k, false)
 func has(k: String) -> bool:
 	if THINGS.has(k) and THINGS[k].has("gift"): return all_unlocked or units[0] * 10 >= THINGS[k].gift
+	if Marks.ALL.has(k): return all_unlocked or earned.has(k)
 	return all_unlocked or not UNLOCKS.has(k) or unlocked.has(k)
 func roll() -> int: return rng.randi_range(0, 32767)
 func say(key: String, text: String, cell := -1, pause := 12) -> void:
@@ -492,7 +512,7 @@ func forecast() -> Dictionary:
 	var town := int(maxf(0, residents() - 10000) / 1000.0 * CITY_COST); var trade := int(-1.0 * power_trade if power_trade > 0 else -.25 * power_trade); var interest := 0
 	for l in loans: interest += 100 * l
 	var out := {"tax": income, "laws": laws_sum, "roads": -roads / 10, "trade": trade, "goods": goods_money(), "guests": Life.money(self), "city": -town, "loans": -interest}
-	for f in FUNDS: out[f] = -int(services[f] * fund(f))
+	for f in FUNDS: out[f] = -int(services[f] * fund(f) * (.67 if f == "transit" and marks.has("eye") else .9 if f != "transit" and marks.has("bigben") else 1.0))
 	var total := 0
 	for k in out: total += out[k]
 	out.total = total
@@ -518,7 +538,9 @@ func supply(i: int) -> int:
 	var p: int = THINGS[k].power
 	if k == "burn": p = int(p * clampf(units[0] * 10 / 25000.0 / maxf(counts.get("burn", 1), 1), .1, 1)) # it burns what the town throws away
 	if k == "wind": p = clampi((rng.randi_range(0, 12) + land[i] * 2) * 3 / 2, 0, 54)
-	return (p + p / 2 * level[i]) * (13 if law("saving") else 12) / 12
+	p = (p + p / 2 * level[i]) * (13 if law("saving") else 12) / 12
+	if k == "wind" and marks.has("windmuehle"): p = p * 5 / 4
+	return p * 11 / 10 if marks.has("atomium") else p
 
 func _power() -> void:
 	var before := powered.duplicate()
@@ -671,7 +693,7 @@ func deals(k: String) -> float: # treaties of this kind with an open road; from 
 	var n := 0; var all := 0
 	for d in treaties: if doors.has(d): all += 1; n += 1 if not k or treaties[d] == k else 0
 	return n if all < 5 else n * (4 + 4 * (1 - pow(.85, all - 4))) / all
-func goods_money() -> int: return int(deals("goods") * (100 + mini((units[1] + units[2]) * 3 / 10, 2000)))
+func goods_money() -> int: return int(deals("goods") * (1.5 if marks.has("elphi") else 1.0) * (100 + mini((units[1] + units[2]) * 3 / 10, 2000)))
 
 func _on_edge(i: int) -> bool: return i / N == 0 or i / N == N - 1 or i % N == 0 or i % N == N - 1
 
@@ -1270,14 +1292,14 @@ func _census() -> void:
 	var work := old * workers / (1.0 + jobs()); var size := (old * 10 + 50000) / 150000.0
 	var goal := [(old / 50.0 + (jobs() + 40 * deals("people")) / workers) * (.94 + health / 1000.0) + (20 if old < 40 else 0), maxf((ind + off * .7) * work * size, old * .15) * (1.1 if eq > 100 else 1.0) * (1 + .15 * deals("guests")) * (1 + minf(.15, guests / (c * 20.0 + 200))), maxf(15, ind * work * rule(4)), maxf(12, old * office_share() * minf(1.2, work))]
 	var bias := [(1 if law("income") else 0) - (1 if law("beauty") else 0), (1 if law("sales") else 0) - (1 if law("carnival") else 0), (1 if law("green") else 0) - (1 if law("promo") else 0), 0]
-	for k in 4: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)] + mood_pull() * [1, .5, 0, .5][k], -2000, 2000)
+	for k in 4: demand[k] = clampf(demand[k] * .9 + 600 * (goal[k] / (1.0 + units[k]) - 1) + TAX_EFFECT[clampi(tax[k] + bias[k], 0, 20)] + mood_pull() * [1, .5, 0, .5][k] + (60 if marks.has(["torso", "arena", "", "fernsehturm"][k]) else 0), -2000, 2000)
 	leisure = 1500 + extra
 	if not off and not zone_open(10): demand[3] = 0.0
 	_wishes()
 	_count_links(); find_exits(); var near := int(500 * deals(""))
 	for d in treaties:
 		if not doors.has(d): say("cut%d" % d, "Der Weg nach %s ist unterbrochen. Der Vertrag ruht." % towns[d], -1, 12)
-	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + int(1000 * deals("guests")), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near, 1000 + 1500 * counts.get("college", 0) + near]
+	caps = [mini(1500 + extra, 4 * c + 500), 1500 + 1500 * counts.get("airport", 0) + near + int(1000 * deals("guests")), 1500 + 1500 * counts.get("harbor", 0) + 1500 * way_links + near, 1000 + 1500 * counts.get("college", 0) + near + (1500 if marks.has("fernsehturm") else 0)]
 	if r >= 1500 + extra: say("cap", "Die Leute wollen Freizeit. Baue Park, Zoo oder Stadion.", -1, 12)
 
 ## Word gets around: a happy city draws people, an unhappy one loses them. Counts like taxes, 30 % is as bad as a tax of 13 %.
@@ -1366,7 +1388,7 @@ func _people() -> void:
 		["Kein Wasser", 14 * (1 - stat.get("wet", 0) / maxf(stat.get("all", 0), 1)) if residents() >= MESSY and stat else 0.0], ["Zu wenig Freizeit", clampf((units[0] / leisure - .7) * 30, 0, 15) if leisure else 0.0]]
 	list.sort_custom(func(x, y): return x[1] > y[1]); var sum := 0.0
 	for l in list: sum += l[1]
-	complaints = list.filter(func(l): return l[1] >= 4).slice(0, 3).map(func(l): return l[0]); approval = clampi(int(100 - sum + joy), 0, 100)
+	complaints = list.filter(func(l): return l[1] >= 4).slice(0, 3).map(func(l): return l[0]); approval = clampi(int(100 - sum + joy + (3 if marks.has("brandenburg") else 0)), 0, 100)
 
 # --- trouble --------------------------------------------------------------
 
@@ -1564,6 +1586,7 @@ func plan(tool: String, from: int, to: int, opt := {}) -> Dictionary:
 	var a := from / N; var b := from % N; var c := to / N; var d := to % N
 	if not has(tool): p.msg = "Noch nicht freigeschaltet"; return p
 	if THINGS.has(tool) and THINGS[tool].has("gift") and not THINGS[tool].price and built.has(tool): p.msg = "Steht schon in der Stadt"; return p
+	if Marks.ALL.has(tool) and tile.has(THINGS[tool].tile): p.msg = "Steht schon in der Stadt"; return p
 	if opt.get("fill") and tool in FILLS: return _plan_fill(p, to)
 	if THINGS.has(tool) and tool != "park":
 		var s: int = THINGS[tool].size; var o := at(c - s / 2, d - s / 2)
@@ -2045,6 +2068,7 @@ func apply(p: Dictionary) -> bool:
 	if p.tool == "round":
 		for k in 9: var j: int = p.ring + k / 3 * N + k % 3; zone[j] = 0; tile[j] = ROUND + k
 	if THINGS.has(p.tool) and THINGS[p.tool].has("gift"): built[p.tool] = true
+	if THINGS.has(p.tool) or p.tool == "doze": Marks._look(self)
 	money -= p.cost
 	_log(before, touched.keys(), p.cost); _deed(p)
 	if THINGS.has(p.tool): for i in [p.origin] if p.has("origin") else p.cells: fresh[i] = true
@@ -2121,13 +2145,14 @@ func _swap(from: Array, to: Array, want: String, set_: String, sign_: int) -> bo
 		var v: Array = h[set_][i]; tile[i] = v[0]; zone[i] = v[1]; anchor[i] = v[2]; stage[i] = v[3]; state[i] = v[4]; level[i] = v[5]; district[i] = v[6]; wet[i] = v[7]; high[block(i)] = v[9]; lane[i] = v[10]; changed[i] = true
 	for k in built.keys():
 		if THINGS[k].tile not in tile: built.erase(k)
+	Marks._look(self)
 	return true
 func undo() -> bool: return _swap(history, redo_stack, "after", "before", 1)
 func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	while _part: tick_some() # a day under way ends first
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -2142,7 +2167,7 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
-	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
 	if d.tax.size() < 4: # before 0.12: every density was free, tall shops were offices
@@ -2160,4 +2185,4 @@ func restore(path: String) -> bool:
 		if recount and anchor[i] == i and stage[i] and state[i] == OK:
 			units[kind(i)] += crowd(i)
 			if kind(i) == 0: homes[grade_of(zone[i])] += crowd(i)
-	flow.homes = where[0]; flow.shops = where[1]; flow.plants = where[2]; flow.works = where[1] + where[2] + where[3]; _wishes(); find_exits(); return true
+	flow.homes = where[0]; flow.shops = where[1]; flow.plants = where[2]; flow.works = where[1] + where[2] + where[3]; _wishes(); find_exits(); Marks._look(self); return true

@@ -5,6 +5,23 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.20.0 - 26.12.2026: Wahrzeichen
+
+### Neu
+- 14 Wahrzeichen aus Europa: Windmühle, Schiefer Turm, Brandenburger Tor, Big Ben, Kolosseum, Atomium, Schloss Neuschwanstein, Fernsehturm, London Eye, Elbphilharmonie, Sagrada Família, Turning Torso, die Arena in München und der Eiffelturm
+- Jedes hat ein eigenes Ziel, zum Beispiel 12 Windräder, 25 Jahre Stadtgeschichte oder 50.000 Einwohner. Ist es geschafft, erscheint eine Karte mit Feuerwerk, und du darfst bauen
+- Jedes hilft der ganzen Stadt auf seine Art, etwa mit mehr Strom, billigeren Linien oder mehr Gästen. Dazu steigen Landwert und Laune in der Nachbarschaft
+- Sammelalbum: Es zeigt, was steht, was frei ist und wie weit du beim Rest bist. Bei 5, 10 und 14 Wahrzeichen gibt es Punkte und Geld
+- Neues Werkzeug Wahrzeichen, Taste Komma
+- Nachts stehen die Wahrzeichen im Scheinwerferlicht
+
+### Gut zu wissen
+- Bestehende Städte bekommen die Ziele, die sie schon erreicht haben, im ersten Monat
+- Alles ist freiwillig. Ohne Wahrzeichen spielt sich die Stadt wie bisher
+
+### Geprüft
+- Vier lange Testspiele über 35 Jahre: Die Ziele verteilen sich vom dritten bis ins 34. Jahr
+
 ## 0.19.0 - 26.12.2026: Neue Siedlungen
 
 ### Neu

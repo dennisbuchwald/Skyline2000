@@ -7,12 +7,12 @@ const SOFT := Color("a8bcc2")
 const BLUE := Color("4db5e6")
 const MONTH_NAMES := ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 const SEASONS := [["Winter", "snow"], ["Frühling", "bloom"], ["Sommer", "sun"], ["Herbst", "leaf"]]
-const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "fire", "wreck", "storm", "quake", "flood"] ## what the newspaper prints, the rest are voices
+const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "prize", "paper", "fire", "wreck", "storm", "quake", "flood"] ## what the newspaper prints, the rest are voices
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
-const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
+const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.19.0"
-const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
+const VERSION := "0.20.0"
+const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
 	"terrain": [["raise", "Anheben", {}, "i_raise"], ["lower", "Absenken", {}, "i_lower"], ["level", "Einebnen", {}, "i_level"], ["water", "Wasser", {}, "i_water"], ["dry", "Trockenlegen", {}, "i_dry"]],
@@ -26,6 +26,7 @@ const GROUPS := {
 	"care": [["school"], ["hospital"], ["college"], ["library"], ["museum"]],
 	"green": [["park", "Kleiner Park, 20 $", {}], ["park", "Parks in Reihe", {"row": 1}], ["bigpark"], ["zoo"], ["stadium"], ["promenade"], ["hotel"]],
 	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
+	"marks": [["windmuehle"], ["pisa"], ["brandenburg"], ["bigben"], ["kolosseum"], ["atomium"], ["neuschwanstein"], ["fernsehturm"], ["eye"], ["elphi"], ["sagrada"], ["torso"], ["arena"], ["eiffel"]],
 }
 const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "quiet": "Leise und langsam, schöner wohnen. Durchfahrer bleiben weg", "main": "Vier Spuren: schluckt doppelt so viele Autos, ist aber laut", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau", "tunnel": "Von einer Seite des Berges zur anderen ziehen", "oneway": "In Fahrtrichtung über die Straße ziehen, weniger Stau. Nochmal ziehen nimmt sie weg", "buslane": "Über die Straße ziehen. Buslinien werden schneller und beliebter"}
 const ZONE_KEYS := ["homes", "shops", "work", "office"]
@@ -201,7 +202,7 @@ func _pull_items(n: int) -> Array: # [text, what stands on the right, job]
 			var out := []
 			for k in Sim.DISASTERS: out.append([Sim.DISASTERS[k], "", s.strike.bind(k)])
 			return out
-		4: return [["Stadt", "", toggle.bind("city", true)], ["Kasse", "", toggle.bind("budget", true)], ["Gesetze", "", toggle.bind("laws", true)], ["Punkte", "", toggle.bind("stars", true)], ["Nachbarstädte", "", toggle.bind("towns", true)], ["Zeitraffer der Stadt", "", film], ["Übersichtskarte", "L", func(): show_map(not map_box.visible)], ["Nur die Stadt zeigen", "", show_all.bind(false)]]
+		4: return [["Stadt", "", toggle.bind("city", true)], ["Kasse", "", toggle.bind("budget", true)], ["Gesetze", "", toggle.bind("laws", true)], ["Punkte", "", toggle.bind("stars", true)], ["Wahrzeichen", "", toggle.bind("marks", true)], ["Nachbarstädte", "", toggle.bind("towns", true)], ["Zeitraffer der Stadt", "", film], ["Übersichtskarte", "L", func(): show_map(not map_box.visible)], ["Nur die Stadt zeigen", "", show_all.bind(false)]]
 	return [["Zeitung lesen", "", toggle.bind("paper", true)], ["Meldungen", "", toggle.bind("voices", true)]]
 func pull_down(n: int) -> void:
 	pulled = n; catcher.visible = n >= 0; pull.visible = n >= 0
@@ -469,6 +470,7 @@ func choose(t: String) -> void:
 			if GROUPS.has(t): _choices(v, GROUPS[t])
 			else: main.set_tool(t)
 	if t == "transit": _line_list(v)
+	if t == "marks": _button(v, "Sammelalbum: %d von %d" % [main.sim.marks.size(), Marks.ALL.size()], func(): toggle("marks", true))
 	if t in ZONE_KEYS + ["tree", "green", "district"]: _label(v, "Shift + Klick füllt den ganzen Block", 12, SOFT)
 	elif t in ["roads", "transit"]: _label(v, "Shift + Klick baut am letzten Ende weiter", 12, SOFT)
 	sub.reset_size.call_deferred(); _chip()
@@ -496,7 +498,7 @@ func let_go() -> void: # tool, selection and side panel
 	if open: open = ""; _side()
 func tool_key(k: String) -> void:
 	for t in KEYS:
-		if KEYS[t] == k or k == "Period" and KEYS[t] == ".": choose(t); main.sound.play("klick", .6)
+		if KEYS[t] == k or k == "Period" and KEYS[t] == "." or k == "Comma" and KEYS[t] == ",": choose(t); main.sound.play("klick", .6)
 func next_choice(way: int) -> void: # the next button in the list beside the toolbar
 	var list := []
 	for b in sub.find_children("*", "Button", true, false):
@@ -554,6 +556,9 @@ func _choices(v: VBoxContainer, list: Array) -> void:
 				if not th.price: cost_ = "geschenkt"
 				if not ok: note = "Ab %s Einwohnern" % num(th.gift)
 				elif not th.price and main.sim.built.has(id): note = "Steht schon in der Stadt"
+			if th.has("mark"):
+				var q_ := Marks.score(main.sim, id)
+				note = ("Steht in deiner Stadt. " if Marks.has(main.sim, id) else "") + th.note if ok else "Ziel: %s\nDu hast: %s von %s" % [Marks.ALL[id][2], num(q_[0]), num(q_[1])]
 			if th.has("power"): note += "\nStrom für %s kleine Häuser" % num(th.power)
 			if th.has("upkeep"): note += ", %d $ im Jahr" % th.upkeep
 		if not ok and Sim.UNLOCKS.has(id): note = "Gesperrt: %d Punkt%s" % [Sim.UNLOCKS[id][1], "" if Sim.UNLOCKS[id][1] == 1 else "e"]
@@ -601,7 +606,7 @@ func _tile(b: Button, art_: String, ok: bool) -> void:
 	for q in ["pressed", "hover_pressed"]: b.add_theme_stylebox_override(q, on)
 	for q in ["font_pressed_color", "font_hover_pressed_color"]: b.add_theme_color_override(q, Color.WHITE)
 	if ok: return
-	for q in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]: b.add_theme_color_override(q, Color("33454f"))
+	for q in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]: b.add_theme_color_override(q, Color("7d8f99") if current == "marks" else Color("33454f"))
 	b.add_theme_color_override("font_color", SOFT); var l := TextureRect.new(); l.texture = sym("lock"); l.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.size = Vector2(22, 22); l.offset_left = 20; l.offset_right = 42; l.offset_top = 50; l.offset_bottom = 72
 
 func _districts(v: VBoxContainer) -> void:
@@ -823,7 +828,43 @@ func _side() -> void:
 					if s.unlock(k): choose(current); toggle("stars", true); refresh()
 					elif not s.has(k): toast("Noch nicht genug Punkte"))
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.modulate.a = 1.0 if s.has(k) or s.points >= u[1] else .6
+		"marks": _collection(v, s)
 		"info": _info(v, s)
+
+## The album: what stands, what may be built and how far away the rest is.
+func _collection(v: VBoxContainer, s: Sim) -> void:
+	_title(v, "Wahrzeichen"); var next := 0
+	for n in Marks.PRIZES: if not next and s.mark_prize < n: next = n
+	_row(v, "Gesammelt", "%d von %d" % [s.marks.size(), Marks.ALL.size()])
+	if next: _wrap(_label(v, "Bei %d gibt es %d Punkte und %s $." % [next, Marks.PRIZES[next][0], num(Marks.PRIZES[next][1])], 12, SOFT))
+	var list := Marks.ALL.keys(); var place_ := func(k: String) -> float: # ready to build first, then what is close, last what stands
+		if Marks.has(s, k): return 3.0
+		var q := Marks.score(s, k); return 0.0 if s.has(k) else 2.0 - minf(1, float(q[0]) / q[1])
+	list.sort_custom(func(a, b): return place_.call(a) < place_.call(b) or place_.call(a) == place_.call(b) and Sim.THINGS[a].price < Sim.THINGS[b].price)
+	for k in list:
+		var th: Dictionary = Sim.THINGS[k]; var up := Marks.has(s, k); var free: bool = s.has(k); var q := Marks.score(s, k)
+		var c := PanelContainer.new(); c.add_theme_stylebox_override("panel", box(Color("2c5a48") if up else Color("2a4a5c") if free else Color(1, 1, 1, .06), 7, 8)); v.add_child(c); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 9); c.add_child(h)
+		var pic := TextureRect.new(); pic.texture = _close_up("b%d" % th.tile); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic.custom_minimum_size = Vector2(64, 64); pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pic.modulate = Color.WHITE if up or free else Color(.45, .5, .55, .75); h.add_child(pic)
+		var w := VBoxContainer.new(); w.add_theme_constant_override("separation", 2); w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(w)
+		_label(w, th.name, 15); _wrap(_label(w, th.note, 12, Color("8fe0ae") if up else SOFT))
+		if up: _button(w, "Zeigen", main.jump.bind(s.marks[k]))
+		elif free: _button(w, "Bauen, %s $" % num(th.price), build_mark.bind(k))
+		else: _wrap(_label(w, "Ziel: " + Marks.ALL[k][2], 12)); _bar(w, "%s / %s" % [num(q[0]), num(q[1])], int(100.0 * q[0] / q[1]))
+func _wrap(l: Label) -> void: l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+func build_mark(k: String) -> void: open = ""; _side(); wanted = [k, {}]; choose("marks"); wanted = []
+
+## A goal is reached: a card with the picture, it goes away by itself.
+var _card: PanelContainer
+func praise(keys: Array) -> void:
+	if _card: _card.queue_free()
+	if keys.is_empty(): _card = null; return
+	var k: String = keys[0]; var th: Dictionary = Sim.THINGS[k]; var sb := glass(12, 14); sb.border_color = Color("ffc531"); sb.set_border_width_all(2)
+	_card = PanelContainer.new(); var c := _card; c.add_theme_stylebox_override("panel", sb); hud.add_child(c); c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); c.grow_horizontal = Control.GROW_DIRECTION_BOTH; c.offset_top = 70
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); c.add_child(h); var pic := TextureRect.new(); pic.texture = _close_up("b%d" % th.tile); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic.custom_minimum_size = Vector2(120, 120); h.add_child(pic)
+	var w := VBoxContainer.new(); w.custom_minimum_size.x = 270; w.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_child(w); _label(w, "Ziel geschafft!", 13, Color("ffc531")); _label(w, th.name, 21); _wrap(_label(w, th.note, 13, SOFT))
+	if keys.size() > 1: _label(w, "und %d weitere%s Wahrzeichen" % [keys.size() - 1, "s" if keys.size() == 2 else ""], 13, Color("8fe0ae"))
+	var r := HBoxContainer.new(); w.add_child(r); _button(r, "Bauen, %s $" % num(th.price), func(): praise([]); build_mark(k)); _button(r, "Album", func(): praise([]); toggle("marks", true)); _button(r, "Später", func(): praise([]))
+	c.modulate.a = 0; var t := c.create_tween(); t.tween_property(c, "modulate:a", 1.0, .35); t.tween_interval(16); t.tween_property(c, "modulate:a", 0.0, .6); t.tween_callback(func(): if _card == c: praise([]))
 
 func _roll(v: VBoxContainer) -> void: # long panels scroll instead of leaving the screen
 	var m := v.get_parent(); m.remove_child(v); var r := ScrollContainer.new(); r.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; m.add_child(r); r.add_child(v); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -889,7 +930,8 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	var side_: int = s.door_of.get(i, -1)
 	if side_ >= 0 and s.exit_at(i): _label(v, "Weg nach %s" % s.towns[side_], 15); _treaties(v, side_, _side)
 	for w in s.why(i).filter(func(q): return not needs or not q.begins_with("Kein Strom") and not q.begins_with("Kein Wasser")): _label(v, "• " + w, 14, Color("ffc27a")).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if k or s.stage[i]: _button(v, "Nochmal bauen (P)", pipette.bind(i))
+	if Marks.ALL.has(k): _button(v, "Zum Sammelalbum", toggle.bind("marks", true))
+	elif k or s.stage[i]: _button(v, "Nochmal bauen (P)", pipette.bind(i))
 	if k in Sim.EXTENDABLE:
 		if s.level[i]: _label(v, "Ausgebaut mit: %s" % Sim.EXTENDABLE[k], 13, Color("8fe0ae"))
 		else: _button(v, "%s bauen: +50 %%, %s $" % [Sim.EXTENDABLE[k], num(Sim.THINGS[k].price / 2)], func():
@@ -910,6 +952,7 @@ func _feed() -> void:
 	if fresh_.is_empty(): return
 	heard = f[0]; fresh_.reverse()
 	for m in fresh_:
+		if m.has("marks") and not founding: praise(m.marks); continue
 		bubbles.push_front({"m": m, "left": 14.0}); var k := "paper" if is_event(m) else "voices"
 		if k == "paper": _issue = 0
 		if open != k: badges[k].text = str(int(badges[k].text) + 1); badges[k].show()
@@ -917,7 +960,8 @@ func _feed() -> void:
 	_bubbles()
 func _answer(m: Dictionary) -> void: # a click on a message leads to its place, or to the tool that helps
 	if m.cell >= 0: main.jump(m.cell)
-	if m.get("key", "") == "dump": choose("waste")
+	if m.has("marks") or m.get("key", "") == "prize": toggle("marks", true)
+	elif m.get("key", "") == "dump": choose("waste")
 	elif m.get("key", "") == "carts": show_view("trash")
 func _bubbles() -> void:
 	for c in feed_box.get_children(): feed_box.remove_child(c); c.queue_free()

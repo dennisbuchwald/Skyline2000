@@ -49,11 +49,16 @@ func play() -> void:
 		var t := "avenue" if q[2] < 2.6 else "road"
 		put(t, q[0] - 1, q[1] - 1, q[0] + 6, q[1] - 1); put(t, q[0] - 1, q[1] + 6, q[0] + 6, q[1] + 6); put(t, q[0] - 1, q[1] - 1, q[0] - 1, q[1] + 6); put(t, q[0] + 6, q[1] - 1, q[0] + 6, q[1] + 6)
 	for y in [6, 8, 10, 12]: put("road", 28, y * 7, 98, y * 7)
+	var marks := {Vector2i(10, 8): "eiffel", Vector2i(8, 7): "kolosseum", Vector2i(9, 9): "sagrada", Vector2i(10, 9): "brandenburg", Vector2i(11, 8): "arena", Vector2i(8, 8): "eye", Vector2i(9, 6): "elphi", Vector2i(10, 6): "fernsehturm", Vector2i(7, 8): "neuschwanstein", Vector2i(9, 7): "bigben", Vector2i(11, 10): "atomium"}
 	for q in blocks:
+		if marks.has(q[3]):
+			fill(q[0], q[1], 0, 1 if q[2] < 3.7 else 0, r); var w: int = Sim.THINGS[marks[q[3]]].size; put("doze", q[0] + 6 - w, q[1], q[0] + 5, q[1] + w - 1)
+			for x in w: for y in w: s.zone[Sim.at(q[0] + 6 - w + x, q[1] + y)] = 0
+			put(marks[q[3]], q[0] + 6 - w + w / 2, q[1] + w / 2, q[0] + 6 - w + w / 2, q[1] + w / 2); continue
 		if special.has(q[3]):
 			put("doze", q[0], q[1], q[0] + 5, q[1] + 5); var ok := put(special[q[3]], q[0] + 1, q[1] + 1, q[0] + 1, q[1] + 1); if ok: put("tree", q[0], q[1], q[0] + 5, q[1] + 5); continue
 		var g := 2 if q[2] < 2.1 else 1 if q[2] < 3.7 else 0; fill(q[0], q[1], (1 if g and r.randf() < .3 else 0) if g < 2 else 3 if r.randf() < .7 else 0, g, r)
-	var rim: Array = blocks.filter(func(q): return q[2] > 4.6 and not special.has(q[3])); print("rim ", rim.size())
+	var rim: Array = blocks.filter(func(q): return q[2] > 4.6 and not marks.has(q[3]) and not special.has(q[3])); print("rim ", rim.size())
 	rim.sort_custom(func(p, q): return p[0] - p[1] > q[0] - q[1])
 	for n in 14:
 		var q: Array = rim[n]; put("doze", q[0], q[1], q[0] + 5, q[1] + 5)
@@ -64,11 +69,12 @@ func play() -> void:
 	s.money = 84000; s.title = "Neu-Heilbronn"; m.playing = true
 	for i in 24 * 6: s.tick()
 	print(blocks.size(), " ", bad, " ", s.residents(), " ", s.date() if s.has_method("date") else ""); m.ui.set_speed(1); m.ui.refresh(); m.redraw_all(); m.ui.heard = s.feed[0]; m.ui.bubbles.clear(); m.ui._bubbles()
-	neat(); m.use_art(true); var L = m.light; L.weather = "klar"; L._weather_left = 9999; L.clock = .5; L.jump(); m.redraw_all(); await frames(240) # noon, clear, streets filled
+	m.ui.praise([]); neat(); m.use_art(true); var L = m.light; L.weather = "klar"; L._weather_left = 9999; L.clock = .5; L.jump(); m.redraw_all(); await frames(240) # noon, clear, streets filled
 	m.ui.root.hide(); m.top.hide(); L.clock = .5; m.cam.zoom = Vector2.ONE * .5; m.cam.position = m.pos(63, 57) + Vector2(-230, 100); await frames(60); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/d-menue.png"); print("menu ", Time.get_ticks_msec()); m.ui.root.show(); m.top.show()
 	m.ui.choose("look"); m.cam.zoom = Vector2.ONE * .5; m.cam.position = m.pos(63, 57) + Vector2(330, 60); await frames(80); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/d-stadt.png")
+	m.ui.toggle("marks", true); await frames(30); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/d-wahrzeichen.png"); m.ui.toggle("marks")
 	# faces before building: a free block in the middle
-	var home: Array = blocks.filter(func(q): return q[2] > 1.0 and q[2] < 3.0 and not special.has(q[3]))[1]
+	var home: Array = blocks.filter(func(q): return q[2] > 1.0 and q[2] < 3.0 and not marks.has(q[3]) and not special.has(q[3]))[1]
 	put("doze", home[0], home[1], home[0] + 5, home[1] + 5); put("park", home[0], home[1], home[0] + 5, home[1] + 5); m.redraw_all(); neat(); m.ui.choose("care"); m.set_tool("school"); m.cam.zoom = Vector2.ONE * .72; m.cam.position = m.pos(home[0] + 2, home[1] + 2); await frames(30)
 	var at := Sim.at(home[0] + 2, home[1] + 2); var e := InputEventMouseMotion.new(); e.device = 77; e.position = ((m.pos_i(at) - m.cam.position) * m.cam.zoom + m.get_viewport_rect().size / 2) * root.content_scale_factor; e.global_position = e.position; Input.parse_input_event(e); await frames(12)
 	print(m.plan.get("msg", ""), " ", m.plan.mood.size() if m.plan.has("mood") else -1); await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out + "/d-smileys.png")

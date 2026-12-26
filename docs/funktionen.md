@@ -91,6 +91,8 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Neustart nach der Pleite:** Du kannst Schulden streichen und weiterspielen. *(0.6.0)*
 - **Müllabfuhr:** Ab 1.500 Einwohnern braucht die Stadt eine Deponie oder eine Müllverbrennung. Die Ansicht Müll zeigt in Rot und Grün, wo er liegen bleibt. *(0.14.0)*
 - **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
+- **Wahrzeichen:** 14 berühmte Bauwerke aus Europa. Ein Ziel schaltet jedes frei, Geld baut es, und die ganze Stadt hat etwas davon. *(0.20.0)*
+- **Sammelalbum:** Zeigt jedes Ziel mit Fortschritt und belohnt 5, 10 und 14 Wahrzeichen. *(0.20.0)*
 - **Beliebig viele Nachbarn:** Jede Straße über den Kartenrand führt zu einer eigenen Nachbarstadt mit eigenem Vertrag. *(0.15.0)*
 
 ## Karte und Bedienung

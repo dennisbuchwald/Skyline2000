@@ -121,7 +121,7 @@ func _news() -> void:
 	elif k == "flood": play("flut")
 	elif k == "year": play("geld", .7) if not classic else (play("buh") if main.sim.approval < 35 and main.sim.residents() > 500 else null)
 	elif k == "jam" and classic: play("stau", .7)
-	elif k.begins_with("m") and k.substr(1).is_valid_int() or k.begins_with("gift_"): play("meilenstein", .8)
+	elif k.begins_with("m") and k.substr(1).is_valid_int() or k.begins_with("gift_") or k in ["mark", "prize"]: play("meilenstein", .8)
 	elif k != "storm": play("meldung", .45, 4)
 
 ## Looks at what is on screen and sets the ambience to match.

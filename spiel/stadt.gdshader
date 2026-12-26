@@ -27,6 +27,7 @@ void fragment() {
 	if (sheet && night > 0.0) {
 		float who = texture(NORMAL_TEXTURE, UV, -2.0).g; // sharper than the rest, or the windows drown in their walls from afar
 		if (who > .965) c = mix(c, COLOR.rgb * 1.5 + .14, min(1.0, night * 3.0));
+		else if (who > .05 && who < .09) c = mix(c, COLOR.rgb * vec3(1.12, .9, .62) + vec3(.05, .025, .0), smoothstep(.3, .8, night) * (.62 + .3 * smoothstep(3.5, .0, z))); // landmarks stand in floodlight
 		else if (who > .1) {
 			float on = textureLod(power, (floor(p.yx) + .5) / size, 0.0).r * (1.0 - flat_ * step(who, .9)); float warm = fract(who * 57.0);
 			c = mix(c, mix(vec3(1.0, .76, .38), vec3(1.0, .93, .72), warm) * (.72 + .5 * l), smoothstep(.955 - night * .52, .985 - night * .52, who + .02) * on * .95);

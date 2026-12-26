@@ -1,7 +1,8 @@
 class_name Life extends RefCounted
 ## What makes the city talk: visitors, tasks for the mayor, parties and the newspaper. Everything reads real numbers of the simulation.
 
-const DRAW := {"statue": 12, "lookout": 45, "hall": 15, "villa": 6, "museum": 18, "zoo": 35, "stadium": 25, "bigpark": 4, "library": 3, "arc1": 15, "arc2": 20, "arc3": 15, "arc4": 15}
+const DRAW := {"statue": 12, "lookout": 45, "hall": 15, "villa": 6, "museum": 18, "zoo": 35, "stadium": 25, "bigpark": 4, "library": 3, "arc1": 15, "arc2": 20, "arc3": 15, "arc4": 15,
+	"windmuehle": 15, "pisa": 25, "brandenburg": 25, "bigben": 30, "kolosseum": 40, "atomium": 30, "neuschwanstein": 105, "fernsehturm": 20, "eye": 35, "elphi": 30, "sagrada": 40, "torso": 15, "arena": 30, "eiffel": 60}
 const BEDS := 220 ## guests per hotel
 const PARTIES := {"markt": ["Wochenmarkt", "Auf dem Parkplatz ist Wochenmarkt. Es gibt frisches Gemüse!"], "fest": ["Stadtfest", "Die Stadt feiert ein großes Fest! Heute Abend gibt es Feuerwerk."], "schule": ["Schulbus-Parade", "Die Schule feiert mit einer Schulbus-Parade."], "schiff": ["Kreuzfahrtschiff", "Ein Kreuzfahrtschiff liegt im Hafen. Hunderte Gäste gehen an Land."]}
 const FIRST := ["Erna", "Horst", "Fatma", "Klaus", "Giulia", "Bernd", "Ayse", "Uwe", "Marta", "Jupp", "Helga", "Emre", "Renate", "Lukas", "Olga", "Heinz"]
@@ -16,7 +17,7 @@ static func place(s: Sim, i: int) -> String:
 	return ("im Süden" if y > 0 else "im Norden") if absf(y) > absf(x) else "im Osten" if x > 0 else "im Westen"
 
 static func month(s: Sim) -> void:
-	_guests(s); _quests(s); _party(s); s.joy = maxf(0, s.joy - .7)
+	_guests(s); _quests(s); _party(s); Marks.month(s); s.joy = maxf(0, s.joy - .7)
 
 # --- visitors ---------------------------------------------------------------
 
@@ -31,7 +32,7 @@ static func _guests(s: Sim) -> void:
 	if s.goals_dirty: s._find_goals()
 	var goal := minf(pull(s) * 9 * access(s), beds(s)); s.guests += (goal - s.guests) * .3
 	if pull(s) * 9 * access(s) > beds(s) * 1.4 and s.residents() > 1000: s.say("beds", "Gäste finden kein Zimmer mehr. Ein Hotel wäre schön.", -1, 18)
-static func money(s: Sim) -> int: return int(s.guests * 2.2 * s.rule(3))
+static func money(s: Sim) -> int: return int(s.guests * 2.2 * s.rule(3) * (2 if s.marks.has("eiffel") else 1))
 
 # --- tasks for the mayor ------------------------------------------------------
 
@@ -76,6 +77,7 @@ static func _wanted(s: Sim) -> Array: # a problem that is really there: [kind, c
 static func _quests(s: Sim) -> void:
 	for q in s.quests.duplicate():
 		if q.on and solved(s, q):
+			if s.marks.has("pisa"): q.money *= 2
 			s.quests.erase(q); s.money += q.money; s.joy = minf(15, s.joy + q.joy); s.wins += 1; s.quest_log[q.kind] = s.month(); s.say("quest", "Aufgabe geschafft: %s. Du bekommst %d $ und viel Applaus." % [q.title, q.money], q.cell, 0)
 		elif s.month() > q.until: s.quests.erase(q); s.quest_log[q.kind] = s.month(); if q.on: s.say("quest_off", "Zeit abgelaufen: %s. Vielleicht beim nächsten Mal." % q.title, q.cell, 0)
 	if s.residents() < 150 or s.quests.size() >= 3 or s.rng.randf() > .22: return
