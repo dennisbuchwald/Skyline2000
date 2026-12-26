@@ -65,6 +65,7 @@ var _zebra := {} ## cell * 4 + arm -> frame in which somebody walked there
 var _tick := 0
 var _cells := PackedInt32Array() ## streets near the screen
 var _heavy := PackedFloat32Array() ## running sum of their traffic
+var _rim := PackedInt32Array() ## those just outside the screen, where cars may appear unseen
 var _look := 0.0
 var _want := 0
 var _want_folk := 0
@@ -79,13 +80,14 @@ func forget() -> void: cars.clear(); folk.clear(); follow = null; _known.clear()
 # --- who is needed -------------------------------------------------------------
 
 func _survey(r: Rect2) -> void: # which streets are near, and how busy
-	var s: Sim = m.sim; var n := Sim.N; _cells.clear(); _heavy.clear(); var sum := 0.0; var walk := 0.0
+	var s: Sim = m.sim; var n := Sim.N; _cells.clear(); _heavy.clear(); _rim.clear(); var inner := r.grow(-240); var sum := 0.0; var walk := 0.0
 	var c := PackedFloat32Array(); var h: float = 4.0 * 48; var x0 := r.position.x / 64; var x1 := r.end.x / 64; var y0 := (r.position.y + h) / 32; var y1 := (r.end.y + h + 100) / 32
 	for a in range(maxi(0, int((x0 + y0) / 2)), mini(n, int((x1 + y1) / 2) + 1)):
 		for b in range(maxi(0, int(maxf(a - x1, y0 - a))), mini(n, int(minf(a - x0, y1 - a)) + 1)):
 			var i := a * n + b; var t := s.tile[i]
 			if t < Sim.ROAD or not Sim.is_road(t) or Sim.is_gate(t): continue
-			var w := .15 + minf(s.traffic[i] / 50.0, 2.2); sum += w; _cells.append(i); _heavy.append(sum); walk += minf(s.traffic[i] / 40.0, 1.2)
+			var w := .15 + minf(s.traffic[i] / 50.0, 2.2); sum += w; _cells.append(i); if not inner.has_point(m.pos_i(i)): _rim.append(i)
+			_heavy.append(sum); walk += minf(s.traffic[i] / 40.0, 1.2)
 	var busy: float = lerpf(1.0, .45, m.light.night); _want = 0 if _cells.is_empty() else clampi(int(sum * .9 * busy), 1, CARS)
 	_want_folk = clampi(int(walk * .75 * lerpf(1.0, .3, m.light.night) * (1 - .45 * m.light.rain)), 0, FOLK) if m.lens() > .42 else 0
 func _some() -> int: return _cells[mini(_heavy.bsearch(randf() * _heavy[-1]), _cells.size() - 1)]
@@ -94,7 +96,7 @@ func _spawn(r: Rect2) -> void:
 	var have := 0
 	for q in cars: if not q.keep: have += 1
 	if _cells.is_empty() or have >= _want: return
-	var s: Sim = m.sim; var routes: Array = s.flow.routes; var n := mini(_want - have, 60 if _full else 2); var size := Sim.N * Sim.N
+	var s: Sim = m.sim; var inner := r.grow(-240); var hide_: bool = not _full and not _rim.is_empty(); var routes: Array = s.flow.routes; var n := mini(_want - have, 60 if _full else 2); var size := Sim.N * Sim.N
 	for t in n:
 		var q := Car.new(); var kind := "car"
 		if routes and randf() < .62: # somebody who really goes this way
@@ -102,13 +104,14 @@ func _spawn(r: Rect2) -> void:
 			if kind == "waste" and randf() < .86: kind = "car"
 			for u in 6:
 				var j := randi() % p.size()
-				if p[j] < size and r.has_point(m.pos_i(p[j])): q.p = _road_part(p, j); break
-		if q.p.size() < 3: q.p = wander(_some(), 26); if kind == "schule": kind = "car"
+				if p[j] < size and r.has_point(m.pos_i(p[j])) and not (hide_ and inner.has_point(m.pos_i(p[j]))): q.p = _road_part(p, j); break
+		if q.p.size() < 3: q.p = wander(_rim[randi() % _rim.size()] if hide_ else _some(), 26); if kind == "schule": kind = "car"
 		if q.p.size() < 3: continue
 		dress(q, kind); q.j = 0; q.f = randf_range(.1, .6)
-		if not _full and r.grow(-40).has_point(m.pos_i(q.p[0])) and randf() < .5: continue # better from outside
 		if _close(q): continue
-		q.a = 1.0 if _full else 0.0; q.v = q.top * .6; _aim(q); cars.append(q); _on.get_or_add(q.p[0] * 4 + maxi(q.d, 0), []).append(q)
+		q.a = 1.0; q.v = q.top * .6; _aim(q)
+		if not _full and not hide_: q.a = 0.0; q.v = 0.0; q.o = .3 # the whole town is on the screen: it pulls out from the kerb
+		cars.append(q); _on.get_or_add(q.p[0] * 4 + maxi(q.d, 0), []).append(q)
 func _close(q: Car) -> bool:
 	for d in 4: for o in _on.get(q.p[0] * 4 + d, []): if absf(o.f - q.f) < .5: return true
 	return false
@@ -199,12 +202,13 @@ func _move(q: Car, dt: float) -> void:
 	if not Sim.is_road(t): q.dead = true; return
 	if q.stay > 0:
 		q.stay -= dt; q.v = 0; q.a = minf(1, q.a + dt * 2)
-		if q.stay <= 0 and q.j >= q.p.size() - 2: q.goal = -2
+		if q.stay <= 0: q.goal = -1; q.blue = mini(q.blue, 1) if q.id == "pol" else 0 # done, back into the traffic
 		return
 	var most := q.top * (1.35 if t == Sim.AVENUE or t == Sim.MAIN else .55 if t == Sim.QUIET else 1.0) * (1.6 if q.blue == 2 else clampf(1.2 - s.traffic[i] / 330.0, .5, 1.0))
 	if q.d != q.e: most *= .62
 	var room := 9.0
 	for o in _on.get(i * 4 + q.d, []): if o != q and o.f > q.f and absf(o.o - q.o) < .09: room = minf(room, o.f - q.f - (o.len + q.len) * .5)
+	if q.j >= q.p.size() - 2 and not q.keep and q.goal > -2: _go_on(q)
 	var last := q.j + 1 >= q.p.size()
 	if not last:
 		var j := q.p[q.j + 1]
@@ -216,7 +220,7 @@ func _move(q: Car, dt: float) -> void:
 	var goal := minf(most, maxf(0, room - .05) * 3.4); q.v = move_toward(q.v, goal, dt * (1.5 if goal > q.v else 5.5))
 	if q.v < .05: q.wait += dt; q.v = 0.0 if goal < .05 else q.v
 	else: q.wait = 0
-	if q.wait > 14 and q != follow: q.goal = -2 # gives up and parks
+	if q.wait > 8 and q != follow and (q.wait > 45 or not m.seen().has_point(m.pos_i(i))): q.goal = -2 # gives up, nobody looks
 	q.o = move_toward(q.o, _lane(q, t), dt * .22 * minf(1, q.v * 2)); q.f += q.v * dt * (1.0 if q.d == q.e else 1.7 if q.e == [3, 2, 0, 1][q.d] else 1.05)
 	if q.f >= 1:
 		if last: q.dead = true; return
@@ -226,10 +230,24 @@ func _move(q: Car, dt: float) -> void:
 	q.a = move_toward(q.a, 0.0 if end else 1.0, dt * 2.2)
 	if end and q.a <= 0: q.dead = true
 
+## Nobody vanishes on the street: who has arrived drives on, turns round at a dead end and leaves the city at its edge.
+func _go_on(q: Car) -> void:
+	var s: Sim = m.sim; var n := q.p.size(); if n < 2: return
+	if q == follow and q.goal >= 0: q.goal = -1; m.ui.arrived()
+	q.goal = -1; var i := q.p[-1]; var d := _dir(q.p[-2], i); var more := wander(i, 26, d)
+	if more.size() < 2:
+		if s._on_edge(i) or d < 0 or Sim.is_round(s.tile[i]) or not s.links[i] & 1 << (d ^ 1): return
+		more = PackedInt32Array([i]) + wander(q.p[-2], 26, d ^ 1)
+	var from := maxi(0, q.j - 1); q.p = q.p.slice(from) + more.slice(1); q.j -= from; if q.j + 1 < q.p.size(): q.e = _dir(q.p[q.j], q.p[q.j + 1])
 ## Where wheels touch the ground: [place on the map, one of 16 headings, diagonal]
 func place(i: int, d: int, e: int, f: float, o: float) -> Array:
 	var c := Vector2(i / Sim.N + .5, i % Sim.N + .5); var u := Vector2(Sim.STEP[d]); var w := Vector2(Sim.STEP[e]); var from := c - u * .5 + Vector2(-u.y, u.x) * o; var to := c + w * .5 + Vector2(-w.y, w.x) * o; var p: Vector2; var g := u
-	if d == e or d == (e ^ 1): p = from.lerp(to, f)
+	if d == e: p = from.lerp(to, f)
+	elif d == (e ^ 1): # turns round
+		var r := Vector2(-u.y, u.x); var t := clampf((f - .3) / .4, 0, 1) * PI
+		if f < .3: p = from + u * f / .3 * .4
+		elif f > .7: p = to - w * (1 - f) / .3 * .4; g = w
+		else: p = c - u * .1 + r * o * cos(t) + u * o * sin(t); g = u * cos(t) - r * sin(t)
 	else: var mid := c + (Vector2(-u.y, u.x) + Vector2(-w.y, w.x)) * o; p = from.lerp(mid, f).lerp(mid.lerp(to, f), f); g = (mid - from).lerp(to - mid, f)
 	var s: Sim = m.sim
 	if Sim.is_round(s.tile[i]):

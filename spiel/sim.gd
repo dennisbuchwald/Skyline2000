@@ -116,7 +116,7 @@ const TILES := [ ## kind -> density (homes only) -> stage -> tiles
 	[[], [332, 333, 334, 335], [336, 337, 338, 145, 146, 147], [339, 340, 341, 337], [342, 343, 344, 175, 177]]],
 	[[[], [124, 125, 126, 127, 130, 345, 346, 347, 348, 131], [349, 350, 351, 150, 152], [352, 349, 351, 153]]],
 	[[[], [365, 366, 367, 134, 135, 132, 133, 368, 369], [158, 159, 160, 161], [162, 163, 164, 165], [188, 189, 190, 191, 192, 193]]],
-	[[[], [353, 354, 355, 356, 129], [154, 155, 156, 157], [357, 358, 359], [360, 361, 362, 363, 364, 179, 183, 184, 187]]],
+	[[[], [353, 354, 355, 356, 129], [154, 155, 156, 157], [357, 358, 359, 395, 396, 397, 157], [360, 361, 362, 363, 364, 179, 183, 184, 187]]],
 ]
 const TAX_EFFECT := [200, 160, 120, 100, 75, 50, 25, 0, -25, -50, -100, -150, -200, -250, -300, -350, -400, -450, -500, -550, -600]
 const LV_GATE := [0, 0, 32, 96, 192]
@@ -205,6 +205,7 @@ var nets := {} ## net -> road cells next to its stops
 var bus_near := PackedByteArray()
 var calm := PackedByteArray() ## close to a roundabout, traffic flows better
 var tidy := true ## clear ruins and rubble by itself
+var mend := true ## a crew rebuilds destroyed streets once a month
 var lots := {} ## cell cleared by _tidy() -> Vector2i(origin, stage), the old building may come back there
 var vacant := {} ## abandoned building -> month it was first seen
 var ages := PackedFloat32Array() ## residents per five years of age, from 0-4 to 85+
@@ -429,7 +430,7 @@ func tick_some() -> bool:
 		20: _freight(); _people()
 		21: _census()
 		22: _milestones(); _echo(); Life.month(self)
-		23: _chance(); _tidy(); Life.print_paper(self)
+		23: _mend(); _chance(); _tidy(); Life.print_paper(self)
 		24: _voices()
 	if cut: _part = 1; return false
 	if grows: _grow(d - 3)
@@ -1371,8 +1372,8 @@ func ruin(i: int) -> void:
 	if is_round(tile[o]):
 		for j in ring(o): wrecks[j] = tile[j]
 		for j in ring(o): _clear(j, false); tile[j] = rng.randi_range(1, 4); changed[j] = true
-		say("wreck", "Straßen sind zerstört. Unter Stadt kannst du sie reparieren.", o, 2); goals_dirty = true; return
-	if is_road(tile[o]) or is_rail(tile[o]) or tile[o] == LINE: wrecks[o] = tile[o]; say("wreck", "Straßen sind zerstört. Unter Stadt kannst du sie reparieren.", o, 2)
+		say("wreck", "Straßen sind zerstört. Der Bautrupp kommt noch diesen Monat." if mend else "Straßen sind zerstört. Unter Stadt kannst du sie reparieren.", o, 2); goals_dirty = true; return
+	if is_road(tile[o]) or is_rail(tile[o]) or tile[o] == LINE: wrecks[o] = tile[o]; say("wreck", "Straßen sind zerstört. Der Bautrupp kommt noch diesen Monat." if mend else "Straßen sind zerstört. Unter Stadt kannst du sie reparieren.", o, 2)
 	var tree := is_tree(tile[o]) or wet[o]
 	for x in s:
 		for y in s: var j := o + x * N + y; _clear(j, true); tile[j] = 0 if tree else rng.randi_range(1, 4); changed[j] = true; fires.erase(j)
@@ -1396,6 +1397,12 @@ func repair() -> bool:
 		if is_round(wrecks[i]) and not _ring_free(i): continue
 		if anchor[i] < 0 and (is_rubble(tile[i]) or not tile[i] or is_round(wrecks[i])): _clear(i, false); tile[i] = wrecks[i]; changed[i] = true
 	money -= cost; wrecks = {}; goals_dirty = true; return true
+
+func _mend() -> void:
+	if not mend or not wrecks or not storm.is_empty(): return
+	var cost := repair_cost(); var n := wrecks.size()
+	if cost > money: say("mend", "Zerstörte Straßen bleiben liegen: Die Reparatur kostet %d $." % cost, wrecks.keys()[0], 6)
+	elif repair() and cost: say("mended", "Der Bautrupp hat die zerstörten Straßen repariert, %d Felder für %d $." % [n, cost], -1, 0)
 
 func strike(what: String) -> void:
 	var c := _random_building()
@@ -1504,7 +1511,7 @@ func why(i: int) -> Array:
 	var o := anchor[i] if anchor[i] >= 0 else i; var k := kind(i)
 	if not powered[o]: out.append("Kein Strom")
 	if road_near(o) < 0: out.append("Keine Straße in der Nähe")
-	if bare.has(o): out.append("Keine Waren: Der Lieferwagen kommt nicht durch")
+	if bare.has(o): out.append("Keine Waren: Keine Straße führt vom Lieferanten hierher" if flow.cut_off.has(o) else "Keine Waren: Der Lieferwagen steht im Stau")
 	if not watered[o] and stage[o]: out.append("Kein Wasser: senkt den Landwert")
 	if units[k] >= caps[k]: out.append("Deckel erreicht: mehr Gewerbe oder Freizeit bauen" if k == 0 else "Deckel erreicht")
 	elif want(zone[i]) < 0: out.append("Zu wenig Nachfrage: %s" % wish_note(zone[i]))
@@ -2087,7 +2094,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if not f: return false
@@ -2101,7 +2108,7 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
-	lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
 	if d.tax.size() < 4: # before 0.12: every density was free, tall shops were offices

@@ -1,6 +1,8 @@
 class_name Air extends Node2D
 ## What happens over the roofs: birds, balloons, rain, snow and fog, and signs above traffic jams.
 
+const RIGHT := 3 ## headings of the gull pictures
+const LEFT := 1
 var m ## main.gd
 var veil: ColorRect
 var birds := [] ## {p, v, n, t}
@@ -47,14 +49,14 @@ func _find_jams(near: bool) -> void: # where cars stand for long
 		if jams.size() > 4: break
 		if jams.all(func(j): return absi(j / Sim.N - i / Sim.N) + absi(j % Sim.N - i % Sim.N) > 9): jams.append(i)
 
-const SILK := [["e5483b", "ffd24a"], ["2f8fe0", "f4f1e8"], ["35b26a", "ffb347"]]
 func _draw() -> void:
 	if m.view != "": return
 	var l: Daylight = m.light; var day := clampf(1.05 - l.night, .35, 1)
-	for b in birds:
+	var tint := Color(day, day, day)
+	for b in birds: # a loose flock, every gull beats and glides by itself
 		for k in b.n:
-			var side: int = (k + 1) / 2 * (1 if k % 2 else -1); var p: Vector2 = b.p + Vector2(-absf(side) * 15 * signf(b.v.x), side * 9 + sin(b.t * 1.3 + k) * 3); var f: float = sin(b.t * 9 + k * 1.7) * 4
-			draw_circle(p + Vector2(46, 150), 2.2, Color(0, .05, .1, .14)); draw_polyline(PackedVector2Array([p + Vector2(-7, -f), p + Vector2(-2.5, -1.5), p, p + Vector2(2.5, -1.5), p + Vector2(7, -f)]), Color(day, day, day), 1.9, true)
+			var side: int = (k + 1) / 2 * (1 if k % 2 else -1); var p: Vector2 = b.p + Vector2(-absf(side) * 21 * signf(b.v.x) + sin(k * 2.4) * 9, side * 13 + sin(b.t * .9 + k * 1.9) * 5); var beat := sin(b.t * 7.5 + k * 1.7); var glide := sin(b.t * .55 + k * 1.3) > .1
+			draw_texture_rect(m.puff, Rect2(p + Vector2(52, 176), Vector2(15, 7)), false, Color(0, .05, .1, .3)); m.sprite(self, "mw%d_%d" % [LEFT if b.v.x < 0 else RIGHT, 2 if glide else clampi(roundi(2 + 2.4 * beat), 0, 4)], p, tint)
 	for b in balloons: _balloon(b, day)
 	var z: float = 1.0 / maxf(m.cam.zoom.x, .4)
 	for i in jams:
@@ -62,12 +64,4 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([p + Vector2(-5, s / z * .8) * z, p + Vector2(5, s / z * .8) * z, p + Vector2(0, 19) * z]), Color("f2a51f")); draw_circle(p, s, Color("f2a51f"), true, -1, true); draw_circle(p, s * .84, Color("fff7e6"), true, -1, true)
 		for k in 3: draw_circle(p + Vector2(0, -6 + 6 * k) * z, 2.3 * z, [Color("e5483b"), Color("f2a51f"), Color("35b26a")][k], true, -1, true)
 func _balloon(b: Dictionary, day: float) -> void:
-	var p: Vector2 = b.p + Vector2(0, -170 + sin(b.t * .6) * 6); var a := Color(SILK[b.n][0]) * Color(day, day, day); var c := Color(SILK[b.n][1]) * Color(day, day, day); var ring := []
-	draw_set_transform(b.p + Vector2(130, 0), 0, Vector2(1, .45)); draw_circle(Vector2.ZERO, 26, Color(0, .05, .1, .16)); draw_set_transform(Vector2.ZERO)
-	for k in 7: ring.append(-cos(k * PI / 6) * 1.0) # stripes from left to right, seen on a globe
-	for k in 6:
-		var q := PackedVector2Array(); var o := PackedVector2Array()
-		for u in 13: var h := u / 12.0; var w := sin(PI * pow(h, .72) * .94 + .02) * 34; q.append(p + Vector2(ring[k] * w, -40 + h * 86)); o.append(p + Vector2(ring[k + 1] * w, -40 + h * 86))
-		o.reverse(); q.append_array(o); var shade := 1.08 - .09 * k; var e := a if k % 2 else c; draw_colored_polygon(q, Color(e.r * shade, e.g * shade, e.b * shade))
-	for x in [-6, 6]: draw_line(p + Vector2(x * .8, 45), p + Vector2(x * .8, 60), Color(.25, .2, .15), 1, true)
-	draw_rect(Rect2(p + Vector2(-7, 59), Vector2(14, 10)), Color("8a5a33") * Color(day, day, day)); draw_rect(Rect2(p + Vector2(-7, 59), Vector2(14, 2.5)), Color("b98a55") * Color(day, day, day))
+	draw_texture_rect(m.puff, Rect2(b.p + Vector2(110, -18), Vector2(88, 40)), false, Color(0, .05, .1, .32)); m.sprite(self, "ba%d" % b.n, b.p + Vector2(0, -110 + sin(b.t * .6) * 6), Color(day, day, day))

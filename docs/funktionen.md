@@ -37,6 +37,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Auswahl mit Bildern:** Jede Möglichkeit ist eine Kachel mit Bild, Gesperrtes trägt ein Schloss. *(0.11.0)*
 - **Letzte Auswahl:** Jede Gruppe merkt sich, was du zuletzt gebaut hast. *(0.9.0)*
 - **Auto-Abriss:** Ruinen und Schutt verschwinden von selbst, abschaltbar. *(0.7.0)*
+- **Bautrupp:** Zerstörte Straßen werden einmal im Monat zum normalen Preis repariert, abschaltbar. *(0.16.0)*
 - **Überbauen:** Neue Gebäude dürfen auf Häuser gesetzt werden. Du siehst vorher, wie viele weichen. *(0.10.1)*
 - **Gebäude erweitern:** Dienste sowie Kohle-, Gas- und Ölkraftwerk lassen sich einmal ausbauen, etwa mit Sporthalle oder Notaufnahme. *(0.2.0, 0.13.0)*
 - **Versorgung in Grün und Rot:** Beim Platzieren siehst du, wo Schule, Feuerwehr oder Park fehlen. *(0.13.0)*
@@ -58,7 +59,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Autos mit Ziel:** Sie fahren zur Arbeit und nehmen bei Stau eine Nebenstraße. *(0.13.0)*
 - **Einbahnstraßen und Busspuren:** Über die Straße ziehen, nochmal ziehen nimmt sie weg. *(0.13.0)*
 - **Linien:** Halte anklicken, dann fahren Bus, Straßenbahn oder U-Bahn. *(0.13.0)*
-- **Lieferungen:** Läden brauchen Waren. Kommt der Lieferwagen nicht durch, bleiben die Regale leer. *(0.13.0)*
+- **Lieferungen:** Läden brauchen Waren. Kommt der Lieferwagen nicht durch, bleiben die Regale leer. Der Laden nennt den Grund: Stau oder abgeschnitten. *(0.13.0, 0.16.0)*
 - **Echtes Fahren:** Autos halten Abstand, bremsen und warten an Kreuzungen. Bei Dauerstau steht ein Ampelzeichen darüber. *(0.15.0)*
 
 ## Leben in der Stadt
@@ -70,9 +71,9 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Zeitraffer:** Ein Film zeigt, wie deine Stadt gewachsen ist. *(0.13.0)*
 - **Verfolgen:** Klick auf ein Auto oder einen Menschen zeigt Name und Ziel, die Kamera geht mit. *(0.15.0)*
 - **Fußgänger:** Leute gehen von Tür zu Tür, zum Laden, in den Park oder mit dem Hund. *(0.15.0)*
-- **Jahreszeiten:** Schnee, Blüten und buntes Laub wechseln mit dem Kalender. *(0.15.0)*
-- **Tag und Nacht:** Fenster, Laternen und Scheinwerfer gehen abends an, abschaltbar. *(0.15.0)*
-- **Wetter:** Regen, Schneefall, Nebel und Wolkenschatten, nur fürs Auge. *(0.15.0)*
+- **Jahreszeiten:** Schnee, Blüten und buntes Laub wechseln mit dem Kalender. In den Einstellungen einschalten. *(0.15.0)*
+- **Tag und Nacht:** Fenster, Laternen und Scheinwerfer gehen abends an. In den Einstellungen einschalten. *(0.15.0)*
+- **Wetter:** Regen, Schneefall, Nebel und Wolkenschatten, nur fürs Auge. In den Einstellungen einschalten. *(0.15.0)*
 - **Einsätze:** Feuerwehr, Rettungswagen und Polizei fahren sichtbar mit Blaulicht. *(0.15.0)*
 - **Kleine Szenen:** Umzugswagen, parkende Autos, Vögel, Heißluftballons und Feuerwerk bei jeder neuen Stufe. *(0.15.0)*
 - **Stadtgeräusche:** Kinder am Spielplatz, Möwen am Wasser, Grillen in der Nacht. *(0.15.0)*

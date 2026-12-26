@@ -3,7 +3,7 @@ Runs the classic recipes with the finer parts, adds hand made buildings and a sm
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from teile import *
 from teile import ID, GROUND, SPOT, WORK
-import kit, gebaeude as g, dichte, render, haus
+import kit, gebaeude as g, dichte, render, haus, tuerme
 # --- rooftop and garden props -------------------------------------------
 def ring3(m, cx, y, cz, R0, r0, sq=1, a0=0, a1=math.tau, n=30, k=10):
     v = [(cx+(R0+r0*math.cos(b))*math.cos(a), y+r0*sq*math.sin(b), cz+(R0+r0*math.cos(b))*math.sin(a)) for a in [a0+(a1-a0)*q/(n-1) for q in range(n)] for b in [math.tau*q/k for q in range(k)]]; add(m, v, [[q*k+e, q*k+(e+1)%k, (q+1)*k+(e+1)%k, (q+1)*k+e] for q in range(n-1) for e in range(k)])
@@ -135,6 +135,7 @@ def parkplatz(): # car park with a green strip in the middle
     lot(2, 'lot'); [(box('line', .17+i*.13, y+.05, .01, .008, .2, .018), i < 13 and R.random() < .75 and g.car(.17+i*.13+.065, y+.15, 1)) for y in (.05, .56, 1.13, 1.64) for i in range(14)]
     box('kante', .1, 1.0, .01, 1.8, .13, .03); box('gras', .115, 1.015, .012, 1.77, .1, .032); [baum(x, 1.065, .62, 'oak' if i % 2 else 'slim', .04) for i, x in enumerate((.3,.7,1.1,1.5,1.75))]; [busch(x, 1.065, .03, A(None,'pin','weiss'), .04) for x in (.2,.5,.9,1.3,1.62)]
 OWN = {**{170+i: (lambda h=h: ruin(2, h)) for i, h in enumerate((.6,.9,1.2,1.7))}, 196: lambda: ruin(3, 1.5), 197: lambda: ruin(3, 2.1), 238: parkplatz, 239: parkplatz, 230: lambda: airfield('hblau'), 231: lambda: airfield('rot'), 13: haus.b13, 112: haus.b112, 116: haus.b116, 120: haus.b120, 129: haus.b129, 146: haus.b146, 321: haus.b321, 365: haus.b365, 368: haus.b368}
+OWN.update(tuerme.TOWERS)
 def life(i, n):
     """fills free ground: people, bushes, flower beds, benches, lamps, work things"""
     if i in range(166,170) or i in (194,195): [put(lambda x, y: mensch(x, y, 'oran', h='sonne'), .04, n=n) for _ in range(3*n)]; put(pallet, .07, n=n); return
@@ -144,7 +145,7 @@ def life(i, n):
         [put(A(pallet, barrels, stapler), .07, n=n) for _ in range(2*n)]; [put(lambda x, y: mensch(x, y, A('oran','sonne','hblau'), h='sonne'), .035, n=n) for _ in range(3*n)]; n > 1 and [put(lambda x, y: auto(x, y, 0, None, True), .12, n=n) for _ in range(n)]
         if gr != 'gras': [put(lambda x, y: baum(x, y, .75, 'oak'), .07, n=n, y0=n-.3) for _ in range(n)]
         return
-    if i in OWN: return
+    if i in OWN and i not in tuerme.TOWERS: return
     if gr == 'gras': [put(lambda x, y: busch(x, y, u(.025,.04), A(None,'pin','weiss','rot','sonne')), .045, n=n) for _ in range(3*n*n)]; [put(lambda x, y: blumen(x-.06, y-.03, .12, .06, 18), .07, n=n) for _ in range(n)]
     if gr == 'pfl':
         [put(lambda x, y: (box('kante', x-.035, y-.035, .01, .07, .07, .035), busch(x, y, .035, A('pin','rot','weiss'), .04)), .05, n=n) for _ in range(n+1)]
@@ -153,15 +154,16 @@ def life(i, n):
     if i not in range(112,124): crowd({1: 3, 2: 7, 3: 13, 4: 20}[n], n=n)
 def make(i):
     ID[0] = i; GROUND[0] = 'pfl'; SPOT.clear(); R.seed(i*77+5)
-    n = dichte.size(i) if i >= 320 else g.size(i)
+    n = 2 if i in tuerme.NEW else dichte.size(i) if i >= 320 else g.size(i)
     if i in OWN: OWN[i]()
     elif i >= 320: dichte.build(i)
     else: g.build(i)
+    if i in tuerme.CALM: tuerme.calm()
     if i in EXTRA: EXTRA[i]()
     life(i, n)
 from wege import WEGE, plane
 def jobs():
-    J = [('b%d' % i, (dichte.size(i) if i >= 320 else g.size(i)), (lambda i=i: make(i))) for i in (13, *range(112,256), *range(320,370))]; have = {j[0] for j in J} | {w[0] for w in WEGE}
+    J = [('b%d' % i, (dichte.size(i) if i >= 320 else g.size(i)), (lambda i=i: make(i))) for i in (13, *range(112,256), *range(320,370))]+[('b%d' % i, 2, (lambda i=i: make(i))) for i in tuerme.NEW]; have = {j[0] for j in J} | {w[0] for w in WEGE}
     return J+WEGE+[j for j in render.jobs if j[0] not in have]
 def soft(sc): # a little less contrast than up to 0.14: the shade is lit by the sky
     s = bpy.data.objects['sun'].data; s.energy = 4.4; s.angle = .09; next(q for q in sc.world.node_tree.nodes if q.type == 'BACKGROUND').inputs[1].default_value = 1.12
@@ -169,7 +171,7 @@ def main(jobs):
     a = sys.argv[sys.argv.index('--')+1:]; out = a[0]; os.makedirs(out, exist_ok=True); J = jobs(); k, n = (int(a[3]), int(a[4])) if len(a) > 4 else (0, 1)
     if a[1] != 'all': want = a[1].split(','); J = [j for j in J if j[0] in want or any(w.endswith('*') and j[0].startswith(w[:-1]) for w in want)]
     if len(a) > 5: J = [j for j in J if not os.path.exists(f'{out}/{j[0]}.json')]
-    sc = scene2(int(a[2]) if len(a) > 2 else 64); materials2(); soft(sc); cat = None
+    sc = scene2(int(a[2]) if len(a) > 2 else 64); materials2(); tuerme.tower_materials(); soft(sc); cat = None
     import time, licht
     for name, s, f in J[k::n]:
         t = time.time(); kit.EM.clear(); SPOT.clear(); R.seed(sum(map(ord, name))*7)

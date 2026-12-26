@@ -131,6 +131,7 @@ func deliver(s: Sim, d := -1) -> void: # a few lorries a day, all at once withou
 		if todo.is_empty(): return
 		_lorry(s, todo.pop_front())
 var todo := []
+var cut_off := {} ## shops that no street leads to
 var turn := 0
 var from_ := PackedInt32Array()
 func _lorry(s: Sim, i: int) -> void:
@@ -145,8 +146,10 @@ func _lorry(s: Sim, i: int) -> void:
 		if p and (jam < 6 or jam * 2 <= p.size()): break
 	if p.is_empty() or jam > 5 and jam * 2 > p.size():
 		if not s.bare.has(i): s.bare[i] = s.month()
+		if p: cut_off.erase(i)
+		else: cut_off[i] = true
 		if s.bare.size() > 2: s.say("bare", "Der Lieferwagen steht im Stau. Unsere Regale sind leer!" if p else "Zu uns führt keine Straße für den Lieferwagen.", i, 8)
-	else: s.bare.erase(i); drive(s, p, 2, "van")
+	else: s.bare.erase(i); cut_off.erase(i); drive(s, p, 2, "van")
 
 ## The dustcarts: one round a day in a small town, more in a big one.
 func collect(s: Sim) -> void:

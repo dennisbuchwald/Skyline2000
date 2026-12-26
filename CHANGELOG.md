@@ -5,6 +5,22 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.16.0 - 26.12.2026: Europäische Skyline
+
+### Neu
+- 23 Türme nach europäischem Vorbild, viele aus London: runder Glasturm mit Spirale, Glasspitze, schräger Turm mit weißen Streben, Stein- und Backsteintürme mit Dachgärten
+- Bautrupp: Repariert zerstörte Straßen einmal im Monat, zum normalen Preis. Abschaltbar im Stadtfenster und in den Einstellungen
+- Leere Läden sagen jetzt, ob ihre Straße abgeschnitten ist oder ob der Lieferwagen im Stau steht
+
+### Besser
+- Tag und Nacht, Jahreszeiten und Wetter sind von Anfang an aus. Wer sie mag, schaltet sie in den Einstellungen ein
+- Heißluftballons und Möwen sind neu gezeichnet, mit Flügelschlag und weichem Schatten
+- Zeichen für fehlende Ware und Müll stehen nur noch einmal je Häusergruppe
+
+### Behoben
+- Autos und Lastwagen verschwinden nicht mehr mitten auf der Straße und werden an Kreuzungen nicht mehr abgeschnitten
+- Nach Katastrophen blieben zerstörte Straßen liegen. Läden bekamen keine Ware, Müll blieb stehen
+
 ## 0.15.0 - 26.12.2026: Lebendige Stadt
 
 ### Neu

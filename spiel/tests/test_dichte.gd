@@ -15,7 +15,7 @@ func _init() -> void:
 		for g in Sim.TILES[k].size():
 			for st in Sim.TILES[k][g].size():
 				for t in Sim.TILES[k][g][st]:
-					if not art.has("b%d" % t): missing.append(t)
+					if not art.has("b%d" % t) and not art.has(load("res://main.gd").PLAIN.get("b%d" % t, "")): missing.append(t)
 					if g and st == 1 and t in Sim.TILES[k][0][1]: twice.append(t)
 	check("every building has a picture", missing.is_empty(), missing); check("village houses stay in the village", twice.is_empty(), twice)
 	var s := city(); var p := s.plan("zone", Sim.at(20, 20), Sim.at(23, 23), {"zone": 1}); check("light costs 5", p.cost == 80, p.cost); s.apply(p)

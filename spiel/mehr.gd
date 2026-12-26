@@ -317,7 +317,7 @@ func draw_fx(l: Node2D) -> void:
 		var u: float = b.t / b.life
 		if b.r > 0: var r: float = b.r * (1 + 1.3 * u); l.draw_texture_rect(m.puff, Rect2(b.p - Vector2(r, r), Vector2(r, r) * 2), false, Color(b.c, .75 * (1 - u)))
 		else: l.draw_circle(b.p, -b.r * (1 - u * .5), Color(b.c, 1 - u * u))
-	if _party and _party.kind == "fest" and not m.view: var p: Vector2 = m.pos_i(_party.cell, m.sim.side(_party.cell)); m.sprite(l, "ballon", p + Vector2(190 + 24 * sin(m.time * .35), -150 - 26 * sin(m.time * .5)))
+	if _party and _party.kind == "fest" and not m.view: var p: Vector2 = m.pos_i(_party.cell, m.sim.side(_party.cell)); m.sprite(l, "ba0", p + Vector2(190 + 24 * sin(m.time * .35), -90 - 26 * sin(m.time * .5)))
 
 # --- parties ---------------------------------------------------------------
 

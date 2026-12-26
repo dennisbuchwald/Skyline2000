@@ -10,9 +10,9 @@ Deine Bürger ziehen ein, werden älter und sagen dir ehrlich, was sie stört. S
 
 Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und die Frage: Was baust du zuerst?
 
-![Eine Stadt in Skyline 2000](docs/stadt-0.15.0.jpg)
+![Eine Stadt in Skyline 2000](docs/stadt-0.16.0.jpg)
 
-**Stand:** Version 0.15.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.16.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -35,7 +35,8 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 - **Hilfe beim Platzieren:** Grün und Rot zeigen, wo eine Schule oder Feuerwehr fehlt
 - **Stadtleben:** Feste, Aufgaben der Bürger, Besucher, eine Zeitung und ein Zeitraffer der Stadt
 - **Lebendige Straßen:** Autos halten Abstand, Leute gehen von Tür zu Tür, die Feuerwehr kommt mit Blaulicht. Klick auf jemanden und geh mit
-- **Stimmung:** Jahreszeiten, Tag und Nacht und Wetter, einzeln abschaltbar
+- **Stimmung:** Jahreszeiten, Tag und Nacht und Wetter, einzeln einschaltbar
+- **Europäische Skyline:** Türme nach Vorbildern aus London und Frankfurt, mit Dachgärten, Stein und Backstein
 - **Stadtviertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
 - **Nachbarstädte:** beliebig viele Straßen zum Kartenrand, jede mit eigenem Vertrag
@@ -46,11 +47,11 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 
 **Was ist neu gegenüber dem Klassiker?** Alle Unterschiede stehen in der [Funktionsliste](docs/funktionen.md).
 
-![Das Startmenü](docs/start-0.15.0.jpg)
+![Das Startmenü](docs/start-0.16.0.jpg)
 
-![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.15.0.jpg)
+![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.16.0.jpg)
 
-![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.15.0.jpg)
+![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.16.0.jpg)
 
 ## Tasten
 

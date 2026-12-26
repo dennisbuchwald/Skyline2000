@@ -53,7 +53,7 @@ func _init() -> void:
 	for k in 5: put(d, "road", 10, 20 + k * 7, 50, 20 + k * 7)
 	put(d, "road", 10, 20, 10, 48); put(d, "road", 50, 20, 50, 48)
 	for k in 4: put(d, "zone", 11, 21 + k * 7, 34, 26 + k * 7, {"zone": 2}); put(d, "zone", 35, 21 + k * 7, 49, 26 + k * 7, {"zone": 5})
-	run(d, 36); var before := d.residents(); d.disasters = true
+	d.mend = false; run(d, 36); var before := d.residents(); d.disasters = true
 	for k in ["fire", "quake", "tornado", "flood", "ufo", "quake"]: d.strike(k); run(d, 3)
 	var rub := 0
 	for t in d.tile: rub += 1 if Sim.is_rubble(t) else 0

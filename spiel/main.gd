@@ -42,6 +42,7 @@ var top: Layer
 var fixed: Array[Layer] = [] ## all pieces of the diagonals, from back to front
 const PARTS := 8 ## a diagonal is cut into this many pieces, so one new house redraws little
 var pieces := [] ## piece or null at diagonal * PARTS + part
+var laid := [] ## the same for streets and rails, below the cars of the row behind: nothing cuts off their wheels
 var stale := {} ## pieces that wait for their redraw
 var stale_ground := {} ## the same for the overlay
 var hung := PackedInt32Array() ## the piece every cell was drawn in
@@ -99,18 +100,21 @@ func fit() -> void:
 func lens() -> float: return cam.zoom.x * ui_scale ## real size of the city on the screen
 
 func _stack() -> void: # all layers from back to front, again whenever the size changes
-	for l in [earth, top, fx] + grounds + fixed + live + decks:
+	for l in [earth, top, fx] + grounds + fixed + laid + live + decks:
 		if l: remove_child(l); l.free()
-	N = Sim.N; grounds.clear(); fixed.clear(); pieces.clear(); stale.clear(); live.clear(); decks.clear(); smoke.clear(); climb.clear(); live_used = {}; racer_used = {}; burning = {}; was_burning = {}
+	N = Sim.N; grounds.clear(); fixed.clear(); pieces.clear(); laid.clear(); stale.clear(); live.clear(); decks.clear(); smoke.clear(); climb.clear(); live_used = {}; racer_used = {}; burning = {}; was_burning = {}
 	earth = Ground.new(); add_child(earth)
 	for c in (N / CHUNK) ** 2: grounds.append(_layer(_draw_ground.bind(c)))
+	for e in PARTS: laid.append(_layer(_draw_laid.bind(0, e)) if _span(0, e).x < _span(0, e).y else null)
 	for k in 2 * N - 1:
 		for e in PARTS: pieces.append(_layer(_draw_fixed.bind(k, e)) if _span(k, e).x < _span(k, e).y else null)
+		if k < 2 * N - 2: for e in PARTS: laid.append(_layer(_draw_laid.bind(k + 1, e)) if _span(k + 1, e).x < _span(k + 1, e).y else null)
 		live.append(_layer(_draw_live.bind(k))); decks.append(_layer(_draw_deck.bind(k))); smoke.append([])
 	for l in pieces:
 		if l: fixed.append(l)
 	top = _layer(_draw_top); fx = _layer(_draw_fx); waves.clear(); set_view(view); light.stack()
-	for l in grounds + fixed + live: l.material = light.skin
+	laid_all = laid.filter(func(l): return l != null)
+	for l in grounds + fixed + laid_all + live: l.material = light.skin
 	for l in decks: l.material = light.sky
 func _paint() -> void:
 	dark_old = true; if view == "cover": more.find_cover()
@@ -229,7 +233,9 @@ func use_art(new_: bool) -> void:
 		else: _coat(SHEETS[k], load("res://grafik/atlas_%s.webp" % n), n)
 		var add: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://daten/atlas_%s.json" % n))
 		for q in add: if not art.has(q): add[q].z = SHEETS[k]; art[q] = add[q]
+	for q in PLAIN: if not art.has(q): art[q] = art[PLAIN[q]]
 	atlas = coats[0].diffuse_texture; light.tops = load("res://grafik/hoehe_%s.png" % ("neu" if fine else "alt")); light.tops_extra = load("res://grafik/hoehe_zusatz.png")
+const PLAIN := {"b395": "b358", "b396": "b359", "b397": "b155"} ## towers the classic set does not have
 const SHEETS := {"": 0, "zusatz": 1, "leben": 2}
 var coats := {} ## the sheets together with their heights and lights
 func coat(q: Dictionary) -> Texture2D: return coats[q.z]
@@ -262,19 +268,28 @@ func mask(i: int, f: Callable) -> int:
 	return m
 
 func _span(k: int, e: int) -> Vector2i: return Vector2i(maxi(maxi(0, k - N + 1), e * N / PARTS), mini(mini(N, k + 1), (e + 1) * N / PARTS))
+var laid_all := []
+func _is_laid(i: int, t: int) -> bool: return t >= 14 and sim.anchor[i] < 0 and not sim.wet[i] and (Sim.is_road(t) or Sim.is_rail(t) or t == Sim.ROUND + 4) and not Sim.is_gate(t)
+func _draw_laid(l: Layer, k: int, e: int) -> void:
+	for a in range(_span(k, e).x, _span(k, e).y):
+		var i := a * N + k - a; var t := sim.tile[i]
+		if not _is_laid(i, t): continue
+		_draw_cell(l, i, t)
+		if sim.lane[i]: more.lane(l, i)
+		if more.tracks.has(i): more.track(l, i)
+	street.draw_parked(l)
 func _draw_fixed(l: Layer, k: int, e: int) -> void:
 	var from := e * N / PARTS; var to := from + N / PARTS
 	if smoke[k]: smoke[k] = smoke[k].filter(func(x): return x[2] < from or x[2] >= to)
 	for a in range(maxi(from, k - N + 1), mini(to, k + 1)): # single cells
 		var i := a * N + k - a; var t := sim.tile[i]
-		if not t: continue
+		if not t or _is_laid(i, t): continue
 		if sim.anchor[i] < 0:
 			_draw_cell(l, i, t)
 			if sim.wet[i]: more.bridge(l, i, false)
 			if sim.lane[i]: more.lane(l, i)
 			if more.tracks.has(i): more.track(l, i)
 		elif sim.anchor[i] == i and sim.side(i) == 1: _draw_building(l, i, 1, k)
-	street.draw_parked(l)
 	for s in [2, 3, 4, 6]: # bigger ones hang on their centre diagonal
 		var q: int = k - s + 1
 		for a in range(maxi(from, q - N + 1), mini(to, q + 1)):
@@ -572,8 +587,10 @@ func _draw_top(l: Layer) -> void:
 			if r.has_point(p): _drop(l, p, z)
 	if not view and sim.bare:
 		var z := 1.0 / maxf(cam.zoom.x, .25); var r := seen().grow(50)
+		var done := {}
 		for i in sim.bare:
-			var p := pos_i(i, sim.side(i)) + Vector2(0, -44 - 22 * sim.side(i))
+			var g: int = i / N / 6 * N + i % N / 6; if done.has(g): continue
+			done[g] = true; var p := pos_i(i, sim.side(i)) + Vector2(0, -44 - 22 * sim.side(i))
 			if r.has_point(p): _crate(l, p, z)
 	if (not view or view == "trash") and sim.litter_at >= 0:
 		var z := 1.0 / maxf(cam.zoom.x, .25); var r := seen().grow(50)
@@ -623,7 +640,7 @@ func _find_dark() -> void: # an eighth of the map per frame
 	_dark_part = (_dark_part + 1) % 8
 	for i in range(from, from + size):
 		if sim.trash[i] >= 85:
-			var g := i / N / 4 * N + i % N / 4
+			var g := i / N / 6 * N + i % N / 6
 			if not _dark_new[5].has(g): _dark_new[5][g] = true; _dark_new[4].append(i)
 		if sim.powered[i]:
 			if sim.anchor[i] == i and not sim.watered[i] and sim.state[i] == Sim.OK and sim.tile[i] not in Sim.DRY:
@@ -708,14 +725,14 @@ func redraw_all() -> void:
 	if N != Sim.N or not earth: _stack()
 	if sim.goals_dirty: sim._find_goals() # which streets are open where, parked cars need it
 	sim.changed.clear(); stale.clear(); stale_ground.clear(); _dark_part = 0; hung.resize(N * N); empty_lot.resize(N * N); sim.find_exits(); earth.show_city(sim); light.ground(); light.all(); _find_decks(); _paint(); top.queue_redraw()
-	for l in fixed + decks: l.queue_redraw()
+	for l in fixed + laid_all + decks: l.queue_redraw()
 	for i in N * N: hung[i] = _piece_of(i); empty_lot[i] = 1 if sim.zone[i] and sim.anchor[i] < 0 else 0
 
 func _redraw_changed() -> void:
 	if sim.terrain_dirty:
 		earth.show_city(sim); light.ground(); light.all(); _find_decks()
 		if sim.high.has(1):
-			for l in fixed + decks: l.queue_redraw()
+			for l in fixed + laid_all + decks: l.queue_redraw()
 	if stale or stale_ground: _redraw_stale()
 	if sim.changed.is_empty(): return
 	var ks := {}; var parts := {}; dark_old = true; sim.find_exits()
@@ -754,14 +771,17 @@ func _redraw_stale() -> void:
 	for q in stale.keys():
 		var k: int = q / PARTS; var w := _span(k, q % PARTS)
 		if Rect2((2 * w.x - k) * TW, (k - 14) * TH, (w.y - w.x) * 2 * TW, 28 * TH).intersects(r):
-			pieces[q].queue_redraw(); stale.erase(q); left -= 1
+			_again(q); left -= 1
 			if not left: return
 		else: later.append(q)
-	for q in later.slice(0, left / 2): pieces[q].queue_redraw(); stale.erase(q)
+	for q in later.slice(0, left / 2): _again(q)
+func _again(q: int) -> void:
+	stale.erase(q)
+	for l in [pieces[q], laid[q]]: if l: l.queue_redraw()
 
 func set_view(v: String) -> void:
 	view = v
-	for l in fixed: l.modulate.a = .3 if v else 1.0
+	for l in fixed + laid_all: l.modulate.a = .3 if v else 1.0
 	for l in live + decks: l.modulate.a = .3 if v else 1.0
 	_paint(); top.queue_redraw()
 

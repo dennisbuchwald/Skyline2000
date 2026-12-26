@@ -6,7 +6,7 @@ import bpy, math
 HIGH = 6.0 # height that is full red
 LAMP = {'licht', 'neon', 'winlit', 'magenta'}
 PANE = {'glas', 'win', 'vorh'}
-WALL = {'glasb', 'glass', 'glass2', 'glassb', 'glassg'}
+WALL = {'glasb', 'glass', 'glass2', 'glassb', 'glassg', 'glasd', 'glasn', 'glasw', 'glaso', 'glasr'}
 SHOP = {'schau'}
 LEAF = {'laub1', 'laub2', 'laub3', 'nadel', 'nadel2', 'herbst', 'leaf', 'leaf2', 'leaf3', 'pine'}
 MATS = {}

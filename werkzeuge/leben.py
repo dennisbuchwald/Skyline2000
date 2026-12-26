@@ -71,12 +71,29 @@ def geher(k, step):
 	if ex.startswith('schirm'): c = ex[7:]; beam('alu', P(.006, .012, Z(.05)), P(.006, .008, .118), .004); [add((c, 'weiss')[i % 2] if c != 'sonne' else c, [P(.006, .008, .128), P(.006+.04*math.cos(i*.785), .008+.04*math.sin(i*.785), .108), P(.006+.04*math.cos(i*.785+.785), .008+.04*math.sin(i*.785+.785), .108)], [[0,1,2]]) for i in range(8)]
 def dackel(c, step):
 	w = math.sin(step*math.pi/2)*.006; ball(c, *P(0, 0, .022), .012, .85, 10, 6); ball(c, *P(.014, 0, .023), .0105, .85, 10, 6); ball(c, *P(-.013, 0, .022), .0105, .85, 10, 6); ball(c, *P(.027, 0, .035), .0095, 1, 9, 6); bx('dunkel', .035, 0, .032, .005, .005, .005); beam(c, P(-.022, 0, .026), P(-.034, 0, .04), .004); [beam(c, P(a, s*.007, .018), P(a+w*s*(1 if a > 0 else -1), s*.007, .001), .0055) for a in (.014, -.014) for s in (-1, 1)]
+SILK = [('rot', 'schaum', 'sonne'), ('hblau', 'schaum', 'mint'), ('mint', 'schaum', 'oran')]
+def ballon(k):
+	"""hot air balloon: a smooth hull of 24 gores with a coloured band, ropes, burner and a basket with two people"""
+	a, b, c = SILK[k]; Z = .44; pr = [(.055, 0), (.1, .05), (.16, .12), (.23, .21), (.29, .31), (.325, .42), (.33, .52), (.305, .62), (.25, .71), (.17, .78), (.08, .82), (0, .832)]; n = 48; w = lambda r, i: r*(1+.018*abs(math.sin(math.pi*i/2)))
+	for i in range(n):
+		m = a if i//2 % 2 else b
+		for j in range(len(pr)-1): (r0, z0), (r1, z1) = pr[j], pr[j+1]; t0, t1 = i*math.tau/n, (i+1)*math.tau/n; add(c if j == 5 else a if j > 8 or j < 1 else m, [(.5+w(r0,i)*math.cos(t0), .5+w(r0,i)*math.sin(t0), Z+z0), (.5+w(r0,i+1)*math.cos(t1), .5+w(r0,i+1)*math.sin(t1), Z+z0), (.5+w(r1,i+1)*math.cos(t1), .5+w(r1,i+1)*math.sin(t1), Z+z1), (.5+w(r1,i)*math.cos(t0), .5+w(r1,i)*math.sin(t0), Z+z1)], [[0,1,2,3]])
+	for x, y in ((-1,-1),(1,-1),(1,1),(-1,1)): beam('holz', (.5+x*.036, .5+y*.036, .3), (.5+x*.05, .5+y*.05, Z+.03), .005)
+	box('holz2', .457, .457, .225, .086, .086, .068); box('holz', .452, .452, .288, .096, .096, .01); box('holz', .454, .454, .222, .092, .092, .008); box('alu', .487, .487, .37, .026, .026, .02); ball('licht', .5, .5, .405, .012, 1.8, 8, 6); mensch(.48, .485, 'hblau', .245); mensch(.522, .515, 'sonne', .245)
+	[ball('holz2', .5+x, .5+y, .25, .013, 1.4, 7, 5) for x, y in ((.05,-.02),(-.02,-.05),(.05,.03))]
+def moewe(k):
+	"""gull with a two part wing, k is the beat"""
+	f = (-.45, -.15, .15, .45, .7)[k]; z = .1; ball('schaum', .5, .5, z, .016, .8, 12, 8); ball('schaum', .515, .5, z, .0125, .8, 10, 7); ball('schaum', .482, .5, z, .0115, .7, 10, 7); ball('schaum', .529, .5, z+.003, .0088, 1, 10, 7); add('oran', [(.535,.497,z+.003),(.535,.503,z+.003),(.545,.5,z+.0005)], [[0,1,2]]); add('schaum', [(.478,.496,z),(.478,.504,z),(.458,.51,z),(.458,.49,z)], [[0,1,2,3]])
+	for s in (-1, 1):
+		y1, z1 = .042*math.cos(f), z+.004+.042*math.sin(f); y2, z2 = y1+.05*math.cos(f*.35-.25), z1+.05*math.sin(f*.35-.25); y3, z3 = y2+.02*math.cos(f*.35-.3), z2+.02*math.sin(f*.35-.3); Y = lambda q: .5+s*q
+		for m, q in (('grau', [(.514,Y(.008),z+.006),(.52,Y(y1),z1),(.492,Y(y1),z1),(.49,Y(.008),z+.005)]), ('grau', [(.52,Y(y1),z1),(.506,Y(y2),z2),(.488,Y(y2),z2),(.492,Y(y1),z1)]), ('dunkel', [(.506,Y(y2),z2),(.488,Y(y3),z3),(.482,Y(y3*.97),z3),(.488,Y(y2),z2)])): add(m, q, [[0,1,2,3] if s > 0 else [3,2,1,0]])
 def spin(turns): # clockwise on the map is clockwise from above
 	a = -turns*math.tau; c, s = math.cos(a), math.sin(a)
 	for m, (v, f) in list(B.items()): B[m] = ([(.5+(x-.5)*c-(y-.5)*s, .5+(x-.5)*s+(y-.5)*c, z) for x, y, z in v], f)
 def jobs():
 	J = [('c%d_%d' % (i, h), f, h/16) for i, f in enumerate(CARS) for h in range(16)]+[('%s_%d' % (n, h), f, h/16) for n, f in MORE.items() for h in range(16)]
 	J += [('m%d_%d_%d' % (k, h, s), (lambda k=k, s=s: geher(k, s)), h/8) for k in range(len(FOLK)) for h in range(8) for s in range(4)]+[('hu%d_%d_%d' % (k, h, s), (lambda c=c, s=s: dackel(c, s)), h/8) for k, c in enumerate(('holz','weiss')) for h in range(8) for s in range(4)]
+	J += [('ba%d' % k, (lambda k=k: ballon(k)), 0) for k in range(3)]+[('mw%d_%d' % (h, k), (lambda k=k: moewe(k)), h/4+1/8) for h in range(4) for k in range(5)]
 	return J
 def main():
 	a = sys.argv[sys.argv.index('--')+1:]; out = a[0]; os.makedirs(out, exist_ok=True); J = jobs(); k, n = (int(a[3]), int(a[4])) if len(a) > 4 else (0, 1)
@@ -93,6 +110,7 @@ def main():
 		x0, x1, y0, y1 = min(X)-4, max(X)+4+far*.8, min(Y)-4, max(Y)+5; w = 2*math.ceil(max(-x0, x1)); hh = 2*math.ceil(max(-y0, y1)); obs = flush2(sc)
 		for o in obs: o.data.materials[0] = M[o.name.split('.')[0]]
 		aim(sc, (.5, .5, 0), w, hh); sc.camera.data.shift_x = sc.camera.data.shift_y = 0
+		cat.hide_render = name[:2] in ('ba', 'mw') # they fly
 		sc.render.filepath = f'{out}/{name}.png'; os.environ.get('DATEN') or bpy.ops.render.render(write_still=True); cat.hide_render = True; os.environ.get('BILD') or licht.extra(sc, obs, f'{out}/{name}', 1, False); cat.hide_render = False
 		json.dump(dict(s=1, w=w, h=hh, cx=w/2, cy=hh/2, e=[]), open(f'{out}/{name}.json', 'w')); print('DONE', name, flush=True)
 		for o in obs: bpy.data.objects.remove(o)

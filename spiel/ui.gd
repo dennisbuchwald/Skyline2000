@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "f
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.15.0"
+const VERSION := "0.16.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -38,7 +38,7 @@ var hud: Control ## everything that belongs to the running city
 var menu: Control
 var photo := false
 var strong: SystemFont ## for titles and numbers
-var settings := {"size": 1, "map": false, "full": false, "fine": true, "night": true, "seasons": true, "weather": true}
+var settings := {"size": 1, "map": false, "full": false, "fine": true, "night": false, "seasons": false, "weather": false} ## the moods are off until somebody wants them
 var date_label: Label
 var pop_label: Label
 var power_label: Label
@@ -116,6 +116,7 @@ func _load_settings() -> void:
 	if main.autosave and c.load("user://einstellungen.cfg") == OK:
 		for k in settings: settings[k] = c.get_value("ui", k, settings[k])
 		settings.size = clampi(int(settings.size), 0, 2)
+		if not c.get_value("ui", "moods", false): for k in ["night", "seasons", "weather"]: settings[k] = false # up to 0.15.0 they were on by themselves
 	if not settings.fine: main.use_art(false)
 	if settings.full: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 func set_art(new_: bool) -> void: # the other set of pictures, at once and for the whole city
@@ -126,7 +127,7 @@ func keep(k: String, v) -> void:
 	if not main.autosave: return
 	var c := ConfigFile.new()
 	for q in settings: c.set_value("ui", q, settings[q])
-	c.save("user://einstellungen.cfg")
+	c.set_value("ui", "moods", true); c.save("user://einstellungen.cfg")
 
 func _dock(c: Control, preset: int, at: Vector2) -> void:
 	hud.add_child(c); c.set_anchors_preset(preset); c.grow_horizontal = Control.GROW_DIRECTION_BEGIN if at.x < 0 else Control.GROW_DIRECTION_END; c.grow_vertical = Control.GROW_DIRECTION_BEGIN if at.y < 0 else Control.GROW_DIRECTION_END
@@ -358,6 +359,7 @@ func options(v: Node, in_city: bool) -> void:
 	for e in [["night", "Tag und Nacht", "Abends gehen Laternen und Fenster an"], ["seasons", "Jahreszeiten", "Schnee, Blüten und buntes Laub"], ["weather", "Wetter", "Regen, Nebel und Wolken. Nur fürs Auge."]]: _switch(v, e[1], settings[e[0]], func(x): keep(e[0], x)).tooltip_text = e[2]
 	if not in_city: return
 	_label(v, "Diese Stadt", 13, SOFT); _switch(v, "Zufällige Katastrophen", s.disasters, func(x): s.disasters = x); _switch(v, "Auto-Abriss", s.tidy, func(x): s.tidy = x).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
+	_switch(v, "Bautrupp", s.mend, func(x): s.mend = x).tooltip_text = "Repariert zerstörte Straßen einmal im Monat, zum normalen Preis"
 	var h := HBoxContainer.new(); v.add_child(h); _button(h, "Nächstes Lied", so.skip); _button(h, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("options"))
 
 func _ask(title: String, text: String) -> VBoxContainer: # a question in the middle, the city waits
