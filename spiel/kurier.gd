@@ -245,6 +245,158 @@ const PAST := [
 	[12, 1992, "Erste Kurznachricht verschickt", "Der Text lautet: Frohe Weihnachten. Eine Antwort konnte der Empfänger nicht tippen. Er war der Letzte, der Ruhe hatte."],
 ]
 
+## [year, headline, story]: general history, told with a straight face. Fits any month.
+const HISTORY := [
+	["2560 v. Chr.", "Große Pyramide fertig", "Der Bauherr zeigt sich zufrieden. Mängel sind bis zur Abnahme anzumelden, die Frist läuft seit 4500 Jahren."],
+	["776 v. Chr.", "Erste Olympische Spiele", "Es gab nur einen Wettbewerb: 192 Meter laufen. Gewonnen hat ein Bäcker. Seine Backwaren sollen danach teurer geworden sein."],
+	["753 v. Chr.", "Rom gegründet", "Zwei Brüder stritten vorher über die Lage. Das Grundbuch nennt seitdem nur noch einen Eigentümer."],
+	["530 v. Chr.", "Satz über Dreiecke veröffentlicht", "Der Verfasser versprach, man werde das im Leben noch brauchen. Rückmeldungen dazu stehen aus."],
+	["399 v. Chr.", "Philosoph weiß, dass er nichts weiß", "In Athen gilt das als Weisheit. Im Rathaus wurde derselbe Satz später als Auskunft übernommen."],
+	["250 v. Chr.", "Gelehrter läuft nackt durch Syrakus", "Er hatte in der Wanne das Prinzip des Auftriebs gefunden. Das Handtuch fand er nicht."],
+	["214 v. Chr.", "China beginnt mit der Mauer", "Die Nachbarn wurden rechtzeitig informiert. Mit einer Fertigstellung vor dem Wochenende war nicht zu rechnen."],
+	["218 v. Chr.", "Feldherr überquert Alpen mit Elefanten", "37 Tiere, kein Tunnel, keine Vignette. Das Verkehrsaufkommen am Pass wurde als ungewöhnlich eingestuft."],
+	["46 v. Chr.", "Jahr hat 445 Tage", "Der Kalender musste nachgestellt werden. Arbeitnehmervertreter erkundigten sich vergeblich nach dem Urlaubsanspruch."],
+	["80", "Kolosseum eröffnet", "50 000 Plätze, 80 Eingänge, Sonnensegel. Die Räumung dauerte angeblich 15 Minuten. Der Stand auf dem Parkplatz ist nicht überliefert."],
+	["122", "Kaiser baut Mauer durch Britannien", "Sie sollte den Norden vom Süden trennen. Beide Seiten geben an, die Idee sei von ihnen gewesen."],
+	["310", "Römer errichten Therme in Trier", "Sie wurde nie in Betrieb genommen. Das Bauwerk gilt heute als frühes Beispiel für regionale Großprojekte."],
+	["476", "Weströmisches Reich endet", "Eine offizielle Mitteilung gab es nicht. Mehrere Dienststellen arbeiteten noch einige Jahre weiter."],
+	["800", "Karl der Große wird Kaiser", "Der Papst setzte ihm die Krone überraschend auf, berichtet ein Biograf. Karl war zufällig festlich gekleidet."],
+	["793", "Besucher aus Skandinavien", "Die Gäste kamen per Schiff und blieben kürzer als angekündigt. Das Silber wird noch gezählt."],
+	["982", "Seefahrer entdeckt Eisinsel", "Er nannte sie Grünland, um Siedler anzuwerben. Die Tourismusbranche verweist bis heute auf diese Arbeit."],
+	["1000", "Wikinger erreichen Amerika", "Sie reisten nach wenigen Jahren wieder ab. Eine Bewertung haben sie nicht hinterlassen."],
+	["1088", "Erste Universität in Bologna", "Die Studenten bezahlten ihre Professoren selbst und bestraften Zuspätkommen. Die Regelung wurde später überarbeitet."],
+	["1077", "König wartet drei Tage im Schnee", "Er stand vor der Burg Canossa, bis der Papst Zeit hatte. Termine werden inzwischen online vergeben."],
+	["1040", "Kloster erhält Braurecht", "Weihenstephan beruft sich bis heute auf die Urkunde. Sie entstand nach Ansicht von Fachleuten etwas später. Das Bier ist echt."],
+	["1173", "Baubeginn am Turm von Pisa", "Ab dem dritten Stock neigte er sich. Man wartete 100 Jahre und baute dann schräg weiter. Der Gutachter war einverstanden."],
+	["1215", "Englischer König unterschreibt Charta", "Er erkannte an, dass Gesetze auch für ihn gelten. Zehn Wochen später ließ er das prüfen."],
+	["1248", "Grundstein für den Kölner Dom", "Die Fertigstellung war für die Zeit danach vorgesehen. Sie erfolgte 632 Jahre später und damit innerhalb der Toleranz."],
+	["1284", "Hameln beauftragt Fachbetrieb", "Die Rattenplage wurde fristgerecht beseitigt. Über die Rechnung konnte keine Einigung erzielt werden."],
+	["1286", "Lesehilfe aus Glas im Handel", "In Italien trägt man zwei Linsen vor den Augen. Kurz darauf fiel vielen auf, wie die Wohnung aussieht."],
+	["1295", "Kaufmann kehrt aus China zurück", "24 Jahre war er fort. Zu Hause erkannte ihn niemand. Der Schlüssel passte noch."],
+	["1356", "Goldene Bulle regelt Königswahl", "Einigen sich die Kurfürsten nicht in 30 Tagen, gibt es nur Wasser und Brot. Der Bundestag hat diesen Absatz nicht übernommen."],
+	["1386", "Älteste Universität in Heidelberg", "Gelehrt wird in Latein, gefeiert auf Deutsch. Der Karzer war zeitweise beliebter als der Hörsaal."],
+	["1450", "Buchdruck mit beweglichen Lettern", "Das Verfahren senkte die Kosten erheblich. Der Erfinder verlor den Prozess gegen seinen Geldgeber und die Druckerei gleich mit."],
+	["1510", "Uhr passt in die Tasche", "Ein Nürnberger Schlosser baute sie klein genug. Sie hatte nur einen Zeiger. Verabredungen galten für den Vormittag."],
+	["1492", "Ältester Globus fertiggestellt", "Er entstand in Nürnberg und zeigt die ganze Welt. Amerika fehlt. Eine Reklamation wurde nicht eingereicht."],
+	["1503", "Dame lächelt für ein Porträt", "Der Maler arbeitete mehrere Jahre daran und lieferte es nie ab. Der Auftraggeber fragte angeblich zweimal nach."],
+	["1512", "Decke der Kapelle fertig", "Der Künstler hatte vier Jahre über Kopf gemalt und sich als Bildhauer bezeichnet. Bestellt waren zwölf Apostel, geliefert über 300 Figuren."],
+	["1521", "Mönch steht zu seiner Aussage", "Vor dem Reichstag in Worms widerrief er nicht. Anschließend wohnte er unter anderem Namen auf einer Burg und übersetzte."],
+	["1543", "Erde ist nicht mehr der Mittelpunkt", "Ein Domherr hatte nachgerechnet. Mehrere Personen erklärten, sie seien davon nicht betroffen."],
+	["1589", "Engländer erfindet Strickmaschine", "Die Königin lehnte das Patent ab, aus Sorge um die Handarbeit. Das Gerät lief trotzdem fehlerfrei."],
+	["1596", "Königin erhält Spültoilette", "Ihr Patensohn hatte sie gebaut. Wegen des Geräuschs blieb es zunächst bei einem Exemplar."],
+	["1602", "Erste Aktie ausgegeben", "Ein Handelshaus in Amsterdam verteilte das Risiko auf viele. Die Gewinne wurden zeitweise in Gewürzen gezahlt."],
+	["1605", "Erste Zeitung der Welt", "Sie erschien in Straßburg, einmal pro Woche. In der zweiten Ausgabe stand vermutlich eine Berichtigung."],
+	["1610", "Vier Monde beim Jupiter entdeckt", "Der Astronom benannte sie nach seinem möglichen Arbeitgeber. Er bekam die Stelle."],
+	["1618", "Beamte verlassen Büro durch das Fenster", "In Prag kam es zu Unstimmigkeiten mit der Verwaltung. Die Betroffenen landeten 17 Meter tiefer und reichten Bericht ein."],
+	["1626", "Insel für 60 Gulden verkauft", "Die Niederländer erwarben Manhattan. Der Quadratmeterpreis hat sich seither marktüblich entwickelt."],
+	["1628", "Kriegsschiff erreicht 1300 Meter", "Die Vasa sank auf der Jungfernfahrt noch im Hafen von Stockholm. Der König hatte ein weiteres Kanonendeck gewünscht."],
+	["1631", "Weinkrug rettet Rothenburg", "Der Altbürgermeister soll dreieinviertel Liter in einem Zug geleert haben. Die Stadt blieb verschont. Er schlief drei Tage."],
+	["1633", "Forscher nimmt Aussage zurück", "Die Erde bewege sich nicht, unterschrieb er. Eine Änderung im Verhalten der Erde wurde nicht festgestellt."],
+	["1648", "Frieden nach fünf Jahren Verhandlung", "Allein über die Sitzordnung sprach man in Münster sechs Monate. Das Verfahren gilt als wegweisend."],
+	["1654", "16 Pferde gegen eine Kugel", "Ein Bürgermeister hatte die Luft herausgepumpt. Die Pferde gaben auf. Er blieb 30 Jahre im Amt."],
+	["1666", "Physiker sieht Apfel fallen", "Er leitete daraus ein Gesetz ab, dem bis heute alle folgen. Der Apfelbaum steht noch und äußert sich nicht."],
+	["1669", "Hamburger kocht Urin ein", "Er suchte Gold und fand Phosphor. Die Nachbarschaft wurde vorab nicht informiert, bemerkte es aber."],
+	["1683", "Belagerer lassen Kaffee zurück", "In Wien blieben 500 Säcke liegen, heißt es. Das erste Kaffeehaus öffnete bald darauf. Das Glas Wasser kam später dazu."],
+	["1697", "Zar arbeitet unerkannt auf Werft", "Er reiste unter falschem Namen durch Holland. Er war 2,03 Meter groß und kam mit 250 Begleitern."],
+	["1701", "Kurfürst krönt sich selbst", "Als König in Preußen, nicht von Preußen. Auf die Präposition hatte man sich nach längeren Gesprächen geeinigt."],
+	["1709", "Meißen kann Porzellan", "Der Erfinder sollte eigentlich Gold herstellen und durfte das Labor nicht verlassen. Der Dienstherr war dennoch zufrieden."],
+	["1709", "Duftwasser aus Köln", "Ein Italiener verschickte einen Duft, der ihn an einen Morgen nach dem Regen erinnerte. In Köln regnete es zu der Zeit."],
+	["1717", "Schulpflicht in Preußen", "Kinder sollen im Winter täglich zum Unterricht. Als Lehrer wurden oft ausgediente Unteroffiziere eingesetzt. Es war recht ruhig."],
+	["1731", "Königssohn soll Verwaltung lernen", "Er bat um ein Flötenkonzert. Nach reiflicher Überlegung entschied der Vater auf Akten."],
+	["1752", "Drachen im Gewitter gestartet", "Ein Drucker aus Philadelphia wies so den Strom im Blitz nach. Von einer Wiederholung zu Hause wurde abgeraten."],
+	["1756", "König verordnet Kartoffeln", "Die Bauern misstrauten der Knolle. Er ließ die Felder bewachen, heißt es. In der ersten Nacht wurde gestohlen."],
+	["1762", "Lord bestellt Fleisch im Brot", "Er wollte beim Kartenspiel nicht aufstehen. Die Runde verlangte bald dasselbe. Der Ausgang des Spiels ist nicht bekannt."],
+	["1769", "Schachautomat besiegt Gegner", "Die Maschine spielte in Wien und später in ganz Europa. Dass ein Mensch darin saß, wurde als Betriebsgeheimnis behandelt."],
+	["1771", "Verkehrsunfall mit Dampfwagen", "In Paris fuhr das erste Automobil gegen eine Mauer. Die Geschwindigkeit betrug vier Kilometer pro Stunde. Schuldfrage offen."],
+	["1773", "Tee landet im Hafen von Boston", "342 Kisten gingen über Bord. Die Verantwortlichen waren verkleidet. Die Wassertemperatur ließ einen Aufguss nicht zu."],
+	["1774", "Roman beeinflusst Herrenmode", "Junge Leser tragen Blau mit gelber Weste. Der Autor aus Frankfurt nimmt später eine Stelle in Weimar an, Verwaltung."],
+	["1781", "Musiker entdeckt Planeten", "Er wollte ihn nach dem König nennen. Man entschied sich für Uranus. Der König kam für die Pension trotzdem auf."],
+	["1783", "Vulkan kühlt den Sommer", "In Island brach die Erde auf, in Europa zog trockener Nebel ein. Die Bauernregeln wurden vorläufig ausgesetzt."],
+	["1786", "Minister reist heimlich nach Italien", "Er fuhr um drei Uhr früh aus Karlsbad ab, ohne sich abzumelden. Der Urlaub dauerte knapp zwei Jahre, bei vollem Gehalt."],
+	["1790", "Komponist überzieht das Konto", "Er wohnte in Wien, verdiente gut und zog oft um. Seine Briefe enthalten schöne Grüße und Kontodaten."],
+	["1791", "Tor in Berlin eröffnet", "Eine Feier fand nicht statt, der König war verreist. Passieren durfte jeder. Durch die Mitte nur er."],
+	["1793", "Meter wird festgelegt", "Es ist der zehnmillionste Teil der Strecke vom Pol zum Äquator. Man vermaß sie sechs Jahre und lag 0,2 Millimeter daneben."],
+	["1793", "Woche hat jetzt zehn Tage", "Frankreich stellte auf das Dezimalsystem um. Zwischen zwei freien Tagen lagen neun Arbeitstage. Die Begeisterung hielt sich in Grenzen."],
+	["1801", "Zuckerfabrik nimmt Rüben an", "In Schlesien gewann man Zucker aus Runkelrüben. Den Rest nahmen die Zahnärzte zur Kenntnis."],
+	["1808", "Komponist gibt Vier-Stunden-Konzert", "Der Saal in Wien war ungeheizt. Zwei Sinfonien und ein Klavierkonzert kamen zur Uraufführung. Der Beifall wärmte etwas."],
+	["1810", "Konservendose patentiert", "Der Dosenöffner folgte 48 Jahre später. In der Zwischenzeit empfahl der Hersteller Hammer und Meißel."],
+	["1811", "Schneider fliegt über die Donau", "Der Versuch fand in Ulm vor dem König statt. Der Wind kam aus der falschen Richtung. Das Ziel war nicht das Wasser."],
+	["1812", "Brüder sammeln Hausmärchen", "Die Fußnoten waren umfangreich, der Absatz verhalten. In der zweiten Auflage wurden aus Müttern Stiefmütter."],
+	["1814", "Kongress in Wien tanzt", "Neun Monate wurde Europa neu geordnet. Die Protokolle erwähnen Karten, die Rechnungen erwähnen Champagner."],
+	["1816", "Jahr ohne Sommer", "Mancherorts lag im Juli Schnee. Eine Gruppe am Genfersee blieb im Haus und erfand Frankensteins Monster. Andere spielten Karten."],
+	["1817", "Beamter fährt Laufrad", "Von Mannheim aus brauchte er für 14 Kilometer eine Stunde. Auf Gehwegen wurde das Gerät noch im selben Jahr verboten."],
+	["1826", "Erste Fotografie belichtet acht Stunden", "Zu sehen sind Dächer. Das Motiv hatte stillgehalten."],
+	["1834", "Zollverein schafft Grenzen ab", "Bis dahin zahlte man von Königsberg nach Köln 18-mal Zoll. Die frei gewordenen Beamten führten eine Statistik darüber."],
+	["1840", "Briefmarke macht Absender zahlungspflichtig", "Vorher zahlte der Empfänger. Viele hatten den Brief angesehen, verstanden und zurückgegeben."],
+	["1848", "Parlament tagt in der Kirche", "In Frankfurt saßen vor allem Professoren und Juristen. Die Grundrechte wurden ein halbes Jahr beraten. Der König lehnte ab."],
+	["1851", "Weltausstellung im Glashaus", "Sechs Millionen kamen nach London. Am besten besucht waren die Toiletten, sie kosteten einen Penny."],
+	["1854", "Fahrstuhlseil vor Publikum gekappt", "Der Erfinder stand auf der Plattform. Die Bremse griff. Die Mieten in den oberen Stockwerken stiegen in den Folgejahren."],
+	["1855", "Litfaßsäule in Berlin aufgestellt", "Zuvor klebten Plakate überall. Seitdem kleben sie überall und an Säulen."],
+	["1861", "Lehrer führt Telefon vor", "Übertragen wurde der Satz: Das Pferd frisst keinen Gurkensalat. Eine Rückfrage war technisch noch nicht möglich."],
+	["1865", "Mönch zieht 28 000 Erbsenpflanzen", "Er erkannte die Regeln der Vererbung. Der Fachwelt teilte er es mit. Sie meldete sich 35 Jahre später."],
+	["1867", "Alaska für 7,2 Millionen Dollar verkauft", "In Amerika sprach man von einer teuren Kühltruhe. In Russland spricht man seit dem Goldfund nicht mehr darüber."],
+	["1871", "Reichsgründung in Frankreich", "Man versammelte sich in Versailles. Der neue Kaiser war verstimmt, es ging um eine Formulierung im Titel."],
+	["1872", "Postkarte setzt sich durch", "Bedenken gab es wegen der Dienstboten, sie könnten mitlesen. Das Problem wurde später auf alle ausgeweitet."],
+	["1873", "Hose mit Nieten patentiert", "Ein Franke aus Buttenheim lieferte den Stoff. Die Hosen sollten Goldgräber überdauern und haben es getan."],
+	["1879", "Elektrische Bahn fährt im Kreis", "Auf der Gewerbeausstellung in Berlin drehte sie vier Monate ihre Runden. Es gab kein Ziel und deshalb keine Verspätung."],
+	["1880", "Duden legt 27 000 Wörter fest", "Ein Gymnasialdirektor ordnete die Rechtschreibung. Seither ist sie einheitlich, abgesehen von den Schreibenden."],
+	["1883", "Orientexpress nach Konstantinopel", "Serviert wurden Austern, Wild und Champagner. Vor dem Ziel musste man zweimal umsteigen und aufs Schiff."],
+	["1884", "Weltzeit wird vereinbart", "In Washington teilte man die Erde in 24 Zonen. Frankreich enthielt sich und blieb bis 1911 neun Minuten voraus."],
+	["1886", "Apotheker mischt braune Limonade", "Sie sollte gegen Kopfschmerzen helfen. Im ersten Jahr verkaufte er neun Gläser am Tag und schrieb Verlust."],
+	["1886", "Märchenschloss öffnet für Besucher", "Der König hatte es für sich allein geplant und wollte dort niemanden sehen. Seither kommen über eine Million im Jahr."],
+	["1889", "Eiffelturm vorläufig genehmigt", "Nach 20 Jahren sollte er abgebaut werden. Künstler nannten ihn eine Straßenlaterne. Einer aß täglich darin, um ihn nicht zu sehen."],
+	["1889", "Rente ab 70 eingeführt", "Die mittlere Lebenserwartung lag deutlich darunter. Der Haushalt galt als solide finanziert."],
+	["1891", "Mann fliegt 25 Meter weit", "Er sprang bei Potsdam von einem Hügel. Die Landwirtschaft in der Umgebung zeigte sich interessiert."],
+	["1893", "Tüftler erfindet Reißverschluss", "Er sollte Schuhe schließen und klemmte. Auf der Weltausstellung wurden 20 Stück verkauft, alle an die Post."],
+	["1895", "Film zeigt einfahrenden Zug", "In Paris soll das Publikum erschrocken sein. Aus heutiger Sicht überrascht vor allem, dass er kam."],
+	["1897", "Kopfschmerztablette rein hergestellt", "In Elberfeld gelang die Synthese. Die Firmenleitung hatte zunächst Bedenken und Kopfschmerzen."],
+	["1900", "Zeppelin steigt über dem Bodensee", "18 Minuten blieb er in der Luft. Der Graf hatte sein Vermögen eingesetzt. Er sah von oben noch einmal danach."],
+	["1901", "Schwebebahn in Wuppertal", "Für Schienen am Boden war kein Platz. 1950 fuhr ein Elefant mit und stieg vorzeitig aus. Es ging ihm gut."],
+	["1903", "Teddybär kommt aus Giengen", "Ein Händler aus Amerika bestellte 3000 Stück. Vorher hatte die Firma einen Elefanten als Nadelkissen im Programm."],
+	["1905", "Patentbeamter ändert Raum und Zeit", "In Bern veröffentlichte er vier Arbeiten in einem Jahr, neben dem Dienst. Befördert wurde er im Folgejahr, zum Experten zweiter Klasse."],
+	["1908", "Hausfrau erfindet Kaffeefilter", "Sie nahm Löschpapier aus dem Schulheft ihres Sohnes. Über den Eintrag im Klassenbuch ist nichts bekannt."],
+	["1913", "Fließband verkürzt Bauzeit", "Ein Auto brauchte nun 93 Minuten statt zwölf Stunden. Man bekam es in jeder Farbe, die schwarz war."],
+	["1916", "Uhren werden im Sommer vorgestellt", "Das Reich wollte Kohle sparen. Ob es etwas gebracht hat, wird seitdem zweimal im Jahr besprochen."],
+	["1919", "Erstmals wählen auch Frauen", "82 Prozent gingen hin. Vor den Wahllokalen standen Schlangen. Die Herren hatten damit gerechnet, dass jemand fragt, wie es geht."],
+	["1922", "Gummibär in Bonn gegossen", "Das Startkapital war ein Sack Zucker. Ausgeliefert wurde mit dem Fahrrad, von der Ehefrau."],
+	["1923", "Rundfunk beginnt mit einem Cello", "Hörer mussten eine Genehmigung kaufen. Zum Start hatte das niemand getan. Die Sendung verlief ohne Beschwerden."],
+	["1924", "Erste Ampel in Berlin", "Ein Beamter saß darin und schaltete von Hand. Die Autofahrer sollen ihn gegrüßt haben, solange es grün war."],
+	["1925", "Stuhl aus Stahlrohr", "Der Entwurf kam von einer Schule, die kurz zuvor in Weimar gekündigt worden war. Man sitzt darin gut, sofern man nicht aufstehen möchte."],
+	["1882", "Strandkorb für eine Dame mit Rheuma", "Ein Rostocker Korbmacher baute ihn auf Bestellung. Bald wollten alle einen. Die Warteliste führt inzwischen die Kurverwaltung."],
+	["1949", "Currysauce in Berlin angerührt", "Eine Imbisswirtin mischte Tomatenmark mit Gewürzen. Hamburg erhebt ältere Ansprüche. Die Akten werden getrennt geführt."],
+	["1955", "Toast mit Ananas belegt", "Ein Fernsehkoch gab ihm den Namen einer Insel. Dort hat man davon bis heute nichts gehört."],
+	["1955", "Millionster Käfer ist vergoldet", "Die Stoßstange trug Strasssteine. Der Heckmotor blieb serienmäßig, die Heizung auch."],
+	["1955", "Abkommen mit Italien", "Deutschland hatte Arbeitskräfte gesucht. Dass Knoblauch, Espresso und gute Laune mitkamen, stand nicht im Vertrag."],
+	["1957", "Satellit piept 21 Tage lang", "Dann war die Batterie leer. Der Westen reagierte mit Bildungsreformen und neuen Kopfhörern."],
+	["1961", "Antibabypille auf Rezept", "In den ersten Jahren nur für verheiratete Frauen mit mehreren Kindern. Als Nebenwirkung wurde Selbstbestimmung beobachtet."],
+	["1962", "Band erhält Absage", "Gitarrengruppen seien nicht mehr gefragt, schrieb die Plattenfirma. In Hamburg spielten die vier inzwischen acht Stunden pro Nacht."],
+	["1963", "Butler stolpert über Tigerfell", "Die Aufzeichnung entstand in Hamburg, auf Englisch. In England wird sie kaum gezeigt. Man wundert sich dort höflich."],
+	["1967", "Farbfernsehen per Knopfdruck", "Der Vizekanzler drückte vor der Kamera. Das Bild wurde eine Sekunde zu früh bunt. Der Knopf war nicht angeschlossen."],
+	["1971", "Erste E-Mail verschickt", "Der Absender schrieb an sich selbst. Den Inhalt hat er vergessen. Eine Antwort war nicht erforderlich."],
+	["1972", "Döner in Berlin im Fladenbrot", "Mehrere Betreiber geben an, der erste gewesen zu sein. Einig ist man sich über die Frage nach der Schärfe."],
+	["1973", "Sonntags ohne Auto", "Das Benzin war knapp, die Autobahn leer. Familien gingen darauf spazieren. Ein Stau wurde an mehreren Raststätten vermisst."],
+	["1977", "Schallplatte ins All geschickt", "An Bord sind Grüße in 55 Sprachen und Musik. Ein Gerät zum Abspielen wurde skizziert. Der Finder braucht etwas Geschick."],
+	["1980", "Würfel mit 43 Trillionen Stellungen", "Eine davon ist richtig. Im Handel stiegen gleichzeitig die Verkäufe von Schraubenziehern und Aufklebern."],
+	["1968", "Erster Geldautomat in Tübingen", "Tausend ausgewählte Kunden erhielten einen Tresorschlüssel. Höchstens 400 Mark gab er her, die Schlange davor kam später."],
+	["1983", "Falsche Tagebücher teuer gekauft", "Ein Magazin zahlte neun Millionen Mark. Der Verfasser schrieb schneller, als man lesen konnte. Die Initialen auf dem Deckel stimmten nicht."],
+	["1985", "Neues Rezept, alte Limonade", "Nach 79 Tagen kehrte der Hersteller zum Original zurück. In Tests hatte die neue gewonnen, bei denen, die sie nicht wollten."],
+	["1985", "Siebzehnjähriger gewinnt in Wimbledon", "Danach waren in Deutschland alle Tennisplätze belegt. Hechtrollen auf Asche wurden ärztlich dokumentiert."],
+	["1989", "Trabant auf der Autobahn", "Wartezeit bei Bestellung: 13 Jahre. Viele trafen ihren Wagen kurz vor der Einheit und fuhren damit zum Autohändler."],
+	["1990", "Fünf neue Länder, zwei Sandmänner", "Beide Verwaltungen wurden zusammengelegt. Übernommen hat man in diesem Fall den aus dem Osten."],
+	["1990", "Zwei plus vier ergibt eins", "Die Verträge zur Einheit umfassten rund 1000 Seiten. Der grüne Pfeil an der Ampel steht auf einer davon."],
+	["1991", "Berlin wird wieder Regierungssitz", "Der Umzug war knapp beschlossen und dauerte acht Jahre. In Bonn blieb zur Sicherheit etwa die Hälfte der Schreibtische."],
+	["1993", "Postleitzahl bekommt fünfte Ziffer", "Eine gezeichnete Hand erklärte im Fernsehen die Umstellung. Sie war bald bekannter als die meisten Minister."],
+	["1994", "Kanaltunnel verbindet Insel mit Festland", "50 Kilometer, davon 38 unter Wasser. Beide Seiten begrüßten die Nähe und bauten Schalter für die Kontrolle."],
+	["1995", "Reichstag wird eingepackt", "Fünf Millionen kamen, um das Gebäude nicht zu sehen. Die Abgeordneten hatten vorher 70 Minuten darüber beraten."],
+	["1996", "Schaf aus dem Labor", "Es war die Kopie eines anderen Schafs. Die übrige Herde konnte keinen Unterschied feststellen."],
+	["1997", "Schachweltmeister verliert gegen Schrank", "Der Computer wog 1,4 Tonnen. Der Mensch forderte eine Revanche. Der Schrank wurde abgebaut."],
+	["1997", "Kleinwagen kippt beim Elchtest", "Geprüft hatte eine schwedische Zeitschrift. Der Hersteller besserte nach. Der Elch war nicht beteiligt."],
+	["1997", "Ruck soll durch Deutschland gehen", "Der Bundespräsident hatte ihn in einem Hotel angekündigt. Seismologen konnten ihn bisher nicht eindeutig zuordnen."],
+	["1998", "Suchmaschine startet in Garage", "Die Vermieterin nahm 1700 Dollar im Monat. Sie arbeitete später dort. Die Garage ist inzwischen auffindbar."],
+	["1999", "Sonnenfinsternis über Stuttgart", "Millionen hatten Brillen gekauft. Pünktlich um 12:33 Uhr schob sich eine Wolke davor. Dunkel wurde es trotzdem."],
+	["1999", "Toaster ist nicht betroffen", "Vor dem Jahreswechsel prüften Firmen alle Geräte auf den Datumsfehler. Die Teeküche erhielt einen eigenen Bericht."],
+]
+
 ## [headline, story]: always true, in every year
 const LIFE := [
 	["Bahn führt neue Pünktlichkeit ein", "Als pünktlich gilt künftig jeder Zug, der noch am selben Tag kommt."],
@@ -328,6 +480,9 @@ const LIFE := [
 	["Alkoholfreies Fass angestochen", "Der Bürgermeister brauchte zwei Schläge, die Gäste etwas Zeit."],
 	["Streit um das Wort für Brötchen", "Semmel, Schrippe, Weck: Drei Verletzte im Stolz. Der Bäcker verkauft jetzt nach Nummern."],
 ]
+
+## These wait for their months.
+const SEASON := {"Weihnachtsbaum doch zu groß": [12], "Silvester: Raclette siegt erneut": [12, 1], "Erste Lebkuchen im Regal": [8, 9], "Spargelzeit: Land stellt Politik ein": [4, 5, 6], "Laubbläser um 7 Uhr": [10, 11], "Mann grillt bei zwei Grad": [1, 2, 11, 12], "Handtuch seit 5 Uhr auf der Liege": [6, 7, 8], "Freibad feiert Besucherrekord": [6, 7, 8], "Alkoholfreies Fass angestochen": [9, 10], "Verschenke Zucchini": [7, 8, 9], "Marmelade, 80 Gläser": [6, 7, 8]}
 
 ## [headline, story]: small ads
 const ADS := [
@@ -420,7 +575,7 @@ const MIX := [
 		["ein Logo", "ein Foto mit Helm", "die Gründung einer Kommission", "eine Dienstreise nach Mallorca", "ein neuer Bürostuhl", "eine Hymne", "das Verlegen der Brille"],
 		["Donnerstag", "nach dem Mittagessen", "das Jahresende", "den ersten Skandal", "vorgestern"]]],
 	["next", "Studie: {0} macht glücklich", "Untersucht wurden {1}. Bezahlt hat die Studie {2}.", [
-		["Kartoffelsalat", "Schweigen", "Zuspätkommen", "Nichtstun", "Streicheln von Topfpflanzen", "Barfußlaufen", "Bügeln", "Seufzen", "Umwege fahren", "Kuchen vor zehn Uhr", "Absagen", "Fensterputzen", "Schimpfen"],
+		["Kartoffelsalat", "Schweigen", "Zuspätkommen", "Nichtstun", "Topfpflanzenstreicheln", "Barfußlaufen", "Bügeln", "Seufzen", "Umwege fahren", "Kuchen vor zehn Uhr", "Absagen", "Fensterputzen", "Schimpfen"],
 		["neun Freiwillige und ein Dackel", "alle, die gerade da waren", "zwei Zwillinge", "400 Roboter", "der Professor und seine Mutter", "Menschen, die ohnehin glücklich waren", "Leute im Stau", "drei Generationen Müller", "Personen ohne Handyempfang"],
 		["der Verband der Kartoffeln", "niemand, das erklärt einiges", "ein Hersteller von Hängematten", "die Schwester des Autors", "das Ministerium für gute Laune", "ein anonymer Kuchen", "der Steuerzahler, er weiß es nur nicht"]]],
 	["next", "Neu im Handel: {0}", "Kostet {1} und {2}.", [
@@ -443,7 +598,7 @@ const MIX := [
 		["Dunkelkochen", "Waldbaden im Treppenhaus", "Kaltgrillen", "Digitalfasten per App", "Barfußbügeln", "Steinestreicheln", "Schnellschlafen", "Alleinpolonaise", "Luftkaffee", "Extremsitzen", "Gurkenflüstern"],
 		["beim zweiten Mal", "vor Zuschauern", "ohne jedes Ergebnis", "auf Fotos", "bei Neumond", "nach dem dritten Kurs für 400 Euro", "die Hersteller"],
 		["zu Suppe", "erst einmal zum Sitzen", "ab, machen aber heimlich mit", "zu gar nichts, sie hatten Mittagspause", "zu festem Schuhwerk"]]],
-	["life", "Streit um {0} beigelegt", "Nach {1} einigte man sich auf {2}. Der Nächste liegt schon vor.", [
+	["life", "Streit um {0} beigelegt", "Nach {1} einigte man sich auf {2}. Der nächste liegt schon vor.", [
 		["den Parkplatz", "die Hecke", "das letzte Stück Kuchen", "die Fernbedienung", "den Grill auf dem Balkon", "die Mülltonne", "das Fenster im Büro", "den Hausflur", "die Armlehne im Kino", "das WLAN-Passwort", "die Heizung"],
 		["zwölf Jahren", "drei Anwälten", "einem sehr langen Blick", "einer Mediation mit Handpuppen", "acht Gutachten", "zwei Kreuzfahrten", "einer Runde Schnaps"],
 		["eisiges Grüßen", "eine Skizze mit Uhrzeiten", "den Hund als Zeugen", "Halbe-halbe, aber ungern", "das Gegenteil"]]],
@@ -460,7 +615,7 @@ const WORD := [["Dauer", "Rest", "Not", "Schnell", "Wunsch", "Schein", "Zukunfts
 
 ## What comes back every year or every few years, with numbers that grow along. For any year after 2026.
 static func _yearly(s: Sim, year: int, mo: int) -> Array:
-	var h := absi(hash("jahr%d" % year + s.title)); var ago := year - 2026; var place := 17 + h % 9
+	var h := _roll(s, "year%d" % year, 5040); var ago := year - 2026; var place := 17 + h % 9
 	match mo:
 		1: return [["next", "Rente jetzt mit %d" % (67 + ago / 4), "Wer früher gehen will, braucht ein Attest von den Eltern.", ""]]
 		2: return [["next", "Winterspiele %d eröffnet" % year, ["Schnee kommt per Spedition. Der Fahrer gewinnt Bronze.", "Gerodelt wird auf Sand, gejubelt in Handschuhen.", "Der Skisprung findet drinnen statt. Die Decke hält, bisher."][h % 3], ""]] if year % 4 == 2 else []
@@ -474,48 +629,72 @@ static func _yearly(s: Sim, year: int, mo: int) -> Array:
 		12: return [["next", "Wort des Jahres: %s%s" % [WORD[0][year * 5 % 13], WORD[1][year * 3 % 11]], "Niemand hat es je benutzt. Die Jury ist sich deshalb sehr sicher.", ""]]
 	return []
 
+## A number that only this city, this month and this question give: every game is different, and a loaded one goes on the same.
+static func _roll(s: Sim, what: String, n: int) -> int: return absi(hash([s.press, what])) % n
+static func _step(s: Sim, what: String, n: int) -> int: # shares no divisor with n, so stepping by it visits everything once
+	var k := 1 + _roll(s, what, n - 1)
+	while _gcd(k, n) > 1: k = k % (n - 1) + 1
+	return k
+static func _gcd(a: int, b: int) -> int: return a if b == 0 else _gcd(b, a % b)
+
 ## Something new from the building blocks. The count of months decides, so nothing has to be remembered.
 static func _mix(s: Sim, small: bool) -> Array:
-	var list := MIX.filter(func(q): return (q[0] != "next") == small); var m := s.month(); var q: Array = list[m % list.size()]; var turn := m / list.size(); var own := absi(hash(s.title + str(s.start))); var words := []
-	for part in q[3]: words.append(part[(turn + own) % part.size()]); own /= 7
+	var list := MIX.filter(func(q): return (q[0] != "next") == small); var m := s.month(); var n := list.size(); var turn := m / n; var words := []
+	var q: Array = list[(m % n * _step(s, "row%d" % turn, n) + _roll(s, "from%d" % turn, n)) % n]
+	for part in q[3]: var c: int = part.size(); words.append(part[(turn * _step(s, part[0], c) + _roll(s, part[1], c)) % c])
 	return [q[0], q[1].format(words), q[2].format(words), ""]
 
-const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt"}
+const NAMES := {"world": "Aus aller Welt", "archive": "Aus dem Archiv", "past": "Vor langer Zeit", "history": "Aus der Geschichte", "life": "Gesellschaft", "ad": "Kleinanzeigen", "next": "Aus aller Welt"}
 
-## The two satirical pieces of one issue: something from the big world, and something small. It never runs dry.
+static func _plain(list: Array, kind: String, mo := 0) -> Array: return list.filter(func(q): return not mo or mo in SEASON.get(q[0], [mo])).map(func(q): return [kind, q[0], q[1], ""])
+static func _old_days() -> Array: return HISTORY.map(func(q): return ["history", q[1], q[2], q[0]])
+static func _one_of(s: Sim, what: String, weights: Dictionary) -> String:
+	var sum := 0; for k in weights: sum += weights[k]
+	var r := _roll(s, what + str(s.month()), sum)
+	for k in weights:
+		r -= weights[k]
+		if r < 0: return k
+	return ""
+
+## The two satirical pieces of one issue: something from the big world or from history, and something small. It never runs dry.
 static func pages(s: Sim) -> Array:
-	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []
+	var m := s.month(); var year := 2000 + m / 12; var mo := m % 12 + 1; var late := year > 2026; var out := []; var luck := _roll(s, "luck%d" % m, 100)
 	var now := WORLD.filter(func(q): return q[0] == year and q[1] == mo).map(func(q): return ["world", q[2], q[3], ""])
 	var cal := _yearly(s, year, mo) if late else []
-	if now: out.append_array(now.slice(0, 2))
-	elif cal and (mo in [2, 6, 9] or (year + mo / 2) % 3 == 0): out.append(cal[0])
+	if now and luck < 70: # not every game tells the same years
+		if now.size() > 1 and luck % 3: now = [now[luck % 2]]
+		out.append_array(now)
+	elif cal and (mo in [2, 6, 9] or (year + _roll(s, "cal%d" % mo, 3)) % 3 == 0): out.append(cal[0])
 	else:
-		var old := WORLD.filter(func(q): return q[0] <= year - 5 and q[1] == mo).map(func(q): return ["archive", q[2], q[3], "%s %d, vor %d Jahren" % [MONTHS[mo - 1], q[0], year - q[0]]])
-		var far := PAST.filter(func(q): return q[0] == mo).map(func(q): return ["past", q[2], q[3], "%s im Jahr %d" % [MONTHS[mo - 1], q[1]]])
-		var next := NEXT.map(func(q): return ["next", q[0], q[1], ""]) if late else []
-		var kinds := [far, next, old].filter(func(k): return k.size() > 0); var turn := (year * 5 + mo) % (kinds.size() + (4 if late else 0)) # late: four of seven are brand new
-		if turn >= kinds.size(): out.append(_mix(s, false))
-		else:
-			out.append(_pick(s, kinds[turn]))
-			if m - s.printed.get("~" + out[0][1], -99) < 36: # a small choice for this month: rather print something fresh
-				out = [_pick(s, far + next + old)]
-				if m - s.printed.get("~" + out[0][1], -99) < 36: out = [_pick(s, ADS.map(func(q): return ["ad", q[0], q[1], ""]))]; m += int(m % 3 == 0)
-	if out.size() < 2 and late and (year + mo) % 2: out.append(_mix(s, true))
-	if out.size() < 2: out.append(_pick(s, ADS.map(func(q): return ["ad", q[0], q[1], ""]) if m % 3 == 0 else LIFE.map(func(q): return ["life", q[0], q[1], ""])))
+		var kind := _one_of(s, "big", {"mix": 40, "history": 30, "archive": 10, "past": 10, "next": 10} if late else {"history": 60, "past": 25, "archive": 15}); var list := []
+		match kind:
+			"mix": out.append(_mix(s, false))
+			"archive": list = WORLD.filter(func(q): return q[0] <= year - 5 and q[1] == mo).map(func(q): return ["archive", q[2], q[3], "%s %d, vor %d Jahren" % [MONTHS[mo - 1], q[0], year - q[0]]])
+			"past": list = PAST.filter(func(q): return q[0] == mo).map(func(q): return ["past", q[2], q[3], "%s im Jahr %d" % [MONTHS[mo - 1], q[1]]])
+			"next": list = _plain(NEXT, "next")
+		if out.is_empty():
+			list = list.filter(func(q): return m - s.printed.get("~" + q[1], -999) >= 60) # few pieces for this month: do not wear them out
+			out.append(_pick(s, list if list else _old_days()))
+	if out.size() < 2:
+		match _one_of(s, "small", {"mix": 40, "life": 30, "ad": 15, "history": 15} if late else {"life": 50, "ad": 30, "history": 20}):
+			"mix": out.append(_mix(s, true))
+			"life": out.append(_pick(s, _plain(LIFE, "life", mo)))
+			"ad": out.append(_pick(s, _plain(ADS, "ad", mo)))
+			"history": out.append(_pick(s, _old_days().filter(func(q): return q[1] != out[0][1])))
 	var news := []; var fixed := {}; for l in [WORLD, PAST]: for q in l: fixed[q[2]] = true
 	for l in [LIFE, ADS, NEXT]: for q in l: fixed[q[0]] = true
+	for q in HISTORY: fixed[q[1]] = true
 	for q in out:
-		if fixed.has(q[1]): s.printed["~" + q[1]] = s.month() # the endless ones need no memory, so a save never grows
+		if fixed.has(q[1]): s.printed["~" + q[1]] = m # the endless ones need no memory, so a save never grows
 		news.append({"head": q[1], "text": q[2].replace("%s", _name(s, q[1])), "cell": -1, "part": NAMES[q[0]] + ("  ·  " + q[3] if q[3] else "")})
 	return news
 
-## The piece that was printed longest ago; new ones first, in an order that differs from city to city.
+## Never printed comes first; after that one of the older half, so that the second round has another order than the first.
 ## It must not touch the dice of the simulation, so a hash decides.
 static func _pick(s: Sim, list: Array) -> Array:
-	var best: Array = list[0]; var low := INF
-	for q in list:
-		var v: float = s.printed.get("~" + q[1], -99999) + absi(hash(q[1] + s.title + str(s.start))) % 1000 / 1000.0
-		if v < low: low = v; best = q
-	return best
+	var age := func(q: Array) -> int: return s.printed.get("~" + q[1], -1)
+	var some := list.filter(func(q): return age.call(q) < 0)
+	if some.is_empty(): some = list.duplicate(); some.sort_custom(func(x, y): return age.call(x) < age.call(y)); some = some.slice(0, maxi(1, some.size() / 2))
+	return some[_roll(s, "%s%d" % [list[0][0], s.month()], some.size())]
 static func _name(s: Sim, seed_: String) -> String:
-	var h := absi(hash(seed_ + s.title + str(s.month()))); return "%s %s" % [Life.FIRST[h % Life.FIRST.size()], Life.LAST[h / 97 % Life.LAST.size()]]
+	var h := _roll(s, seed_ + str(s.month()), 1 << 40); return "%s %s" % [Life.FIRST[h % Life.FIRST.size()], Life.LAST[h / 97 % Life.LAST.size()]]

@@ -269,12 +269,14 @@ var party := {} ## {kind, cell, left}
 var deeds := {} ## what the mayor did this month, for the newspaper
 var printed := {}
 var papers := []
+var press := 0 ## what makes the newspaper of this city its own
 var last_bridge := -1
 var album := [] ## {day, people, jpg}, pictures for the time lapse
 
 func _init(map := {}, seed_ := 0) -> void:
 	if seed_: rng.seed = seed_
 	else: rng.randomize()
+	press = absi(rng.seed) % 1000000007 + 1
 	_fit(map.get("size", 128))
 	for arr in [tile, zone, stage, state, level, district, traffic, land]: arr.resize(N * N)
 	anchor.resize(N * N); anchor.fill(-1); start = at(84, 88)
@@ -2152,7 +2154,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "papers", "press", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	while _part: tick_some() # a day under way ends first
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -2167,9 +2169,10 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
-	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
+	if not press: press = absi(hash(title + str(start))) | 1 # before 0.21.2
 	if d.tax.size() < 4: # before 0.12: every density was free, tall shops were offices
 		opened = {}; tax.append(tax[1]); demand.append(0.0); units.append(0); units_relief.append(0); caps.append(1000)
 		for i in N * N: zone[i] = OLD_ZONES.get(zone[i], zone[i]); if zone[i]: opened[zone[i]] = true

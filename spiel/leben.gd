@@ -185,4 +185,4 @@ static func print_paper(s: Sim) -> void:
 	if all and all[0][1] > 7: s.say("paper", "Skyline Kurier: " + news[0].head, news[0].cell, 3)
 	news.append_array(Kurier.pages(s))
 	for q in news: if q.get("part", "") == Kurier.NAMES.world: s.say("paper", "Skyline Kurier: " + q.head, -1, 6)
-	if news: s.papers.push_front({"month": s.month(), "news": news}); s.papers = s.papers.slice(0, 8)
+	if news: s.papers.push_front({"month": s.month(), "news": news}); s.papers = s.papers.slice(0, 24)

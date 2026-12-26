@@ -4,7 +4,7 @@ var bad := 0
 func check(name: String, ok: bool, info = "") -> void:
 	print("%s %s %s" % ["PASS" if ok else "FAIL", name, info]); if not ok: bad += 1
 func flat(size := 128) -> Sim:
-	var s := Sim.new(MapMaker.make("plain", 5, 0, 0, 0, size), 5); s.money = 900000; s.all_unlocked = true; s.disasters = false; return s
+	seed(5); var s := Sim.new(MapMaker.make("plain", 5, 0, 0, 0, size), 5); s.money = 900000; s.all_unlocked = true; s.disasters = false; return s
 func put(s: Sim, t: String, a: int, b: int, c := -1, d := -1, o := {}) -> Dictionary:
 	var p := s.plan(t, Sim.at(a, b), Sim.at(a if c < 0 else c, b if c < 0 else d), o); p.done = s.apply(p); return p
 func months(s: Sim, n: int) -> void: for i in n * 25: s.tick()

@@ -5,6 +5,23 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.21.2 - 26.12.2026: Jede Zeitung ist anders
+
+### Neu
+- Aus der Geschichte: 148 trockene Meldungen von der Cheops-Pyramide bis zum Datumsfehler 1999
+- Jede Stadt bekommt ihr eigenes Los. Zwei Spiele auf derselben Karte lesen verschiedene Zeitungen, ein geladenes Spiel bleibt sich treu
+- Die Zeitung hebt 24 statt 8 Ausgaben auf
+
+### Besser
+- Nicht jedes Spiel erzählt dieselben Jahre: Ein Teil der Weltmeldungen weicht der Geschichte
+- Nach der ersten Runde kommen die Meldungen in neuer Reihenfolge
+- Weihnachtsbaum, Spargel und Freibad erscheinen nur in ihrer Jahreszeit
+- Bei hohem Tempo meldet sich die Zeitung höchstens alle 20 Sekunden mit einer Sprechblase
+
+### Geprüft
+- Drei Spiele über 100 Jahre verglichen, dazu 1.000 Jahre am Stück
+- Ein schwankender Test zur Bodenwert-Regel hat jetzt einen festen Startwert
+
 ## 0.21.1 - 26.12.2026: Zeitung für immer
 
 ### Neu

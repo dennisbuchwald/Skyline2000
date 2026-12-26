@@ -92,7 +92,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Müllabfuhr:** Ab 1.500 Einwohnern braucht die Stadt eine Deponie oder eine Müllverbrennung. Die Ansicht Müll zeigt in Rot und Grün, wo er liegen bleibt. *(0.14.0)*
 - **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
 - **Wahrzeichen:** 14 berühmte Bauwerke aus Europa. Ein Ziel schaltet jedes frei, Geld baut es, und die ganze Stadt hat etwas davon. *(0.20.0)*
-- **Satire in der Zeitung:** 383 Meldungen über echte Ereignisse, Jahrestage, Alltag und Zukunft, passend zu Monat und Jahr. Ab 2027 kommen laufend neu erfundene dazu, ohne Ende. *(0.21.0, 0.21.1)*
+- **Satire in der Zeitung:** 531 Meldungen über echte Ereignisse, Jahrestage, Alltag und Zukunft, passend zu Monat und Jahr. Ab 2027 kommen laufend neu erfundene dazu, ohne Ende. Jedes Spiel liest eine andere Zeitung. *(0.21.0 bis 0.21.2)*
 - **Sammelalbum:** Zeigt jedes Ziel mit Fortschritt und belohnt 5, 10 und 14 Wahrzeichen. *(0.20.0)*
 - **Beliebig viele Nachbarn:** Jede Straße über den Kartenrand führt zu einer eigenen Nachbarstadt mit eigenem Vertrag. *(0.15.0)*
 
