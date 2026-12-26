@@ -249,7 +249,7 @@ func watch() -> void: # new buildings on the screen
 	for o in s.fresh: if near and s.anchor[o] == o and growing.size() < 26 and r.has_point(m.pos_i(o, s.side(o))) and m.art.has(name_of(o)): growing[o] = 0.0
 	if _van < 0 and near and not m.view: for o in s.fresh: if s.anchor[o] == o and s.stage[o] and s.kind(o) == 0: _van = randf_range(9, 20); m.street.moving_van(o); break
 	s.fresh.clear()
-func name_of(o: int) -> String: return ("u%d" if m.sim.level[o] else "b%d") % m.sim.tile[o]
+func name_of(o: int) -> String: return m.home(o)
 func _grow(dt: float) -> void:
 	for k in by_k: m.live[k].queue_redraw()
 	by_k = {}

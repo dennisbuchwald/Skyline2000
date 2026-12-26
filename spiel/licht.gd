@@ -73,7 +73,7 @@ func _draw_bed() -> void:
 				var o := s.anchor[i]; var name_ := ""
 				if o >= 0:
 					if seen.has(o) or s.state[o] == Sim.BUILDING and false: continue
-					seen[o] = true; name_ = ("u%d" if s.level[o] else "b%d") % s.tile[o]
+					seen[o] = true; name_ = m.home(o)
 				elif Sim.is_tree(t): o = i; name_ = "t%d_%d" % [t - 5, (i * 7) % 4]
 				elif t == Sim.PARK: o = i; name_ = "b13"
 				else: continue

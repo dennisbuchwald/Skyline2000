@@ -5,6 +5,13 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.19.0 - 26.12.2026: Neue Siedlungen
+
+### Neu
+- Zwölf neue Einfamilienhäuser: Bungalows, Doppelhäuser, Reihenhäuser, eine Villa, ein Holzhaus und moderne Häuser. Drei der bisherigen bleiben dabei
+- Die Häuser richten sich nach der Straße aus, soweit man ihre Vorderseite sehen kann. Nachbarn sehen verschieden aus, Reihenhäuser stehen in Reihen
+- Bestehende Städte bekommen die neuen Häuser sofort. An den Regeln ändert sich nichts, die klassische Grafik bleibt wie sie war
+
 ## 0.18.0 - 26.12.2026: Zufriedenheit zählt
 
 ### Besser

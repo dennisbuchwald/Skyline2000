@@ -10,9 +10,9 @@ Deine Bürger ziehen ein, werden älter und sagen dir ehrlich, was sie stört. S
 
 Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und die Frage: Was baust du zuerst?
 
-![Eine Stadt in Skyline 2000](docs/stadt-0.16.0.jpg)
+![Eine Stadt in Skyline 2000](docs/stadt-0.19.0.jpg)
 
-**Stand:** Version 0.18.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Version 0.19.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Starten
 
@@ -47,11 +47,13 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 
 **Was ist neu gegenüber dem Klassiker?** Alle Unterschiede stehen in der [Funktionsliste](docs/funktionen.md).
 
-![Das Startmenü](docs/start-0.16.0.jpg)
+![Das Startmenü](docs/start-0.19.0.jpg)
 
-![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.16.0.jpg)
+![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.19.0.jpg)
 
-![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.16.0.jpg)
+![Bürger zeigen, was sie von einem neuen Gebäude halten](docs/smileys-0.19.0.jpg)
+
+![Eine Siedlung aus Einfamilienhäusern](docs/siedlung-0.19.0.jpg)
 
 ## Tasten
 

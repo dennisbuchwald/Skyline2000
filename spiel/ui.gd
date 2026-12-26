@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "paper", "f
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.18.0"
+const VERSION := "0.19.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -869,8 +869,8 @@ func _info(v: VBoxContainer, s: Sim) -> void:
 	elif t == Sim.LINE: name_ = "Stromleitung"
 	elif Sim.is_tree(t): name_ = "Bäume"
 	_title(v, name_)
-	if s.anchor[i] == i and main.art.has(("u%d" if s.level[i] else "b%d") % t):
-		var r := TextureRect.new(); r.texture = thumb(("u%d" if s.level[i] else "b%d") % t); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.custom_minimum_size = Vector2(270, 130); v.add_child(r)
+	if s.anchor[i] == i and main.art.has(main.home(i)):
+		var r := TextureRect.new(); r.texture = thumb(main.home(i)); r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; r.custom_minimum_size = Vector2(270, 130); v.add_child(r)
 	if s.stage[i]: _row(v, "Zustand", ["Bewohnt" if s.kind(i) == 0 else "In Betrieb", "Baustelle", "Steht leer"][s.state[i]]); _row(v, "Einwohner" if s.kind(i) == 0 else "Arbeitsplätze", str(s.crowd(i) * 10 if s.state[i] == Sim.OK else 0))
 	if s.stage[i]: _row(v, "Braucht Strom", "%d Einheiten" % (Sim.NEED[s.stage[i]] * s.side(i) ** 2))
 	if k and Sim.THINGS[k].has("power"): _row(v, "Leistung", "%d Einheiten" % s.supply(i))

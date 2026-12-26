@@ -425,9 +425,26 @@ func _plinth(l: Layer, i: int, s: int) -> void:
 func _corner_height(j: int, u: int, v: int) -> float:
 	var c := sim.corners_of(j); return c[0] if not u and not v else c[1] if u and not v else c[2] if u and v else c[3]
 
+## Light homes: which house stands here and which way it looks. The rules know one kind, the picture follows the street, and neighbours differ.
+const MIX := ["lh1", "lh5", "b112", "lh9", "lh3", "lh6", "lh10", "lh11", "b113", "lh5", "lh2", "lh9", "lh1", "lh7", "b114", "lh3", "lh8"]
+var homes := {} ## cell -> picture, so that a house does not turn when a street is built beside it
+func _front(i: int) -> bool: # true = towards the right
+	for d in range(1, 4):
+		for e in [[0, d, false], [d, 0, true], [0, -d, false], [-d, 0, true]]:
+			var j := Sim.at(i / N + e[0], i % N + e[1]); if j >= 0 and Sim.is_road(sim.tile[j]): return e[2]
+	return false
+func home(i: int) -> String: ## the picture of any building
+	var t: int = sim.tile[i]
+	if not fine or t < 112 or t > 123 or sim.zone[i] != 1: return ("u%d" if sim.level[i] else "b%d") % t
+	if not homes.has(i):
+		var a := i / N; var b := i % N; var right := _front(i); var row := hash([(b if right else a) / 3, a if right else b, right]) % 100 # three cells along the street
+		var n: String = "lh4" if row < 9 else "lh12" if row < 14 else MIX[posmod(a * 4 + b * 7 + hash([a / 5, b / 5]) % 17, 17)]
+		homes[i] = n.replace("lh", "lg") if right else n
+	return homes[i]
+
 func _draw_building(l: Layer, i: int, s: int, k: int) -> void:
 	_plinth(l, i, s)
-	var p := pos_i(i, s); var n := ("u%d" if sim.level[i] else "b%d") % sim.tile[i]
+	var p := pos_i(i, s); var n := home(i)
 	if more.growing.has(i): return # it rises in the layer above
 	sprite(l, n, p, Color(.45, .43, .42) if sim.state[i] == Sim.ABANDONED and s == 1 else Color.WHITE)
 	if sim.trash[i] >= 50 and sim.state[i] != Sim.BUILDING:
@@ -743,7 +760,7 @@ func _draw_fx(l: Layer) -> void:
 func redraw_all() -> void:
 	if N != Sim.N or not earth: _stack()
 	if sim.goals_dirty: sim._find_goals() # which streets are open where, parked cars need it
-	sim.changed.clear(); stale.clear(); stale_ground.clear(); _dark_part = 0; hung.resize(N * N); empty_lot.resize(N * N); sim.find_exits(); earth.show_city(sim); light.ground(); light.all(); _find_decks(); _paint(); top.queue_redraw()
+	homes.clear(); sim.changed.clear(); stale.clear(); stale_ground.clear(); _dark_part = 0; hung.resize(N * N); empty_lot.resize(N * N); sim.find_exits(); earth.show_city(sim); light.ground(); light.all(); _find_decks(); _paint(); top.queue_redraw()
 	_mass = 2; _hole_view = Rect2()
 	for l in fixed + laid_all + decks: l.queue_redraw()
 	for i in N * N: hung[i] = _piece_of(i); empty_lot[i] = 1 if sim.zone[i] and sim.anchor[i] < 0 else 0
@@ -762,7 +779,7 @@ func _redraw_changed() -> void:
 				var j := Sim.step(i, d)
 				while j >= 0 and sim.wet[j] and sim.tile[j] and not sim.changed.has(j): sim.changed[j] = true; j = Sim.step(j, d)
 	for i in sim.changed:
-		light.touch(i)
+		homes.erase(i); light.touch(i)
 		var part: int = i / N / CHUNK * (N / CHUNK) + i % N / CHUNK; var bare := 1 if sim.zone[i] and sim.anchor[i] < 0 else 0; var was := hung[i]; hung[i] = _piece_of(i)
 		if not sim.changed[i]: # one house: only the pieces it left and came to
 			if empty_lot[i] != bare: stale_ground[part] = true
