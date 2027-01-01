@@ -1,11 +1,11 @@
-"""European landmarks, b260 to b274 in the shared set: BILD=1 (or DATEN=1) blender -b --python wahrzeichen.py -- OUT all SAMPLES SHARD SHARDS"""
+"""European landmarks, b260 to b278 in the shared set: BILD=1 (or DATEN=1) blender -b --python wahrzeichen.py -- OUT all SAMPLES SHARD SHARDS"""
 import sys, os; sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from neu import *
 import neu, tuerme
 from tuerme import skin, grid
 C, S, T, P = math.cos, math.sin, math.tau, math.pi
 def mats():
-    F = fine; F('domstein', (.2,.185,.165), r=.92, var=.3, scale=14); F('blei', (.25,.3,.29), r=.55, var=.16, scale=12); F('eiffel', (.3,.17,.085), r=.6, var=.06, bev=0, ao=.5); F('chrom', (.72,.75,.78), r=.16, m=.85, var=.02, bev=0, ao=.3); F('travert', (.68,.54,.36), 'pave', .9, var=.16, scale=10); F('marmor', (.84,.81,.73), r=.6, var=.05, ao=.6)
+    F = fine; F('rosa', (.86,.52,.5), r=.85, var=.05, scale=18); F('lade', (.5,.62,.72), r=.6, var=.05); F('schieferd', (.1,.085,.085), 'pave', .8, var=.25, scale=22); F('magno', (.95,.55,.68), r=.7, var=.1); F('bruch', (.42,.36,.28), r=.95, var=.35, scale=16); F('mrot', (.82,.025,.014), r=.4); F('mpink', (1.0,.045,.16), r=.4); F('mmag', (1.0,.08,.72), r=.4); F('mvio', (.21,.095,1.0), r=.4); F('mblau', (0,.445,1.0), r=.4); F('domstein', (.2,.185,.165), r=.92, var=.3, scale=14); F('blei', (.25,.3,.29), r=.55, var=.16, scale=12); F('eiffel', (.3,.17,.085), r=.6, var=.06, bev=0, ao=.5); F('chrom', (.72,.75,.78), r=.16, m=.85, var=.02, bev=0, ao=.3); F('travert', (.68,.54,.36), 'pave', .9, var=.16, scale=10); F('marmor', (.84,.81,.73), r=.6, var=.05, ao=.6)
     F('sandhell', (.72,.6,.42), 'pave', .85, var=.1, scale=16); F('fels', (.36,.34,.3), r=.95, var=.35, scale=6); F('schloss', (.82,.8,.74), r=.8, var=.06); F('blauschiefer', (.12,.17,.26), r=.7, var=.2, scale=18); F('patina', (.2,.46,.38), r=.6, var=.15); F('folie', (.86,.88,.9), r=.35, var=.03, bev=0, ao=.4); F('tief', (.05,.045,.04), r=.9)
 def warp(f, t): # build something, then move its points
     old = {m: len(v) for m, (v, _) in B.items()}; f()
@@ -302,11 +302,94 @@ def dom():
     tube(m, X, y1, [(s,0),(s,h),(b,h+.1)], 12, 0, P); tube(m, X, y1, [(b,0),(b,H)], 12, 0, P); tube(d, X, y1, [(b+.02,H),(0,H+.38)], 12, 0, P); [strebe(X, y1, C(a), S(a)) for a in (.25,.75,1.25,1.9,2.5)] # the choir
     [box('platte', .35+i*.03, .44+i*.03, .012+i*.012, 3.0-i*.06, 3.4-i*.06, .012) for i in range(2)]; leute(n, 46, .2, .1, 3.8, .62); leute(n, 14, 2.9, .7, 3.8, 3.5)
     [baum(3.72, .55+i*.44, .95, A('oak','herbst')) for i in range(8)]; [baum(.22, .6+i*.45, .95, 'oak') for i in range(8)]; [baum(.5+i*.46, 3.84, .95, 'oak') for i in range(7)]; [lampe(.5+i*.6, .3) for i in range(6)]; neu.bus(.7, .14, 0, 'rot'); stand(3.0, .3, 'rot'); stand(3.3, .42, 'weiss'); [fahne(2.75+i*.1, .18, A('rot','weiss'), .4) for i in range(2)]
-J = [('windmuehle',2,windmuehle),('brandenburg',3,brandenburg),('bigben',2,bigben),('eiffel',4,eiffel),('neuschwanstein',4,neuschwanstein),('kolosseum',4,kolosseum),('pisa',2,pisa),('sagrada',3,sagrada),('atomium',3,atomium),('elphi',3,elphi),('eye',3,eye),('fernsehturm',2,fernsehturm),('torso',2,torso),('arena',4,arena),('dom',4,dom)]
+# --- places for the real cities: an agency's villa, a church, a palace and a castle on its rock, b275 to b278 ---
+def walm(m, x, y, z, w, d, h, o=.05, k=.3): # hipped roof, k is how far the ridge stays from the short sides
+    a = (x-o, y-o, x+w+o, y+d+o); r = [(x+w*k,y+d/2), (x+w*(1-k),y+d/2)] if w >= d else [(x+w/2,y+d*k), (x+w/2,y+d*(1-k))]
+    v = [(a[0],a[1],z),(a[2],a[1],z),(a[2],a[3],z),(a[0],a[3],z),(*r[0],z+h),(*r[1],z+h)]; add(m, v, [[0,1,5,4],[1,2,5],[2,3,4,5],[3,0,4],[3,2,1,0]] if w >= d else [[0,1,4],[1,2,5,4],[2,3,5],[3,0,4,5],[3,2,1,0]])
+    beam(m, v[4], v[5], .03); [beam(m, v[i], v[4 if (i in (0,3) if w >= d else i < 2) else 5], .022) for i in range(4)]
+def kette(a, b, z, n=9, c=None): # a string of lights between two points
+    f = lambda t: (a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, z-.07*4*t*(1-t))
+    for i in range(n): beam('eisen', f(i/n), f((i+1)/n), .004); ball('licht', *f((i+.5)/n), .012, 1, 6, 4)
+def gabel():
+    n = 2; grund(n); R.seed(5); x, y, w, d, h = .62, .78, 1.12, .82, .58; m = 'rosa' # the pink villa with its round bay and the terrace to the garden
+    box('sandst', x-.012, y-.012, .01, w+.024, d+.024, .07); box(m, x, y, .08, w, d, h-.08); F, E = L1(y), R1(x+w); box('sandst', x-.016, y-.016, .345, w+.032, d+.032, .022); box('weiss', x-.03, y-.03, h-.03, w+.06, d+.06, .035)
+    walm('schieferd', x, y, h, w, d, .36, .075, .3); g = .34; box(m, x+.3, y-.012, h, g, .36, .2); box('weiss', x+.285, y-.025, h+.19, g+.03, .38, .025); walm('schieferd', x+.3, y-.012, h+.21, g, .36, .1, .025, .3) # the gable above the door
+    for a in (.37, .51): window(L1(y-.012), x+a-.04, h+.045, .075, .11, bars=1, cross=1)
+    for a in (.1, .34, .53): window(F, x+a, .415, .09, .13, bars=1, cross=1, shut='lade' if a < .2 else None)
+    window(F, x+.8, .415, .09, .13, bars=1, cross=1, shut='lade'); window(F, x+.08, .125, .1, .17, bars=2, cross=1); door(F, x+.35, .085, .1, .22, 'weiss', 0, None, True); window(F, x+.55, .125, .1, .17, bars=2, cross=1)
+    for a in (.1, .36, .62): window(E, y+a, .415, .09, .13, bars=1, cross=1, shut='lade'); window(E, y+a, .125, .1, .17, bars=2, cross=1, shut='lade')
+    bx, r = x+w-.2, .2; tube(m, bx, y, [(r,.01),(r,.36)], 20, P, T); tube('sandst', bx, y, [(r+.012,.01),(r+.012,.08)], 20, P, T); tube('weiss', bx, y, [(r+.02,.34),(r+.02,.365),(0,.372)], 20, P, T); tube('sandst', bx, y, [(r+.014,.365),(r+.014,.385),(r-.01,.385)], 20, P, T) # round bay
+    for i in range(5):
+        a = P+P*(i+.5)/5; q = lambda s, z, k=1.0, a=a: (bx+(r+.004)*k*C(a)-s*S(a), y+(r+.004)*k*S(a)+s*C(a), z); add('weiss', [q(-.05,.115), q(.05,.115), q(.05,.305), q(-.05,.305)], [[0,1,2,3]])
+        for s in (-.023, .023): [add('glas', [q(s-.019,z0,1.02), q(s+.019,z0,1.02), q(s+.019,z1,1.02), q(s-.019,z1,1.02)], [[0,1,2,3]]) for z0, z1 in ((.125,.18),(.187,.24),(.25,.296))]
+    box('platte', x-.06, y-.36, .012, .78, .36, .07); [box('platte', x+.3, y-.36-.04*(i+1), .012, .22, .045, .055-.018*i) for i in range(3)] # terrace
+    for a, b in ((-.06,.3),(.52,.72)):
+        for q in (a, b): box('sandst', x+q-.022, y-.382, .01, .044, .044, .19); box('sandst', x+q-.03, y-.39, .195, .06, .06, .014)
+        k = max(1, round((b-a-.05)/.085)); s = (b-a-.05)/k; beam('weiss', (x+a+.02,y-.36,.17), (x+b-.02,y-.36,.17), .012); beam('weiss', (x+a+.02,y-.36,.095), (x+b-.02,y-.36,.095), .01)
+        for i in range(k): u0 = x+a+.025+i*s; beam('weiss', (u0,y-.36,.095), (u0+s,y-.36,.17), .008); beam('weiss', (u0,y-.36,.17), (u0+s,y-.36,.095), .008)
+    schirm(x+.12, y-.2, 'sandst', .08, .13); tisch(x+.12, y-.2, .085); box('holz2', x+.5, y-.24, .115, .17, .07, .01); [mensch(x+.54+i*.045, y-.27, None, .085) for i in range(3)]; busch(x-.02, y-.06, .04, 'pin', .08)
+    # the garden: a magnolia, a long table, strings of lights and the sign of the agency
+    beam('stamm', (.3,.42,.01), (.31,.44,.16), .03); [ball(A('pin','magno','magno'), .3+u(-.13,.13), .43+u(-.13,.13), .2+u(0,.17), .034, .9, 7, 5) for _ in range(46)]; cards('laub2', .3, .43, .27, .13, 26, .018); [ball('magno', u(.12,.5), u(.24,.62), .024, .008, .5, 5, 3) for _ in range(26)]
+    box('holz2', .78, .2, .065, .4, .09, .01); [box('weiss', .79, .2, .075, .38, .09, .004)]; [(beam('holz', (.8+i*.18,.245,.02), (.8+i*.18,.245,.066), .012)) for i in range(3)]; [(mensch(.8+i*.075, .175, None), mensch(.83+i*.075, .32, None)) for i in range(5)]
+    for a, b in (((.62,.12),(1.34,.14)), ((1.34,.14),(1.36,.46)), ((.62,.12),(.56,.48))): beam('eisen', (*a,.02), (*a,.3), .008); beam('eisen', (*b,.02), (*b,.3), .008); kette(a, b, .3)
+    S0 = (1.5, .14); [box(c, S0[0]+i*.068, S0[1], .06, .0685, .02, .17) for i, c in enumerate(('mrot','mpink','mmag','mvio','mblau'))]; [box('eisen', S0[0]+e, S0[1]+.004, .01, .014, .012, .06) for e in (.03, .296)] # the letters d b w on the five colours
+    f = lambda a, z, w_, h_: box('weiss', S0[0]+a, S0[1]-.008, .06+z, w_, .01, h_); t = .016
+    f(.035,.035,.06,t); f(.035,.08,.06,t); f(.035,.035,t,.06); f(.08,.035,t,.11); f(.122,.035,.06,t); f(.122,.08,.06,t); f(.166,.035,t,.06); f(.122,.035,t,.11); f(.21,.035,.1,t); f(.21,.035,t,.06); f(.252,.035,t,.06); f(.294,.035,t,.06)
+    hecke(1.95, .1, 1.95, 1.9); hecke(.08, 1.94, 1.9, 1.94); weg(.0, 1.02, .6, 1.14); hecke(.08, .72, .08, 1.86)
+    [baum(*q) for q in ((.3,1.2,1.2,'pine'),(.28,1.62,1.3,'oak'),(.72,1.8,1.15,'pine'),(1.2,1.8,1.2,'oak'),(1.66,1.8,1.1,'oak'),(1.84,1.25,.8,'slim'))]; blumen(1.45, .36, .3, .12); busch(1.84, .5, .05, 'pin'); busch(1.84, .7, .045, 'weiss')
+def kirche():
+    n = 2; grund(n, 'pfl'); R.seed(8); m = 'sandst'; d = 'dachr'; X, Y = .98, .42; w = .4 # one tall tower in front, a high nave behind
+    def fen(q, a, w_, z, h): f = lambda b, zz: pt(q, b, .006, zz); k = h-w_*.8; add('tief', [f(a-w_/2,z), f(a+w_/2,z), f(a+w_/2,z+k), f(a,z+h), f(a-w_/2,z+k)], [[0,1,2,3,4]]); wb(m, q, a-.005, z, .01, h*.9, 0, .012); beam('weiss', f(a-w_/2,z+k), f(a,z+h+.01), .01); beam('weiss', f(a+w_/2,z+k), f(a,z+h+.01), .01)
+    for z, h, s in ((.01,.5,w),(.51,.42,w*.94),(.93,.36,w*.88)):
+        box(m, X-s/2, Y-s/2, z, s, s, h); box('weiss', X-s/2-.014, Y-s/2-.014, z+h-.02, s+.028, s+.028, .022)
+        for q, c in ((L1(Y-s/2), X), (R1(X+s/2), Y)): [fen(q, c+a*s, s*.24, z+.12, h*.66) for a in ((0,) if z < .1 else (-.22,.22))]; [wb(m, q, c+a*s-.022, z, .044, h-.02, 0, .03) for a in (-.48,.48)]
+    door(L1(Y-w/2), X-.05, .02, .1, .17, 'tuer1', 2, None, False); z = 1.29; s = w*.88
+    for a in (-1, 1): [spitz(m, X+a*s*.44, Y+b*s*.44, z, .035, .2, 8) for b in (-1, 1)]
+    cyl(m, X, Y, z, .15, .2, .145, 8); [add('tief', [(X+.143*C(a)-e*S(a), Y+.143*S(a)+e*C(a), zz) for e, zz in ((-.025,z+.03),(.025,z+.03),(.025,z+.14),(0,z+.17),(-.025,z+.14))], [[0,1,2,3,4]]) for a in [T*(i+.5)/8 for i in range(8)]]
+    cyl('weiss', X, Y, z+.2, .165, .02, .165, 8); cyl('patina', X, Y, z+.22, .15, .66, .006, 8); ball('gold', X, Y, z+.9, .02); beam('gold', (X,Y,z+.9), (X,Y,z+1.0), .008); beam('gold', (X-.025,Y,z+.965), (X+.025,Y,z+.965), .008)
+    b, y0, y1, H = .3, Y+w/2, 1.62, .56; box(m, X-b, y0, .01, b*2, y1-y0, H); roof(d, X-b, y0, H+.01, b*2, y1-y0, .46, 1, .04, m, gut=False); k = 5
+    for i in range(k): a = y0+(y1-y0)*(i+.5)/k; fen(R1(X+b), a, .1, .14, .36)
+    for i in range(k+1): a = y0+.02+(y1-y0-.04)*i/k; box(m, X+b, a-.025, .01, .07, .05, .44); spitz(m, X+b+.04, a, .45, .03, .1, 6)
+    tube(m, X, y1, [(b*.9,0),(b*.9,H)], 10, 0, P); tube(d, X, y1, [(b,H),(0,H+.4)], 10, 0, P); [dormer(R1(X+b-.05), y0+.15+i*.36, H+.1, .1, .07, .12, m, d) for i in range(3)]
+    leute(n, 26, .12, .08, 1.88, .22); leute(n, 8, 1.5, .4, 1.85, 1.7); [baum(*q) for q in ((1.78,.5,.9,'oak'),(1.8,.95,.95,'herbst'),(1.8,1.4,.9,'oak'),(.2,.5,.95,'oak'),(.2,1.0,1,'oak'),(.22,1.5,1,'oak'),(.6,1.85,.9,'oak'),(1.4,1.85,.9,'oak'))]; [lampe(.4+i*.4, .1) for i in range(4)]; blumen(.35, .3, .26, .1); tisch(1.5, .3); tisch(1.66, .34)
+def schloss():
+    n = 3; grund(n); R.seed(3); m = 'korn'; d = 'schieferd' # a yellow palace with two wings around a court and a garden in front
+    def trakt(x, y, w, d_, h, qs):
+        box('sandst', x-.012, y-.012, .01, w+.024, d_+.024, .07); box(m, x, y, .08, w, d_, h-.08); box('weiss', x-.02, y-.02, h-.02, w+.04, d_+.04, .03); box('weiss', x-.008, y-.008, h*.53, w+.016, d_+.016, .014); walm(d, x, y, h+.01, w, d_, .24, .03, .5*min(w,d_)/max(w,d_))
+        for q in qs:
+            F, a, l = (L1(y), x, w) if q == 'l' else (R1(x+w), y, d_); k = round(l/.155)
+            for i in range(k): c = a+l*(i+.5)/k; window(F, c-.035, .14, .07, .15, sill=None); window(F, c-.035, h*.6, .07, .12, sill=None)
+            [wb('weiss', F, a+l*i/k-.008, .08, .016, h-.1, 0, .012) for i in range(k+1) if i % 2 == 0]
+    trakt(.3, 1.9, 2.4, .5, .56, 'l'); trakt(.3, 1.0, .46, .9, .5, 'lr'); trakt(2.24, 1.0, .46, .9, .5, 'lr')
+    x, y, w = 1.22, 1.78, .56; box(m, x, y, .01, w, .66, .76); box('weiss', x-.02, y-.02, .74, w+.04, .7, .03); F = L1(y); [window(F, x+.05+i*.17, .46, .1, .19, sill=None) for i in range(3)]; [cyl('weiss', x+.03+i*.166, y-.05, .1, .018, .32, .016, 10) for i in range(4)]; box('weiss', x-.01, y-.08, .42, w+.02, .1, .025); door(F, x+w/2-.05, .1, .1, .22, 'tuer1', 3)
+    add('weiss', [(x,y-.005,.77),(x+w,y-.005,.77),(x+w/2,y-.005,.93)], [[0,1,2]]); walm(d, x, y, .77, w, .66, .3, .02, .3); c = (x+w/2, y+.33); cyl('weiss', *c, 1.0, .1, .14, .1, 8); tube('patina', *c, [(.12,1.14),(.115,1.2),(.07,1.26),(.02,1.29),(.02,1.36),(0,1.42)], 14); ball('gold', *c, 1.44, .018)
+    box('sandhell', .82, .98, .018, 1.36, .84, .012); cyl('sandst', 1.5, 1.35, .02, .17, .05, .17, 20); cyl('wass', 1.5, 1.35, .055, .15, .02, .15, 20); cyl('sandst', 1.5, 1.35, .05, .03, .12, .05, 10); ball('weiss', 1.5, 1.35, .2, .03)
+    box('sandhell', 1.4, .05, .018, .2, .95, .012); box('sandhell', .2, .5, .018, 2.6, .12, .012)
+    for x0 in (.25, 1.68):
+        for y0 in (.1, .68): hecke(x0, y0, x0+1.05, y0, .035, .025); hecke(x0, y0+.3, x0+1.05, y0+.3, .035, .025); blumen(x0+.1, y0+.08, .34, .14, 26); blumen(x0+.6, y0+.08, .34, .14, 26); [(spitz('laub3', x0+q, y0+.15, .02, .04, .16, 9), cards('laub1', x0+q, y0+.15, .09, .035, 26, .012)) for q in (.03,.52,1.02)]
+    leute(n, 22, .9, .55, 2.1, 1.7); rahmen(n, .36, .9); [baum(2.88, .8+i*.4, .85, 'oak') for i in range(5)]; [lampe(.9+i*.4, .62) for i in range(4)]
+def burg():
+    n = 3; grund(n); R.seed(14); m = 'bruch'; f = 'fels' # walls and a keep on a rock
+    for z, r, s in ((.0,1.24,.24),(.2,1.1,.22),(.38,.98,.16)): tube(f if z else 'laub3', 1.5, 1.55, [(r,z),(r*.9,z+s),(0,z+s+.01)], 15)
+    for _ in range(150): a = u(0, T); q = u(.98, 1.27); busch(1.5+q*C(a), 1.55+q*S(a), u(.03,.06), None, .02+max(0, 1.24-q)*.9)
+    for _ in range(16): a = u(0, T); q = u(1.1, 1.3); baum(min(2.88, max(.12, 1.5+q*C(a))), min(2.88, max(.12, 1.55+q*S(a))), u(.7,.95), A('oak','oak','pine','herbst'), .05)
+    Z = .53; k = 9; ring = [(1.5+.84*C(T*i/k+.2), 1.55+.84*S(T*i/k+.2)) for i in range(k)]
+    for i in range(k): # wall with battlements
+        a, b = ring[i], ring[(i+1)%k]; L = math.hypot(b[0]-a[0], b[1]-a[1]); g = ((b[0]-a[0])/L, (b[1]-a[1])/L); o = (-g[1]*.03, g[0]*.03)
+        def quad(s0, s1, z0, z1): add(m, [(a[0]+g[0]*s+e*o[0], a[1]+g[1]*s+e*o[1], z) for z in (z0, z1) for s, e in ((s0,-1),(s1,-1),(s1,1),(s0,1))], CF)
+        quad(0, L, Z-.12, Z+.2); [quad(j*L/7+.01, j*L/7+L/14+.01, Z+.2, Z+.25) for j in range(7)]
+    for i in (0, 2, 4, 6, 7): x, y = ring[i]; cyl(m, x, y, Z-.14, .1, .48, .095, 14); cyl('sandst', x, y, Z+.33, .11, .025, .11, 14); cyl('dachr', x, y, Z+.355, .125, .24, .004, 14); [box('tief', x+.097*C(a)-.008, y+.097*S(a)-.008, Z+.16, .016, .016, .07) for a in (-P/2, -P/4, 0)]
+    x, y = 1.42, 1.78; box(m, x-.16, y-.16, Z, .32, .32, 1.02); box('sandst', x-.18, y-.18, Z+1.0, .36, .36, .03); [box(m, x-.18+(i%4)*.1, y-.18 if i < 4 else y+.14, Z+1.03, .06, .04, .06) for i in range(8)]; [box(m, x+.14 if i < 4 else x-.18, y-.18+(i%4)*.1, Z+1.03, .04, .06, .06) for i in range(8)] # the keep
+    for z in (.3, .58, .82): [wb('tief', q, c-.014, Z+z, .028, .09, 0, .004) for q, c in ((L1(y-.16), x), (R1(x+.16), y))]
+    beam('alu', (x,y,Z+1.0), (x,y,Z+1.44), .01); add('rot', [(x,y,Z+1.43),(x+.16,y-.03,Z+1.4),(x+.16,y-.03,Z+1.32),(x,y,Z+1.33)], [[3,2,1,0]])
+    box(m, 1.68, 1.36, Z, .36, .62, .4); roof('dachr', 1.68, 1.36, Z+.4, .36, .62, .26, 1, .03, m, gut=False); [window(R1(2.04), 1.42+i*.18, Z+.2, .06, .1, sill=None, shut='rot') for i in range(3)]; window(L1(1.36), 1.82, Z+.2, .07, .1, sill=None)
+    box(m, 1.0, 1.3, Z, .3, .26, .2); roof('dachr', 1.0, 1.3, Z+.2, .3, .26, .15, 0, .03, 'fachw' if 'fachw' in kit.M else 'putz', gut=False); box(m, 1.36, .66, Z-.3, .26, .18, .62); add('tief', [(1.43,.655,Z-.28),(1.55,.655,Z-.28),(1.55,.655,Z-.1),(1.49,.655,Z-.03),(1.43,.655,Z-.1)], [[0,1,2,3,4]]); walm('dachr', 1.36, .66, Z+.32, .26, .18, .16, .02, .3) # the gate
+    [box('platte', 1.42-.0*i, .62-.055*i, .01, .14, .06, max(.02, Z-.3-.035*i)) for i in range(8)]; leute(n, 12, 1.1, .1, 1.9, .2)
+J = [('windmuehle',2,windmuehle),('brandenburg',3,brandenburg),('bigben',2,bigben),('eiffel',4,eiffel),('neuschwanstein',4,neuschwanstein),('kolosseum',4,kolosseum),('pisa',2,pisa),('sagrada',3,sagrada),('atomium',3,atomium),('elphi',3,elphi),('eye',3,eye),('fernsehturm',2,fernsehturm),('torso',2,torso),('arena',4,arena),('dom',4,dom),('gabel',2,gabel),('kirche',2,kirche),('schloss',3,schloss),('burg',3,burg)]
 old = tuerme.tower_materials; tuerme.tower_materials = lambda: (old(), mats())
 import licht
 GLOW = dict(windmuehle='korn dachs weiss', brandenburg='sandhell patina dachs', bigben='sandhell sandst gold dachs', eiffel='eiffel gold', neuschwanstein='schloss blauschiefer klinker gold', kolosseum='travert marmor tief', pisa='marmor', sagrada='sandhell sandst dachs weiss gold rot',
-    atomium='chrom alu weiss', elphi='klinker weiss', eye='weiss alu', fernsehturm='conc chrom weiss rot', torso='weiss', arena='folie rot', dom='domstein blei sandst') # what the floodlights reach
+    atomium='chrom alu weiss', elphi='klinker weiss', eye='weiss alu', fernsehturm='conc chrom weiss rot', torso='weiss', arena='folie rot', dom='domstein blei sandst', gabel='rosa sandst weiss', kirche='sandst patina weiss gold', schloss='korn weiss patina gold', burg='bruch fels dachr') # what the floodlights reach
 def lit(n, f):
     def g(): licht.FLOOD = set(GLOW[n].split()); f()
     return g

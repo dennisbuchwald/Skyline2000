@@ -11,7 +11,7 @@ var bad := {}
 var strip := {} ## rows and columns of blocks below the motorway
 
 func _init() -> void:
-	var a := OS.get_cmdline_user_args(); var plans = load(get_script().resource_path.get_base_dir() + "/staedte_plan.gd"); c = plans.get_plan(a[0]); var t := Time.get_ticks_msec()
+	var a := OS.get_cmdline_user_args(); var plans = load(get_script().resource_path.get_base_dir() + "/staedte_plan.gd"); c = plans.get_plan(a[0]) if a[0] in plans.DRAWN else from_map(a[0]); var t := Time.get_ticks_msec()
 	r.seed = hash(a[0]); seed(hash(a[0])); noise.seed = r.seed & 0xffff; noise.frequency = .02; noise.fractal_octaves = 3
 	s = Sim.new(ground(), r.seed); s.rich = true; s.money = Sim.RICH; s.all_unlocked = true; s.disasters = false; s.title = c.title; s.founded = true
 	quarters(); streets(); motorway(); rails(); landmarks(); services(); pumps(); nature(); fill(); transit()
@@ -22,12 +22,41 @@ func _init() -> void:
 		if m == 3: for g in s.wits.size(): s.wits[g] = maxf(s.wits[g], 105) # people who went to school long before
 		if m == 1: for d in s.doors: s.sign_treaty(d, ["people", "guests", "goods"][d % 3])
 		if m % 12 == 11 or m < 3: report("Monat %d" % (m + 1))
+		if m == 1 and s.power_use < s.residents() * .08: print("DUNKEL: the power plant has no street")
 	finish(); report("fertig"); picture(a[1] + "/" + a[0] + ".png"); s.save(a[1] + "/" + a[0] + ".sav"); pack(a[1] + "/" + a[0]); print("fertig nach ", (Time.get_ticks_msec() - t) / 1000, " s"); quit()
 
+## Where the view starts: the middle, a little towards the best known sight.
+func look() -> Array:
+	if c.has("look"): return c.look
+	if not c.has("grid") or s.names.is_empty(): return c.view.slice(0, 2)
+	var i: int = s.names.keys()[0]; for k in s.names: if s.names[k][1] == c.marks[0][3]: i = k
+	var p := Vector2(i / 256, i % 256); var far := p.distance_to(c.center); p = p.lerp(c.center, clampf((far - 10) / 34, .1, .85)); return [int(p.x), int(p.y)]
 ## The small file for the game and what the start menu says about it.
 func pack(path: String) -> void:
 	var raw := FileAccess.get_file_as_bytes(path + ".sav"); var f := FileAccess.open_compressed(path + ".stadt", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD); f.store_buffer(raw); f.close()
-	FileAccess.open(path + ".json", FileAccess.WRITE).store_string(JSON.stringify({"people": s.residents(), "at": c.view.slice(0, 2), "zoom": c.view[2]}))
+	FileAccess.open(path + ".json", FileAccess.WRITE).store_string(JSON.stringify({"people": s.residents(), "at": look(), "zoom": c.view[2]}))
+
+## A plan that werkzeuge/karten.py made from map data.
+## Towns with little industry shrink, so houses at the edge turn into work until every seventh block has jobs.
+func work_for_all(d: Dictionary) -> void:
+	var homes := []; var all := 0; var work := 0
+	for x in d.grid.size(): for y in d.grid[x].length(): var g: String = d.grid[x][y]; all += int(g in "octhwi"); work += int(g == "i"); if g == "w": homes.append(Vector2i(x, y))
+	while work < all * .145 and homes:
+		var best := 0; var most := -INF
+		for n in homes.size():
+			var b: Vector2i = homes[n]; var near := 0
+			for w in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]: var o: Vector2i = b + w; near += int(o.x >= 0 and o.y >= 0 and o.x < d.grid.size() and o.y < d.grid[0].length() and d.grid[o.x][o.y] == "i")
+			var score := minf((Vector2(b) * P + Vector2(3, 3)).distance_to(d.center), 90) + near * 30
+			if score > most: most = score; best = n
+		var q: Vector2i = homes[best]; var l: String = d.grid[q.x]; d.grid[q.x] = l.left(q.y) + "i" + l.substr(q.y + 1); homes.remove_at(best); work += 1
+func from_map(k: String) -> Dictionary:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(get_script().resource_path.get_base_dir() + "/karten/%s.json" % k)); d.erase("ring") if d.ring == null else null
+	d.center = Vector2(d.center[0], d.center[1]); d.metro = d.metro.map(func(q): return q.map(func(p): return Vector2(p[0], p[1]))); d.areas = d.areas.map(func(q): return [q[0], q[1], q[2], 30, "", q[3]]); d.parks = []; d.people = 4000
+	work_for_all(d)
+	for l in d.grid: for g in l: d.people += {"o": 250, "c": 300, "t": 370, "h": 560, "w": 190}.get(g, 0)
+	if d.get("small", false): d.people = d.people * 3 / 5
+	d.plants = ["fusion", "fusion"] if d.people > 110000 else ["fusion"]; d.airports = 2 if d.people > 90000 else 1; d.pumps = d.people / 850
+	return d
 
 func report(w: String) -> void:
 	var jam := 0; var ways := 0; var ruin := 0; var houses := 0
@@ -39,6 +68,7 @@ func report(w: String) -> void:
 # --- the ground -----------------------------------------------------------
 
 func ground() -> Dictionary:
+	if c.has("water"): return ground_of_map()
 	var n := 256; var e := n + 1; MapMaker.N = n; MapMaker.E = e; var wet := PackedByteArray(); wet.resize(n * n); var corner := PackedByteArray(); corner.resize(e * e); var tree := PackedByteArray(); tree.resize(n * n); var fine := FastNoiseLite.new(); fine.seed = 7; fine.frequency = .09
 	for x in n:
 		for y in n:
@@ -64,6 +94,20 @@ func ground() -> Dictionary:
 		elif r.randf() < .02: tree[i] = 1
 	return {"corner": corner, "wet": wet, "tree": tree, "size": n}
 
+func ground_of_map() -> Dictionary:
+	var n := 256; var e := n + 1; MapMaker.N = n; MapMaker.E = e; var wet := PackedByteArray(); wet.resize(n * n); var corner := PackedByteArray(); corner.resize(e * e); var tree := PackedByteArray(); tree.resize(n * n)
+	for i in n * n: wet[i] = int(c.water[i / n][i % n] == "~")
+	for i in e * e: corner[i] = 4 + c.hills[i / e].unicode_at(i % e) - 97
+	corner = MapMaker._spread(MapMaker._spread(MapMaker._spread(MapMaker._spread(corner, false), true), true), false); MapMaker._settle(corner, wet)
+	for i in n * n:
+		if wet[i]: continue
+		var w: String = c.wood[i / n][i % n]; var v := noise.get_noise_2d(i / n * 1.5 + 900, i % n * 1.5)
+		if w == "5": tree[i] = clampi(4 + int((v + .3) * 5), 2, 7)
+		elif w == "6": tree[i] = 1 if i % n % 2 else 0 # rows of vines
+		elif v > .26: tree[i] = clampi(1 + int((v - .2) * 9), 1, 5)
+		elif r.randf() < .02: tree[i] = 1
+	return {"corner": corner, "wet": wet, "tree": tree, "size": n}
+
 func quarters() -> void:
 	s.districts = []
 	for q in c.areas: s.districts.append({"name": q[0], "quiet": false, "relief": false}); if q.size() > 5 and q[5]: s.districts.back().look = q[5]
@@ -74,6 +118,9 @@ func quarters() -> void:
 				var q: Array = c.areas[n]; var d: float = p.distance_to(Vector2(q[1], q[2])) / q[3]
 				if d < best: best = d; found = n
 			var b := Vector2i(x, y); kind[b] = "field" if found < 0 else c.areas[found][4]
+			if c.has("grid"):
+				var far := 34.0; found = -1; kind[b] = {".": "field", "p": "park", "o": "old", "c": "core", "t": "town", "h": "tall", "w": "home", "i": "work"}[c.grid[x][y]]
+				if kind[b] != "field": for n in c.areas.size(): var g: float = p.distance_to(Vector2(c.areas[n][1], c.areas[n][2])); if g < far and (c.areas[n][5] != "alt" or g < 16 or kind[b] == "old"): far = g; found = n # the old town stays small
 			if found >= 0: area[b] = found
 			for q in c.get("parks", []): if Vector2((p.x - q[0]) / q[2], (p.y - q[1]) / q[3]).length() < 1: kind[b] = "park"
 			var dry := 0
@@ -96,7 +143,7 @@ func streets() -> void:
 				var t := Sim.MAIN if big else Sim.AVENUE if one in ["core", "old", "tall"] or two in ["core", "old", "tall"] else Sim.QUIET if one == "home" and two == "home" else Sim.ROAD
 				for f in P + 1: var i := (k * P) * n + e * P + f if way else (e * P + f) * n + k * P; way_on(i, t)
 	for d in 4: # the roads to the neighbours
-		var at_: int = c.exits[d] * P
+		var at_ := int(c.exits[d]) * P
 		for f in n:
 			var i: int = [(n - 1 - f) * n + at_, f * n + at_, at_ * n + f, at_ * n + n - 1 - f][d]
 			if s.tile[i] >= Sim.ROAD: break
@@ -156,7 +203,8 @@ func prune() -> void: # no dead ends and no streets without a way to the rest
 	for i in seen: if not best.has(i): s.tile[i] = 0
 
 func motorway() -> void:
-	var g: Array = c.ring; var n := 256; var spots_ := [] # [left, top, right, bottom] in odd block numbers
+	if not c.has("ring"): return
+	var g: Array = c.ring.map(func(q): return int(q)); var n := 256; var spots_ := [] # [left, top, right, bottom] in odd block numbers
 	var line := func(way: int, k: int, from: int, to: int):
 		strip[[way, k]] = [from, to]
 		for f in range(from, to, 2):
@@ -174,14 +222,15 @@ func under(b: Vector2i) -> bool:
 	for q in strip: if (b.x if q[0] else b.y) == q[1] and (b.y if q[0] else b.x) * P + 6 >= strip[q][0] and (b.y if q[0] else b.x) * P < strip[q][1]: return true
 	return false
 
+func rail_rows() -> Array: return c.get("rails", []).map(func(q): return q.map(func(v): return int(v)))
 func rails() -> void:
 	var n := 256
-	for q in c.get("rails", []): # [along a or b, block row, first, last block]
+	for q: Array in rail_rows(): # [along a or b, block row, first, last block]
 		for f in range(q[2] * P, mini(n, q[3] * P + 4)):
 			var i: int = f * n + q[1] * P + 3 if q[0] == 0 else (q[1] * P + 3) * n + f; var t := s.tile[i]
 			if s.slope[i]: continue
 			s.tile[i] = (Sim.CROSS_B if q[0] == 0 else Sim.CROSS_A) if t >= Sim.ROAD and Sim.is_road(t) else Sim.RAIL
-	for q in c.get("rails", []):
+	for q: Array in rail_rows():
 		var stop := -99
 		for k in range(q[2], q[3]):
 			var b := Vector2i(k, q[1]) if q[0] == 0 else Vector2i(q[1], k)
@@ -194,15 +243,19 @@ func do(t: String, from: int, to: int, o := {}) -> bool:
 	if not ok: var w := t + ": " + str(p.get("msg", "")); bad[w] = bad.get(w, 0) + 1
 	return ok
 ## The first place in this block where it fits.
-func some(t: String, b: Vector2i, x0 := 0, y0 := 0, near := 9) -> bool:
-	var z: int = Sim.THINGS[t].size
-	for x in range(x0, 7 - z):
+func some(t: String, b: Vector2i, x0 := 0, y0 := 0, near := 9, front := false) -> bool:
+	var z: int = Sim.THINGS[t].size; var rows := range(x0, 7 - z)
+	if front: rows.reverse() # the corner that faces the player
+	for x: int in rows:
 		for y in range(y0, 7 - z):
 			var free := true; var o := cell(b) + x * 256 + y
 			for u in z: for v in z: var j := o + u * 256 + v; free = free and s.anchor[j] < 0 and not s.wet[j] and not s.over(j) and (s.tile[j] == 0 or Sim.is_tree(s.tile[j]))
 			if free and near < 9 and not range(z * z).any(func(k): return s.road_near(o + k / z * 256 + k % z, near) >= 0 and not s.slope[o + k / z * 256 + k % z]): free = false
-			if free: var i := o + z / 2 * 256 + z / 2; if do(t, i, i): return true
+			if free: var i := o + z / 2 * 256 + z / 2; if do(t, i, i): last_at = s.anchor[i]; return true
 	return false
+var last_at := -1
+const LOW := ["kirche", "schloss", "burg", "gabel", "statue", "museum", "hall", "brandenburg", "kolosseum", "windmuehle", "neuschwanstein", "elphi", "zoo", "college"] ## sights that towers would hide
+var calm := {} ## blocks around them where houses stay low
 func landmarks() -> void:
 	for q in c.marks: # [what, x, y], in the nearest block with room
 		var b := Vector2i(int(q[1]) / P, int(q[2]) / P); var done := false
@@ -212,9 +265,10 @@ func landmarks() -> void:
 					if done or maxi(absi(x), absi(y)) != far: continue
 					var g := b + Vector2i(x, y)
 					if g.x < 0 or g.y < 0 or g.x >= K or g.y >= K or under(g): continue
-					done = some(q[0], g, 0, 0, 1)
+					done = some(q[0], g, 0, 0, 1, c.has("grid")); if done and q[0] in LOW and c.has("grid"): calm[g] = q[0]; for w in [Vector2i(1, 0), Vector2i(0, -1), Vector2i(1, -1)]: if not calm.has(g + w): calm[g + w] = ""
 			if done: break
 		if not done: print("kein Platz: ", q)
+		elif q.size() > 3 and q[3]: s.names[last_at] = [q[0], q[3]]
 	for q in c.get("parks", []): # meadows and big parks inside the green
 		for b: Vector2i in kind: if kind[b] == "park" and not under(b) and Vector2((b.x * P + 3.5 - q[0]) / q[2], (b.y * P + 3.5 - q[1]) / q[3]).length() < .8 and r.randf() < .3: some("bigpark", b)
 
@@ -231,7 +285,7 @@ func spread(t: String, count: int, kinds: Array, both := "") -> void:
 			if have.is_empty(): d = 50 - Vector2(b).distance_to(Vector2(c.center) / P)
 			if d + r.randf() * .9 > far: far = d; best = b
 		if best == null: return
-		if some(t, best): have.append(best); count -= 1
+		if some(t, best, 0, 0, 1 if t == "fusion" else 9): have.append(best); count -= 1
 		if both: some(both, best)
 		list.erase(best)
 func services() -> void:
@@ -239,7 +293,8 @@ func services() -> void:
 	for q in c.get("plants", ["fusion", "fusion"]): spread(q, 1 + s.sites(q).size(), ["work"])
 	spread("airport", c.get("airports", 2), ["work"]); spread("clean", int(f / 20) + 2, ["work"]); spread("burn", int(f / 22) + 2, ["work"])
 	spread("police", int(f / 4) + 4, town, ""); spread("fire", int(f / 9) + 3, town); spread("school", int(f / 6) + 3, town); spread("hospital", int(f / 5) + 2, town); spread("college", int(f / 20) + 1, ["town", "tall", "core"])
-	spread("bus", int(f / 7), town); spread("metro", int(f / 5), ["core", "old", "tall", "town"]); spread("bigpark", int(f / 5), town); spread("prison", 1, ["work"]); spread("library", 3, town); spread("museum", 4, ["core", "old", "town"]); spread("stadium", 2, ["town", "tall"]); spread("zoo", 2, ["town", "home"]); spread("hotel", int(f / 10), ["core", "old"]); spread("tower", int(f / 2.6), ["home", "work", "town"])
+	spread("bus", int(f / 7), town); if c.get("subway", true): spread("metro", int(f / 5), ["core", "old", "tall", "town"])
+	spread("kirche", int(f / 14) + 1, ["old", "town", "home"]); spread("bigpark", int(f / 5), town); spread("prison", 1, ["work"]); spread("library", 3, town); spread("museum", 4, ["core", "old", "town"]); spread("stadium", 2, ["town", "tall"]); spread("zoo", 2, ["town", "home"]); spread("hotel", int(f / 10), ["core", "old"]); spread("tower", int(f / (2.0 if c.has("grid") else 2.6)), ["home", "work", "town"])
 func shore(i: int) -> int:
 	var n := 0
 	for x in range(-1, 2): for y in range(-1, 2): var j := Sim.at(i / 256 + x, i % 256 + y); n += int(j >= 0 and s.wet[j] > 0)
@@ -262,7 +317,7 @@ func nature() -> void:
 		for k in 6: var i := Sim.at(q[0] + k * q[2], q[1] + k * q[3]); if i >= 0 and bare(i): do("wind", i, i)
 
 const SHARE := { ## what the blocks of a quarter are for: homes, shops, offices; the rest is industry
-	"core": [.16, .36, .48], "old": [.5, .42, .08], "town": [.66, .22, .12], "tall": [.72, .18, .1], "home": [.9, .1, 0.0], "work": [0.0, .1, .1]}
+	"core": [.16, .36, .48], "center": [.72, .28, 0.0], "low": [.8, .2, 0.0], "old": [.5, .42, .08], "town": [.66, .22, .12], "tall": [.72, .18, .1], "home": [.9, .1, 0.0], "work": [0.0, .1, .1]}
 func fill() -> void:
 	var want := {}; var got := {}; var shores := []
 	for b: Vector2i in kind: if kind[b] == "field" and [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)].any(func(d): return built(b.x + d.x, b.y + d.y) and what(b.x + d.x, b.y + d.y) != "home"): shores.append(b)
@@ -271,9 +326,15 @@ func fill() -> void:
 	print("Bloecke ", want)
 	for b: Vector2i in kind:
 		var q: String = kind[b]
+		if c.has("grid") and q == "tall" and range(9).any(func(n): return kind.get(b + Vector2i(n / 3 - 1, n % 3 - 1), "") == "old"): q = "center" # no towers next to the old town
+		if c.get("small", false): # a small town: no offices downtown, gardens between the houses
+			if q in ["core", "tall"]: q = "center"
+			if q == "home" and (b.x * 7 + b.y * 3) % 5 < 2: q = "park"
 		if area.has(b): for k in 49: var i := Sim.at(b.x * P + k / 7, b.y * P + k % 7); s.district[i] = area[b] + 1 if not s.wet[i] else 0
 		if q == "field": continue
-		if q == "park" or under(b): green(b); continue
+		if q == "park" or under(b) or calm.get(b, "") == "gabel": green(b); continue
+		if calm.has(b) and q in ["town", "core", "tall", "home"]: q = "low"
+		elif c.has("grid") and (q == "town" or q == "center"): q = "low" if c.get("small", false) else "center"
 		var busy := b.x % MAINS in [0, 3] and b.y % MAINS in [0, 3]; var share: Array = c.get("share", SHARE).get(q, SHARE[q]); var best := 0; var least := INF
 		for k in 4: # keep the shares while going along, shops like the big crossings
 			var part: float = share[k] if k < 3 else 1.0 - share[0] - share[1] - share[2]
@@ -281,14 +342,17 @@ func fill() -> void:
 			var score: float = (got.get([q, k], 0) + r.randf() * 1.5) / part / (1.6 if k == 1 and busy else 1.0)
 			if score < least: least = score; best = k
 		got[[q, best]] = got.get([q, best], 0) + 1
-		block_(b, [0, 1, 3, 2][best], {"home": 0, "old": 1, "town": 1}.get(q, 2), q)
+		block_(b, [0, 1, 3, 2][best], {"home": 0, "old": 1, "town": 1, "center": 1, "low": 0}.get(q, 2), q)
 func green(b: Vector2i) -> void:
 	for k in 49:
 		var i := Sim.at(b.x * P + k / 7, b.y * P + k % 7)
 		if bare(i) and r.randf() < (.62 if kind[b] == "park" else .4): s.tile[i] = r.randi_range(6, 11)
 		elif bare(i): s.tile[i] = 0
 func block_(b: Vector2i, k: int, g: int, q: String) -> void:
-	var open := {}; var z := Sim.zone_for(k, g); var d: float = Vector2(b.x * P + 3, b.y * P + 3).distance_to(Vector2(c.center)) / c.get("tall", 50.0)
+	if c.get("small", false) and k == 3: k = 1 # offices are always towers, small towns have shops instead
+	var open := {}; var d: float = Vector2(b.x * P + 3, b.y * P + 3).distance_to(Vector2(c.center)) / c.get("tall", 50.0)
+	if c.has("grid") and k != 2 and (not c.towers or d < .45): g = mini(g, 1) # glass towers only where there are some, and not in the old middle
+	var z := Sim.zone_for(k, g)
 	for n in 49:
 		var i := Sim.at(b.x * P + n / 7, b.y * P + n % 7)
 		if i >= 0 and bare(i) and (n / 7 and n % 7 or true) and s.road_near(i) >= 0: open[i] = true
@@ -305,7 +369,7 @@ func block_(b: Vector2i, k: int, g: int, q: String) -> void:
 			for u in size: for v in size: open.erase(o + u * 256 + v)
 	for i in open:
 		s.zone[i] = 0
-		if r.randf() < (.35 if q == "home" else .5): do("park", i, i)
+		if r.randf() < (.35 if q in ["home", "low"] else .5): do("park", i, i)
 		else: s.tile[i] = r.randi_range(6, 10)
 
 func transit() -> void:
@@ -339,6 +403,7 @@ func finish() -> void:
 			for x in s.side(i): for y in s.side(i): var j := i + x * 256 + y; if j != i: s._clear(j, false); s.tile[j] = r.randi_range(6, 10)
 			s._clear(i, false); s.tile[i] = 8
 	for i in Sim.N * Sim.N: if s.zone[i] and s.anchor[i] < 0 and not s.powered[i]: s.zone[i] = 0; s.tile[i] = r.randi_range(6, 10)
+	for i: int in s.names.keys(): if s.thing_at(i) != s.names[i][0]: print("weg: ", s.names[i]); s.names.erase(i)
 	s.rich = false; s.money = 500000; s.loans = []; s.start = street(Vector2(c.center)); s.slot = ""; s.history.clear(); s.fresh = {}
 
 func picture(path: String) -> void: # the plan seen from above, three pixels per cell
