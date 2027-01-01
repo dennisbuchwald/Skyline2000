@@ -1,0 +1,116 @@
+# Builds the downloads, starts them on real machines and publishes them.
+# A tag like v0.29.0 makes a release. The branch "paket" does the same without publishing.
+name: Pakete
+on:
+  push:
+    tags: ["v*"]
+    branches: [paket]
+permissions:
+  contents: read
+env:
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
+  TEMPLATES_SUM: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+  MAC_SUM: 3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5
+  WIN_SUM: 77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a
+
+jobs:
+  bauen:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag and version agree
+        if: startsWith(github.ref, 'refs/tags/')
+        run: grep -q "^const VERSION := \"${GITHUB_REF_NAME#v}\"" spiel/ui.gd
+      - name: Godot and export templates
+        run: |
+          mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
+          curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_macos.arm64.zip"
+          curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_export_templates.tpz"
+          echo "$MAC_SUM  Godot_v4.8-stable_macos.arm64.zip" | shasum -a 512 -c
+          echo "$TEMPLATES_SUM  Godot_v4.8-stable_export_templates.tpz" | shasum -a 512 -c
+          unzip -q Godot_v4.8-stable_macos.arm64.zip
+          T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$T"
+          unzip -qj Godot_v4.8-stable_export_templates.tpz templates/macos.zip templates/version.txt 'templates/windows_*_x86_64*' -d "$T"
+          echo "GODOT=$(ls -d "$PWD"/*.app)/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: spiel/.godot
+          key: import-4.8-${{ hashFiles('spiel/**/*.import', 'spiel/grafik/**', 'spiel/klang/**') }}
+      - name: Read in the pictures
+        run: '"$GODOT" --headless --path spiel --import > "$RUNNER_TEMP/import.txt" 2>&1 || { tail -40 "$RUNNER_TEMP/import.txt"; exit 1; }'
+      - name: Build both packages
+        run: werkzeuge/ausliefern.sh
+      - name: Start the Mac game
+        run: |
+          ditto -x -k ausgabe/Skyline-2000-Mac.zip "$RUNNER_TEMP/mac"
+          "$RUNNER_TEMP/mac/Skyline 2000.app/Contents/MacOS/Skyline 2000" --headless --quit-after 300 -- x 2>&1 | tee "$RUNNER_TEMP/mac.txt"
+          ! grep -E 'SCRIPT ERROR|Parse Error|Failed to load' "$RUNNER_TEMP/mac.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pakete
+          path: ausgabe/*.zip
+          compression-level: 0
+
+  windows:
+    needs: bauen
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: werkzeuge
+      - uses: actions/download-artifact@v4
+        with:
+          name: pakete
+      - name: Unpack like a player
+        shell: powershell
+        run: Expand-Archive Skyline-2000-Windows.zip -DestinationPath spielordner
+      - name: Start the game itself
+        run: |
+          "spielordner/Skyline 2000/Skyline 2000.exe" --headless --quit-after 300 --log-file "$RUNNER_TEMP/start.txt" -- x
+          cat "$RUNNER_TEMP/start.txt"
+          ! grep -E 'SCRIPT ERROR|Parse Error|Failed to load' "$RUNNER_TEMP/start.txt"
+      - name: Play a small town with the packed files
+        run: |
+          curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_win64.exe.zip"
+          echo "$WIN_SUM *Godot_v4.8-stable_win64.exe.zip" | sha512sum -c
+          unzip -q Godot_v4.8-stable_win64.exe.zip -d godot
+          "$(ls godot/*console.exe)" --headless --main-pack "spielordner/Skyline 2000/Skyline 2000.pck" --script "$PWD/werkzeuge/probe_paket.gd" -- x 2>&1 | tee probe.txt
+          echo "::notice title=Windows::$(grep PROBE probe.txt | tr -d '\r')"
+          grep -q 'PROBE ok' probe.txt
+      - name: A real window, as far as the machine has graphics
+        continue-on-error: true
+        run: |
+          timeout 240 "$(ls godot/*console.exe)" --audio-driver Dummy --rendering-driver d3d12 --main-pack "spielordner/Skyline 2000/Skyline 2000.pck" --script "$PWD/werkzeuge/probe_paket.gd" -- "$(cygpath -m "$PWD")/bild.png" 2>&1 | tee fenster.txt
+          echo "::notice title=Fenster::$(grep -E 'PROBE|D3D12|Using Device' fenster.txt | tr -d '\r' | tr '\n' ' ')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-probe
+          path: |
+            *.txt
+            bild.png
+
+  veroeffentlichen:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: pakete
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          awk -v v="## $V " 'index($0, v) == 1 { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > neu.md
+          { cat werkzeuge/release.md; cat neu.md; } > text.md
+          gh release create "$GITHUB_REF_NAME" Skyline-2000-Mac.zip Skyline-2000-Windows.zip --title "Skyline 2000, Beta $V" --notes-file text.md --latest --verify-tag

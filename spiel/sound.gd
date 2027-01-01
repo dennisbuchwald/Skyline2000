@@ -1,7 +1,8 @@
 class_name Sound extends Node
-## Music, effects and ambience. Classic mode plays the owner's private originals from outside the project; the repository never holds them.
+## Music, effects and ambience. Classic mode plays the originals of the player's own copy (see alte_toene.gd); the repository never holds them.
 
 const FILE := "user://klang.cfg"
+const OWN := "user://klang_frueher" ## what the player read in from an own copy
 const MODERN_SONGS := ["musik_morgen", "musik_stadt", "musik_abend"]
 const CLASSIC_SONGS := ["10001", "10003", "10004", "10007", "10008", "10011", "10012", "10013", "10018"]
 const LOOPS := ["natur", "verkehr", "fabrik", "wasser", "feuer", "sturm", "ufo", "kinder", "moewen", "grillen", "regen"]
@@ -29,10 +30,7 @@ var last_play := {}
 var mix := {}
 
 func _ready() -> void:
-	var here := OS.get_executable_path().get_base_dir() # a built game may carry them beside itself
-	for p in [ProjectSettings.globalize_path("res://").path_join("../Original-Assets/klang"), here.path_join("klang_frueher"), here.path_join("../Resources/klang_frueher")]:
-		folder = p.simplify_path()
-		if p.is_absolute_path() and has_classic(): break
+	find_classic()
 	for b in volume:
 		if AudioServer.get_bus_index(b) < 0: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
 	var c := ConfigFile.new()
@@ -46,17 +44,30 @@ func _ready() -> void:
 
 func _player(bus: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new(); p.bus = bus; add_child(p); return p
+func find_classic() -> void:
+	var here := OS.get_executable_path().get_base_dir() # a built game may carry them beside itself
+	for p in [ProjectSettings.globalize_path(OWN), ProjectSettings.globalize_path("res://").path_join("../Original-Assets/klang"), here.path_join("klang_frueher"), here.path_join("../Resources/klang_frueher")]:
+		folder = p.simplify_path()
+		if p.is_absolute_path() and has_classic(): return
+func own() -> bool: return folder == ProjectSettings.globalize_path(OWN).simplify_path() and has_classic()
+func forget_own() -> void: # only files this game wrote itself
+	set_classic(false); var d := DirAccess.open(OWN)
+	if d:
+		for f in d.get_files(): if f.get_extension() in ["wav", "res"] and f.get_basename().get_basename().is_valid_int(): d.remove(f)
+	cache.clear(); find_classic()
+func has_song(n: String) -> bool: return ["ogg", "res"].any(func(e): return FileAccess.file_exists(folder.path_join(n + "." + e)))
 func has_classic() -> bool: return FileAccess.file_exists(folder.path_join("505.wav"))
 
 func _load(n: String) -> AudioStream:
-	var key := ("alt/" if classic else "") + n
+	var old := classic and not n in MODERN_SONGS; var key := ("alt/" if old else "") + n
 	if cache.has(key): return cache[key]
 	var s: AudioStream = null
-	if not classic: s = load("res://klang/%s.ogg" % n) if ResourceLoader.exists("res://klang/%s.ogg" % n) else null
+	if not old: s = load("res://klang/%s.ogg" % n) if ResourceLoader.exists("res://klang/%s.ogg" % n) else null
 	else:
 		var id: String = CLASSIC.get(n, n); var path := folder.path_join(id)
 		if FileAccess.file_exists(path + ".wav"): s = AudioStreamWAV.load_from_file(path + ".wav")
 		elif FileAccess.file_exists(path + ".ogg"): s = AudioStreamOggVorbis.load_from_file(path + ".ogg")
+		elif FileAccess.file_exists(path + ".res"): s = ResourceLoader.load(path + ".res", "AudioStreamWAV", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamWAV
 	if s and n in LOOPS:
 		s = s.duplicate()
 		if s is AudioStreamOggVorbis: s.loop = true
@@ -101,8 +112,10 @@ func _process(dt: float) -> void:
 	if not music.playing:
 		pause -= dt
 		if pause <= 0:
-			var list: Array = CLASSIC_SONGS if classic else MODERN_SONGS; var n: String = list.pick_random()
-			while n == last_song: n = list.pick_random()
+			var list: Array = CLASSIC_SONGS.filter(has_song) if classic else MODERN_SONGS
+			if list.is_empty(): list = MODERN_SONGS # the Windows edition brings no music this game can read
+			var n: String = list.pick_random()
+			while n == last_song and list.size() > 1: n = list.pick_random()
 			last_song = n; music.stream = _load(n); pause = 20.0
 			if music.stream: music.play()
 	_news(); wait -= dt

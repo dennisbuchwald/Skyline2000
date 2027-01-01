@@ -356,6 +356,7 @@ func options(v: Node, in_city: bool) -> void:
 	var so: Sound = main.sound; var s: Sim = main.sim
 	for b in Sound.NAMES: _slide(v, Sound.NAMES[b], so.volume[b], .05, func(x): so.set_volume(b, x))
 	if so.has_classic(): _switch(v, "Klang von früher", so.classic, func(x): so.set_classic(x)).tooltip_text = "Die alten Töne aus den 90ern"
+	if so.own() or not so.has_classic(): _button(v, "Alte Töne verwalten" if so.own() else "Klang von früher einrichten", func(): old_sounds(in_city)).tooltip_text = "Töne aus deinem eigenen SimCity 2000 benutzen"
 	_label(v, "Größe der Anzeige", 13, SOFT); _pickone(v, [[0, "Klein"], [1, "Normal"], [2, "Groß"]], settings.size, func(x): keep("size", x); main.fit())
 	if ResourceLoader.exists("res://grafik/atlas_neu_d.webp"): _label(v, "Grafik", 13, SOFT); _pickone(v, [[true, "Neu"], [false, "Klassisch"]], main.fine, set_art)
 	_switch(v, "Vollbild", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, func(x): keep("full", x); DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if x else DisplayServer.WINDOW_MODE_WINDOWED))
@@ -366,6 +367,40 @@ func options(v: Node, in_city: bool) -> void:
 	_label(v, "Diese Stadt", 13, SOFT); _switch(v, "Zufällige Katastrophen", s.disasters, func(x): s.disasters = x); _switch(v, "Auto-Abriss", s.tidy, func(x): s.tidy = x).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
 	_switch(v, "Bautrupp", s.mend, func(x): s.mend = x).tooltip_text = "Repariert zerstörte Straßen einmal im Monat, zum normalen Preis"
 	var h := HBoxContainer.new(); v.add_child(h); _button(h, "Nächstes Lied", so.skip); _button(h, "Erste Schritte zeigen", func(): guide_off = false; guide_mark = "-"; toggle("options"))
+
+## Reads the old sounds from the player's own copy of the classic, with help on where to look.
+func old_sounds(in_city: bool) -> void:
+	var so: Sound = main.sound; var back := ColorRect.new(); back.color = Color(.02, .07, .1, .6); root.add_child(back); back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); back.name = "old_sounds"
+	var mid := CenterContainer.new(); back.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", box(Color(DARK, 1), 14, 22)); mid.add_child(card)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); v.custom_minimum_size.x = 460; card.add_child(v); _label(v, "Klang von früher", 20)
+	_wrap(_label(v, "Hast du SimCity 2000 auf diesem Rechner? Dann holt sich das Spiel die alten Töne aus deinem eigenen Exemplar. Alles bleibt auf deinem Rechner, es wird nichts hochgeladen."))
+	_wrap(_label(v, "1. Drücke auf Automatisch suchen.\n2. Nichts gefunden? Wähle den Ordner selbst oder zieh ihn in dieses Fenster. Auch ein Zip geht.\n3. Der richtige Ordner enthält SC2000.DAT (DOS) oder SOUNDS (Windows)."))
+	_wrap(_label(v, "DOS-Fassung: Geräusche und Musik. Windows-Fassung: nur Geräusche.", 13, SOFT))
+	var tell := _label(v, "Schon eingerichtet." if so.own() else "", 14, Color("f2c230")); _wrap(tell); var reader := AlteToene.new(); var row := HBoxContainer.new(); v.add_child(row); var tick := Timer.new(); back.add_child(tick); var work := []
+	var start := func(places: Array):
+		if not reader.busy(): reader.begin(places, ProjectSettings.globalize_path(Sound.OWN), Sound.CLASSIC_SONGS); tick.start(.2)
+	work.append(_button(row, "Automatisch suchen", func(): start.call(AlteToene.places())))
+	work.append(_button(row, "Ordner wählen", func():
+		var d := FileDialog.new(); d.use_native_dialog = true; d.access = FileDialog.ACCESS_FILESYSTEM; d.file_mode = FileDialog.FILE_MODE_OPEN_DIR; d.title = "Ordner mit SimCity 2000"; back.add_child(d); d.dir_selected.connect(func(p): start.call([p])); d.popup_centered(Vector2i(760, 520))))
+	if so.own(): work.append(_button(row, "Entfernen", func(): so.forget_own(); tell.text = "Entfernt. Dein Original bleibt unberührt."))
+	var drop := func(files: PackedStringArray): start.call(Array(files))
+	get_window().files_dropped.connect(drop)
+	_button(row, "Schließen", func(): back.queue_free())
+	back.tree_exiting.connect(func():
+		reader.halt(); get_window().files_dropped.disconnect(drop); so.cache.clear(); so.find_classic()
+		if in_city and open == "options": toggle.call_deferred("options", true)
+		elif menu and menu.visible: menu.go.call_deferred("options"))
+	tick.timeout.connect(func():
+		for b in work: if is_instance_valid(b): b.disabled = reader.busy()
+		match reader.state:
+			"search": tell.text = "Ich suche ..."
+			"sounds": tell.text = "Gefunden. Ich lese die Geräusche ..."
+			"music": tell.text = "Geräusche fertig. Musik: %d von %d. Das dauert etwa eine Minute, bitte offen lassen." % [reader.done, reader.songs.size()]
+			"nothing": tell.text = "Nichts gefunden. Wähle den Ordner selbst."
+			"broken": tell.text = "Diese Fassung kann ich leider nicht lesen."
+			"done": so.cache.clear(); so.find_classic(); so.set_classic(true); tell.text = "Fertig. Der Klang von früher ist an."
+		if not reader.busy(): tick.stop())
+	_wrap(_label(v, "SimCity ist eine Marke von Electronic Arts. Skyline 2000 hat mit Electronic Arts nichts zu tun.", 12, SOFT))
 
 func _ask(title: String, text: String) -> VBoxContainer: # a question in the middle, the city waits
 	open = ""; _side(); _old_speed = main.speed; set_speed(0)

@@ -35,6 +35,13 @@ Das ist nur beim ersten Mal nötig.
 
 **Neue Versionen:** Das Startmenü sagt Bescheid. Lade das neue Paket und ersetze das alte, deine Städte bleiben erhalten. Dafür fragt das Spiel beim Start einmal bei GitHub nach. Das lässt sich in den Einstellungen abschalten.
 
+**Klang von früher:** Hast du SimCity 2000 auf deinem Rechner? Dann spielt Skyline 2000 die alten Töne aus deinem eigenen Exemplar.
+
+1. Öffne im Spiel „Einstellungen“, dann „Klang von früher einrichten“.
+2. Drücke auf „Automatisch suchen“ oder wähle den Ordner selbst. Auch ein Zip geht.
+
+Die DOS-Fassung bringt Geräusche und Musik, die Windows-Fassung nur Geräusche. Die Töne sind nicht im Spiel enthalten und bleiben auf deinem Rechner. SimCity ist eine Marke von Electronic Arts, Skyline 2000 hat mit Electronic Arts nichts zu tun.
+
 **Fehler gefunden?** Schreib ihn in die [Issues](https://github.com/dennisbuchwald/Skyline2000/issues), am besten mit Bild.
 
 ## Aus dem Quellcode starten

@@ -122,6 +122,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Zeitung und Meldungen:** Alles zum Nachlesen, ein Klick springt zum Ort. *(0.10.0)*
 - **Nur die Stadt:** Ein Klick blendet die ganze Oberfläche aus. *(0.10.0)*
 - **Neue Versionen:** Das Startmenü sagt Bescheid, wenn es ein Update gibt. *(0.29.0)*
+- **Klang von früher:** Die alten Töne kommen aus dem eigenen SimCity 2000, das Spiel sucht sie selbst. *(0.29.0)*
 
 ## Was klassisch bleibt
 

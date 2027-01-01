@@ -12,6 +12,8 @@ Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repositor
 - Das Startmenü sagt, wenn es eine neue Version gibt. Ein Klick öffnet die Seite mit dem Download, deine Städte bleiben erhalten
 - Die Suche nach neuen Versionen lässt sich in den Einstellungen abschalten
 - Die Lizenzen der Spiel-Engine stehen unter Mitwirkende
+- Klang von früher: Wer SimCity 2000 besitzt, kann die alten Töne aus dem eigenen Exemplar einlesen. Das Spiel sucht selbst und hilft in den Einstellungen. Die DOS-Fassung bringt Geräusche und Musik, die Windows-Fassung nur Geräusche
+- Neues App-Symbol: eine kleine Stadt vor der Abendsonne
 
 ### Besser
 - Auf Windows zeigt das Spiel die dortigen Tasten, etwa Strg+S statt ⌘S
