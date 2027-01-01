@@ -21,13 +21,7 @@ const MAPS := [
 	["Zwillingsgipfel", "twins", "Zwei große Berge bewachen ein grünes Tal. Den Fluss dazwischen teilen sie sich.", 2, .6, .5, .5],
 	["Libellenseen", "lakes", "Mehr Seen, als jemand zählen will. Fast jedes Haus bekommt Wasserblick.", 3, .4, .5, .5],
 	["Fährenge", "strait", "Zwei Ufer kommen sich in der Mitte ganz nah. Eine Brücke macht daraus eine Stadt.", 3, .5, .5, .5]]
-## Ready-made cities in res://staedte: file, name, text. Numbers and the first view are in daten/staedte.json.
-const READY := [
-	["traumstadt", "Traumstadt", "Bucht, Skyline und Altstadtinsel. Alles läuft, alles ist frei."],
-	["berlin", "Berlin", "Spree, Tiergarten, Fernsehturm und das Brandenburger Tor."],
-	["hamburg", "Hamburg", "Alster, Elbe, viel Hafen und die Elbphilharmonie."],
-	["muenchen", "München", "Isar, Englischer Garten, Arena und ein Schloss am Rand."],
-	["koeln", "Köln", "Der Dom am Rhein, Brücken und grüne Ringe."]]
+const WISH := "https://github.com/dennisbuchwald/Skyline2000/issues/new?template=stadt.yml" ## where players ask for their own city
 const NAMES := ["Neu-Heilbronn", "Taubenau", "Sonnenfurt", "Lindenbrück", "Rosenhafen", "Goldstetten", "Möwenburg", "Apfelbach", "Kieselheim", "Sternwerder", "Birkenfelde", "Funkelstadt", "Marienau", "Weinhalde", "Wolkenstein", "Blaufurt"]
 
 var ui
@@ -119,16 +113,28 @@ func open(o: Dictionary) -> void:
 	if main.load_city(o): ui.guide_off = main.sim.residents() >= 200; ui._old_speed = 1; ui.leave_menu(); ui.toast("Willkommen zurück in %s" % main.sim.title, true)
 	else: ui.toast("Dieser Spielstand lässt sich nicht öffnen")
 
-## Big cities to look at and to play on. Saving makes a city of your own, the original stays.
+## Real cities to look at and to play on, by state. Saving makes a city of your own, the original stays. daten/staedte.json comes from werkzeuge/staedte_packen.py.
+static func ready_cities() -> Array: return JSON.parse_string(FileAccess.get_file_as_string("res://daten/staedte.json"))
 func _ready_made() -> void:
-	var v := _card("Fertige Städte"); var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://daten/staedte.json"))
-	ui._label(v, "Große Karte, alles freigeschaltet. Du spielst mit einer Kopie.", 13, ui.SOFT)
-	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var l := VBoxContainer.new(); l.add_theme_constant_override("separation", 9); sc.add_child(l); sc.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 340, 200, READY.size() * 101 - 9)
-	for q in READY:
-		var o: Dictionary = info[q[0]].duplicate(); o.path = "res://staedte/%s.stadt" % q[0]; o.title = q[1]; var b: Button = ui._button(l, "", _take.bind(o)); b.custom_minimum_size = Vector2(540, 92); b.set_meta("city", o)
-		var pic := TextureRect.new(); pic.texture = load("res://staedte/%s.jpg" % q[0]); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(pic); pic.position = Vector2(6, 6); pic.size = Vector2(128, 80)
-		var x := VBoxContainer.new(); x.add_theme_constant_override("separation", 0); x.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(x); x.position = Vector2(148, 10)
-		ui._label(x, q[1], 18); ui._label(x, "%s Einwohner" % ui.num(int(o.people)), 13, YELLOW); ui._label(x, q[2], 13, ui.SOFT)
+	var v := _card("Fertige Städte"); var list := ready_cities(); var groups := [] # [heading, grid, buttons]
+	ui._label(v, "%d Städte auf großer Karte, alles freigeschaltet. Du spielst mit einer Kopie." % list.size(), 13, ui.SOFT)
+	var find := LineEdit.new(); find.placeholder_text = "Stadt oder Bundesland suchen"; find.clear_button_enabled = true; v.add_child(find)
+	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var l := VBoxContainer.new(); l.add_theme_constant_override("separation", 7); sc.add_child(l); sc.custom_minimum_size = Vector2(586, clampf(get_viewport_rect().size.y - 440, 200, 640))
+	for o: Dictionary in list:
+		if groups.is_empty() or groups.back()[2] != o.state:
+			var head: Label = ui._label(l, o.state, 15, YELLOW); var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); l.add_child(g); groups.append([head, g, o.state])
+		o.path = "res://staedte/%s.stadt" % o.key; var b: Button = ui._button(groups.back()[1], "", _take.bind(o)); b.custom_minimum_size = Vector2(184, 158); b.tooltip_text = o.text; b.set_meta("city", o)
+		var pic := TextureRect.new(); pic.texture = load("res://staedte/%s.jpg" % o.key); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(pic); pic.position = Vector2(5, 5); pic.size = Vector2(174, 104)
+		var x := VBoxContainer.new(); x.add_theme_constant_override("separation", -2); x.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(x); x.position = Vector2(10, 111); ui._label(x, o.title, 16); ui._label(x, "%s Einwohner" % ui.num(int(o.people)), 12, ui.SOFT)
+	var none: Label = ui._label(l, "Noch nicht dabei. Wünsch sie dir unten.", 14, ui.SOFT); none.visible = false
+	find.text_changed.connect(func(w: String):
+		var some := false; w = w.strip_edges().to_lower()
+		for g in groups:
+			var any := false
+			for b in g[1].get_children(): b.visible = w == "" or w in b.get_meta("city").title.to_lower() or w in g[2].to_lower(); any = any or b.visible
+			g[0].visible = any; g[1].visible = any; some = some or any
+		none.visible = not some; sc.scroll_vertical = 0)
+	ui._button(v, "Deine Stadt fehlt? Wünsch sie dir auf GitHub", func(): OS.shell_open(WISH))
 func _take(o: Dictionary) -> void:
 	if main.load_city(o): main.cam.position = main.pos(o.at[0], o.at[1]); main.redraw_all(); ui.guide_off = true; ui._old_speed = 1; ui.leave_menu(); ui.toast("Willkommen in %s" % main.sim.title, true)
 	else: ui.toast("Diese Stadt lässt sich nicht öffnen")
@@ -152,7 +158,7 @@ func _drop(o: Dictionary) -> void:
 
 func _credits() -> void:
 	var v := _card("Mitwirkende")
-	for q in [["Vorbild", "Die Städtebau-Klassiker der 90er"], ["Gebäude und Symbole", "Eigene 3D-Modelle, gerendert in Blender"], ["Spiel-Engine", "Godot Engine, MIT-Lizenz, godotengine.org"]]: ui._label(v, q[0], 13, ui.SOFT); ui._label(v, q[1], 16)
+	for q in [["Vorbild", "Die Städtebau-Klassiker der 90er"], ["Gebäude und Symbole", "Eigene 3D-Modelle, gerendert in Blender"], ["Spiel-Engine", "Godot Engine, MIT-Lizenz, godotengine.org"], ["Karten der Städte", "© OpenStreetMap-Mitwirkende, ODbL"]]: ui._label(v, q[0], 13, ui.SOFT); ui._label(v, q[1], 16)
 	ui._button(v, "Lizenzen der Spiel-Engine", func(): go("licence"))
 	ui._label(v, "Danke fürs Bauen!", 16, YELLOW)
 func _licence() -> void: # the engine asks for this text to come along

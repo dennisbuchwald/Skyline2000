@@ -25,7 +25,7 @@ const GROUPS := {
 	"safety": [["police"], ["fire"], ["prison"]],
 	"care": [["school"], ["hospital"], ["college"], ["library"], ["museum"]],
 	"green": [["park", "Kleiner Park, 20 $", {}], ["park", "Parks in Reihe", {"row": 1}], ["bigpark"], ["zoo"], ["stadium"], ["promenade"], ["hotel"]],
-	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
+	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["kirche"], ["schloss"], ["burg"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
 	"marks": [["windmuehle"], ["pisa"], ["brandenburg"], ["bigben"], ["kolosseum"], ["atomium"], ["neuschwanstein"], ["fernsehturm"], ["eye"], ["elphi"], ["sagrada"], ["torso"], ["arena"], ["eiffel"], ["dom"]],
 }
 const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "quiet": "Leise und langsam, schöner wohnen. Durchfahrer bleiben weg", "main": "Vier Spuren: schluckt doppelt so viele Autos, ist aber laut", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau", "tunnel": "Von einer Seite des Berges zur anderen ziehen", "oneway": "In Fahrtrichtung über die Straße ziehen, weniger Stau. Nochmal ziehen nimmt sie weg", "buslane": "Über die Straße ziehen. Buslinien werden schneller und beliebter"}
@@ -975,7 +975,7 @@ func _row(v: Node, a: String, b: String) -> void:
 func _info(v: VBoxContainer, s: Sim) -> void:
 	var i: int = main.picked; var k := s.thing_at(i); var t := s.tile[i]; var name_ := "Freies Land"
 	if s.over(i): name_ = "Autobahn"
-	elif k: name_ = Sim.THINGS[k].name
+	elif k: name_ = s.name_at(i)
 	elif s.stage[i]: name_ = "%s, Stufe %d" % [Sim.KIND_NAME[s.kind(i)], s.stage[i]]
 	elif s.zone[i]: name_ = "Gebiet: %s" % Sim.ZONES[s.zone[i]][0]
 	elif s.wet[i]: name_ = "Brücke" if t else "Wasser"

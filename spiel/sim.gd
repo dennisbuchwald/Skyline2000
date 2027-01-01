@@ -68,6 +68,10 @@ const THINGS := {
 	"torso": {"name": "Turning Torso", "tile": 272, "size": 2, "price": 40000, "mark": true, "note": "Mehr Leute wollen bei dir wohnen"},
 	"dom": {"name": "Kölner Dom", "tile": 274, "size": 4, "price": 60000, "mark": true, "note": "Feste machen doppelt so viel Freude"},
 	"arena": {"name": "Arena München", "tile": 273, "size": 4, "price": 50000, "mark": true, "cap": 2400, "note": "Freizeit für 24.000 Leute, Läden wachsen schneller"},
+	"kirche": {"name": "Kirche", "tile": 276, "size": 2, "price": 1500, "note": "Hebt den Landwert, lockt Besucher an"},
+	"schloss": {"name": "Schloss", "tile": 277, "size": 3, "price": 9000, "cap": 900, "note": "Freizeit im Schlossgarten, lockt Besucher an"},
+	"burg": {"name": "Burg", "tile": 278, "size": 3, "price": 7000, "note": "Lockt Besucher an"},
+	"gabel": {"name": "Villa Gabel", "tile": 275, "size": 2, "price": 3000, "note": "Hier sitzt dbw media, mit Lichterkette im Garten. Ein Haus, das es nur in Heilbronn gibt"},
 	"villa": {"name": "Bürgermeister-Villa", "tile": 243, "size": 2, "price": 0, "gift": 2000, "note": "Dein Zuhause"},
 	"hall": {"name": "Rathaus", "tile": 208, "size": 3, "price": 0, "gift": 10000, "note": "Zeigt, dass du es ernst meinst"},
 	"statue": {"name": "Statue", "tile": 219, "size": 1, "price": 0, "gift": 30000, "note": "Von dankbaren Bürgern"},
@@ -97,6 +101,7 @@ const MOOD := {
 	"police": [20, 10], "fire": [20, 8], "hospital": [20, 14], "school": [16, 12], "college": [18, 8], "library": [14, 10], "museum": [14, 10],
 	"bus": [9, 6], "station": [12, 8], "metro": [6, 8], "park": [4, 4], "bigpark": [10, 10], "zoo": [14, 10], "stadium": [14, 6], "villa": [8, 8], "hall": [14, 10], "statue": [8, 8], "lookout": [16, 12],
 	"coal": [16, -24], "oil": [14, -18], "gas": [10, -10], "atom": [18, -20], "micro": [12, -10], "fusion": [12, -8], "wind": [3, -4], "prison": [14, -20], "clean": [8, -10], "dump": [16, -20], "burn": [12, -10], "hotel": [8, 4], "promenade": [6, 8], "airport": [16, -14], "harbor": [8, -6],
+	"kirche": [14, 10], "schloss": [18, 12], "burg": [18, 12], "gabel": [12, 10],
 	"windmuehle": [18, 12], "brandenburg": [18, 12], "bigben": [18, 12], "eiffel": [18, 12], "neuschwanstein": [18, 12], "kolosseum": [18, 12], "pisa": [18, 12], "sagrada": [34, 22], "atomium": [18, 12], "elphi": [18, 12], "eye": [18, 12], "fernsehturm": [18, 12], "torso": [18, 12], "dom": [18, 12], "arena": [16, 6],
 }
 const FILLS := ["zone", "park", "tree", "district"] ## tools that can fill a whole block
@@ -221,6 +226,7 @@ var eq := 60.0
 var health := 60.0
 var counts := {}
 var built := {} ## gifts already placed
+var names := {} ## first cell of a building -> [what it is, what people call it]
 var arc_people := 0
 var empty_homes := 0
 var complaints := []
@@ -457,6 +463,10 @@ func side(i: int) -> int:
 	if stage[i] > 0: return SIDE[stage[i]]
 	var k := thing_at(i)
 	return THINGS[k].size if k else 1
+## What people call this building: real places in the ready-made cities have their own name.
+func name_at(i: int) -> String:
+	var k := thing_at(i); var q = names.get(anchor[i]) if k else null
+	return q[1] if q and q[0] == k else THINGS[k].name if k else ""
 func thing_at(i: int) -> String:
 	return by_tile.get(tile[i], "")
 func month() -> int: return day / 25
@@ -910,7 +920,7 @@ func needs(i: int) -> Array:
 			if coarse(soil, o) > 25: out.append(["Boden", _mark(115 - coarse(soil, o)), "Der Boden ist verseucht"])
 			if p > 500: out.append(["Schule", _mark((100 if served(o, ["school"]) else 35 if sites("school") else 5) * minf(1, .4 + .6 * counts.get("school", 0) * 8000.0 / p)), "Keine gute Schule in der Nähe"])
 			if p > 1000: out.append(["Arzt", _mark((100 if served(o, ["hospital"]) else 35 if sites("hospital") else 5) * minf(1, .4 + .6 * counts.get("hospital", 0) * 10000.0 / p)), "Kein Arzt in der Nähe"])
-			if p > 300: out.append(["Freizeit", 100 if served(o, ["park", "bigpark", "zoo", "stadium", "lookout", "museum"]) else 25, "Kein Park in der Nähe"])
+			if p > 300: out.append(["Freizeit", 100 if served(o, ["park", "bigpark", "zoo", "stadium", "lookout", "museum", "schloss"]) else 25, "Kein Park in der Nähe"])
 		1:
 			out.append(["Kunden", _mark(65 + demand[1] / 25.0), "Zu wenig Kunden"])
 			if p >= 500: out.append(["Waren", 15 if bare.has(o) else 100, "Keine Waren"])
@@ -2214,7 +2224,7 @@ func redo() -> bool: return _swap(redo_stack, history, "before", "after", -1)
 
 # --- save ---------------------------------------------------------------
 
-const SAVED := ["earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "steps", "content", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "tale", "lately", "papers", "issue", "ink", "press", "last_bridge", "album", "riders", "workers"]
+const SAVED := ["names", "earned", "mark_prize", "glad", "mend", "trash", "litter", "title", "slot", "rich", "all_unlocked", "opened", "steps", "content", "homes", "tile", "zone", "anchor", "stage", "state", "level", "district", "powered", "traffic", "land", "wet", "slope", "dirt", "value", "crime", "dense", "day", "money", "tax", "demand", "units", "units_relief", "caps", "power_use", "power_max", "power_trade", "edge_road", "points", "reached", "unlocked", "districts", "feed", "said", "wrecks", "watered", "fires", "storm", "disasters", "game_level", "water_use", "water_max", "laws", "funds", "loans", "eq", "health", "counts", "built", "arc_people", "empty_homes", "approval", "complaints", "fire_cover", "police_cover", "corner", "purse", "year_sum", "aid", "broke", "founded", "start", "high", "way_traffic", "way_links", "towns", "treaties", "spots", "joined", "tidy", "vacant", "lots", "ages", "wits", "lifespan", "lane", "lines", "bare", "noise", "soil", "guests", "old_town", "joy", "quests", "quest_log", "wins", "planted", "party", "deeds", "printed", "tale", "lately", "papers", "issue", "ink", "press", "last_bridge", "album", "riders", "workers"]
 func save(path: String) -> bool:
 	while _part: tick_some() # a day under way ends first
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -2229,7 +2239,7 @@ func restore(path: String) -> bool:
 	if not d is Dictionary or d.get("version") != 1: return false
 	_fit(int(sqrt(d.tile.size()))); high.resize(M * M); way_traffic.resize(M * M); high.fill(0); way_traffic.fill(0); way_links = 0; treaties = {}; spots = {}; doors = {}; door_of = {}; title = "Meine Stadt"; slot = ""; rich = false; all_unlocked = false; steps = false; content = 0; joined = [false, false, false, false]; mood.resize(M * M); mood.fill(0); _name_towns(); stat = {}; vacant = {}; lots = {}; ages.clear(); lane.resize(N * N); lane.fill(0); trash.resize(N * N); trash.fill(0); litter = 0.0; litter_at = -1; haul.fill(0); haul_max = HAUL; haul_known = false; _served = false; cut_off = false; _buckets = []; _loads = PackedInt32Array(); for arr in [noise, soil]: arr.resize(M * M); arr.fill(0)
 	_w = {}; _part = 0; _sites = {}; _sites_mark = ""; fresh = {}; riders = 0; workers = 1.0 # nothing of the last city may stay
-	mend = true; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; issue = 0; ink = 0.0; tale = {}; lately = {}; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
+	mend = true; names = {}; lines = []; bare = {}; guests = 0.0; old_town = 0; joy = 0.0; quests = []; quest_log = {}; wins = 0; earned = {}; marks = {}; mark_prize = 0; glad = 0; planted = 0; party = {}; deeds = {}; printed = {}; papers = []; issue = 0; ink = 0.0; tale = {}; lately = {}; press = 0; last_bridge = -1; album = []; flow = Flow.new(); purse = 0.0; year_sum = 0; aid = 0; broke = false
 	for k in SAVED:
 		if d.has(k): set(k, d[k])
 	if not d.has("issue"): printed = {}; tale = {}; lately = {}; ink = 150.0 # before 0.25 the paper counted months

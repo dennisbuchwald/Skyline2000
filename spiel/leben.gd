@@ -1,7 +1,7 @@
 class_name Life extends RefCounted
 ## What makes the city talk: visitors, tasks for the mayor, parties and the newspaper. Everything reads real numbers of the simulation.
 
-const DRAW := {"statue": 12, "lookout": 45, "hall": 15, "villa": 6, "museum": 18, "zoo": 35, "stadium": 25, "bigpark": 4, "library": 3, "arc1": 15, "arc2": 20, "arc3": 15, "arc4": 15,
+const DRAW := {"kirche": 5, "schloss": 25, "burg": 25, "gabel": 8, "statue": 12, "lookout": 45, "hall": 15, "villa": 6, "museum": 18, "zoo": 35, "stadium": 25, "bigpark": 4, "library": 3, "arc1": 15, "arc2": 20, "arc3": 15, "arc4": 15,
 	"windmuehle": 15, "pisa": 25, "brandenburg": 25, "bigben": 30, "kolosseum": 40, "atomium": 30, "neuschwanstein": 105, "fernsehturm": 20, "eye": 35, "elphi": 30, "sagrada": 40, "torso": 15, "arena": 30, "eiffel": 60, "dom": 50}
 const BEDS := 220 ## guests per hotel
 const PARTIES := {"markt": ["Wochenmarkt", "Auf dem Parkplatz ist Wochenmarkt. Es gibt frisches Gemüse!"], "fest": ["Stadtfest", "Die Stadt feiert ein großes Fest! Heute Abend gibt es Feuerwerk."], "schule": ["Schulbus-Parade", "Die Schule feiert mit einer Schulbus-Parade."], "schiff": ["Kreuzfahrtschiff", "Ein Kreuzfahrtschiff liegt im Hafen. Hunderte Gäste gehen an Land."]}
@@ -36,7 +36,7 @@ static func money(s: Sim) -> int: return int(s.guests * 2.2 * s.rule(3) * (2 if 
 
 # --- tasks for the mayor ------------------------------------------------------
 
-const PARKS := ["park", "bigpark", "zoo", "stadium", "lookout", "museum"]
+const PARKS := ["park", "bigpark", "zoo", "stadium", "lookout", "museum", "schloss"]
 const TASKS := { ## words, months to do it, reward, happiness
 	"park": ["Park gesucht", "%s fehlt ein Park. Baue einen in der Nähe.", 6, 200, 3], "school": ["Schule gesucht", "%s ist der Weg zur Schule zu weit. Baue eine in der Nähe.", 10, 500, 4],
 	"hospital": ["Ärzte gesucht", "%s ist kein Krankenhaus in der Nähe.", 10, 600, 4], "police": ["Mehr Sicherheit", "%s wünschen sich die Leute eine Wache.", 10, 500, 4], "fire": ["Brandschutz", "%s fehlt eine Feuerwehr.", 10, 500, 4],

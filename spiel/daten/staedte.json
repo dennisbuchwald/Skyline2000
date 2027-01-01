@@ -1,1 +1,698 @@
-{"traumstadt": {"at": [126, 124], "people": 278680, "zoom": 0.24}, "berlin": {"at": [122, 118], "people": 194680, "zoom": 0.33}, "hamburg": {"at": [128, 140], "people": 127370, "zoom": 0.3}, "muenchen": {"at": [128, 134], "people": 126450, "zoom": 0.33}, "koeln": {"at": [128, 124], "people": 103540, "zoom": 0.38}}
+[
+ {
+  "key": "traumstadt",
+  "title": "Traumstadt",
+  "state": "Frei erfunden",
+  "text": "Bucht, Skyline und Altstadtinsel. Alle 15 Wahrzeichen stehen hier.",
+  "people": 272920,
+  "at": [
+   126,
+   124
+  ],
+  "zoom": 0.24
+ },
+ {
+  "key": "stuttgart",
+  "title": "Stuttgart",
+  "state": "Baden-Württemberg",
+  "text": "Der Kessel, der Fernsehturm und der Neckar.",
+  "people": 123580,
+  "at": [
+   116,
+   136
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "mannheim",
+  "title": "Mannheim",
+  "state": "Baden-Württemberg",
+  "text": "Quadrate zwischen Rhein und Neckar.",
+  "people": 123320,
+  "at": [
+   123,
+   133
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "ulm",
+  "title": "Ulm",
+  "state": "Baden-Württemberg",
+  "text": "Das Münster an der Donau, Fischerviertel inklusive.",
+  "people": 97420,
+  "at": [
+   137,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "karlsruhe",
+  "title": "Karlsruhe",
+  "state": "Baden-Württemberg",
+  "text": "Die Fächerstadt rund um das Schloss.",
+  "people": 96070,
+  "at": [
+   129,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "heilbronn",
+  "title": "Heilbronn",
+  "state": "Baden-Württemberg",
+  "text": "Neckar, Weinberge, Kilianskirche und die Villa Gabel.",
+  "people": 91240,
+  "at": [
+   141,
+   131
+  ],
+  "zoom": 0.5
+ },
+ {
+  "key": "freiburg",
+  "title": "Freiburg",
+  "state": "Baden-Württemberg",
+  "text": "Münster, Schlossberg und der Schwarzwald vor der Tür.",
+  "people": 88340,
+  "at": [
+   117,
+   112
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "heidelberg",
+  "title": "Heidelberg",
+  "state": "Baden-Württemberg",
+  "text": "Schloss, Altstadt und die Brücken am Neckar.",
+  "people": 75380,
+  "at": [
+   171,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "konstanz",
+  "title": "Konstanz",
+  "state": "Baden-Württemberg",
+  "text": "Altstadt am Bodensee, das Wasser immer im Blick.",
+  "people": 72700,
+  "at": [
+   130,
+   141
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "neckarsulm",
+  "title": "Neckarsulm",
+  "state": "Baden-Württemberg",
+  "text": "Autos, Weinberge und das Deutschordensschloss.",
+  "people": 54440,
+  "at": [
+   123,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "tuebingen",
+  "title": "Tübingen",
+  "state": "Baden-Württemberg",
+  "text": "Neckarfront, Schloss und viele Studenten.",
+  "people": 47550,
+  "at": [
+   117,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "nuernberg",
+  "title": "Nürnberg",
+  "state": "Bayern",
+  "text": "Kaiserburg und Stadtmauer über der Pegnitz.",
+  "people": 151980,
+  "at": [
+   129,
+   115
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "wuerzburg",
+  "title": "Würzburg",
+  "state": "Bayern",
+  "text": "Festung, Residenz und Wein am Main.",
+  "people": 129670,
+  "at": [
+   114,
+   131
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "muenchen",
+  "title": "München",
+  "state": "Bayern",
+  "text": "Isar, Englischer Garten, Arena und ein Schloss am Rand.",
+  "people": 128520,
+  "at": [
+   128,
+   134
+  ],
+  "zoom": 0.33
+ },
+ {
+  "key": "augsburg",
+  "title": "Augsburg",
+  "state": "Bayern",
+  "text": "Rathaus, Fuggerei und viel Wasser vom Lech.",
+  "people": 117460,
+  "at": [
+   129,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "regensburg",
+  "title": "Regensburg",
+  "state": "Bayern",
+  "text": "Dom, Steinerne Brücke und die Donau.",
+  "people": 112470,
+  "at": [
+   130,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "bamberg",
+  "title": "Bamberg",
+  "state": "Bayern",
+  "text": "Das Rathaus in der Regnitz und sieben Hügel.",
+  "people": 61370,
+  "at": [
+   116,
+   134
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "rothenburg",
+  "title": "Rothenburg",
+  "state": "Bayern",
+  "text": "Fachwerk und Stadtmauer hoch über der Tauber.",
+  "people": 41900,
+  "at": [
+   110,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "passau",
+  "title": "Passau",
+  "state": "Bayern",
+  "text": "Drei Flüsse, eine Altstadt, zwei Burgen.",
+  "people": 34390,
+  "at": [
+   144,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "berlin",
+  "title": "Berlin",
+  "state": "Berlin",
+  "text": "Spree, Tiergarten, Fernsehturm und das Brandenburger Tor.",
+  "people": 194210,
+  "at": [
+   122,
+   118
+  ],
+  "zoom": 0.33
+ },
+ {
+  "key": "cottbus",
+  "title": "Cottbus",
+  "state": "Brandenburg",
+  "text": "Spree, Branitzer Park und der neue Ostsee.",
+  "people": 86680,
+  "at": [
+   139,
+   125
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "potsdam",
+  "title": "Potsdam",
+  "state": "Brandenburg",
+  "text": "Schlösser, Gärten und die Seen der Havel.",
+  "people": 77690,
+  "at": [
+   130,
+   130
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "bremen",
+  "title": "Bremen",
+  "state": "Bremen",
+  "text": "Weser, Werder, Rathaus und Roland.",
+  "people": 128560,
+  "at": [
+   129,
+   133
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "bremerhaven",
+  "title": "Bremerhaven",
+  "state": "Bremen",
+  "text": "Container, Deiche und die Mündung der Weser.",
+  "people": 66510,
+  "at": [
+   116,
+   141
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "hamburg",
+  "title": "Hamburg",
+  "state": "Hamburg",
+  "text": "Alster, Elbe, viel Hafen und die Elbphilharmonie.",
+  "people": 124990,
+  "at": [
+   128,
+   140
+  ],
+  "zoom": 0.3
+ },
+ {
+  "key": "frankfurt",
+  "title": "Frankfurt",
+  "state": "Hessen",
+  "text": "Die Skyline der Banken am Main.",
+  "people": 138870,
+  "at": [
+   137,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "kassel",
+  "title": "Kassel",
+  "state": "Hessen",
+  "text": "Herkules, Bergpark und die documenta.",
+  "people": 132090,
+  "at": [
+   129,
+   131
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "wiesbaden",
+  "title": "Wiesbaden",
+  "state": "Hessen",
+  "text": "Kurhaus, Neroberg und heiße Quellen.",
+  "people": 101310,
+  "at": [
+   136,
+   113
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "rostock",
+  "title": "Rostock",
+  "state": "Mecklenburg-Vorpommern",
+  "text": "Von der Hanse-Altstadt bis nach Warnemünde.",
+  "people": 61950,
+  "at": [
+   172,
+   193
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "schwerin",
+  "title": "Schwerin",
+  "state": "Mecklenburg-Vorpommern",
+  "text": "Das Märchenschloss auf der Insel im See.",
+  "people": 53630,
+  "at": [
+   132,
+   141
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "stralsund",
+  "title": "Stralsund",
+  "state": "Mecklenburg-Vorpommern",
+  "text": "Backsteingotik am Strelasund.",
+  "people": 50030,
+  "at": [
+   151,
+   99
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "hannover",
+  "title": "Hannover",
+  "state": "Niedersachsen",
+  "text": "Neues Rathaus, Maschsee und Herrenhausen.",
+  "people": 136640,
+  "at": [
+   129,
+   139
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "goettingen",
+  "title": "Göttingen",
+  "state": "Niedersachsen",
+  "text": "Gänseliesel und eine Stadt voller Studenten.",
+  "people": 125840,
+  "at": [
+   131,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "braunschweig",
+  "title": "Braunschweig",
+  "state": "Niedersachsen",
+  "text": "Löwenstadt zwischen zwei Armen der Oker.",
+  "people": 124560,
+  "at": [
+   136,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "oldenburg",
+  "title": "Oldenburg",
+  "state": "Niedersachsen",
+  "text": "Schloss, Hunte und sehr viele Fahrräder.",
+  "people": 111480,
+  "at": [
+   129,
+   133
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "essen",
+  "title": "Essen",
+  "state": "Nordrhein-Westfalen",
+  "text": "Zeche Zollverein, Hochhäuser und der Baldeneysee.",
+  "people": 150730,
+  "at": [
+   133,
+   99
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "dortmund",
+  "title": "Dortmund",
+  "state": "Nordrhein-Westfalen",
+  "text": "Fußball, Florianturm und der Phoenix-See.",
+  "people": 150160,
+  "at": [
+   134,
+   137
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "duesseldorf",
+  "title": "Düsseldorf",
+  "state": "Nordrhein-Westfalen",
+  "text": "Rheinbogen, Rheinturm und die Altstadt.",
+  "people": 137730,
+  "at": [
+   106,
+   136
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "bonn",
+  "title": "Bonn",
+  "state": "Nordrhein-Westfalen",
+  "text": "Beethoven, Post Tower und das alte Regierungsviertel.",
+  "people": 135770,
+  "at": [
+   119,
+   119
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "aachen",
+  "title": "Aachen",
+  "state": "Nordrhein-Westfalen",
+  "text": "Kaiserdom und warme Quellen an drei Grenzen.",
+  "people": 121250,
+  "at": [
+   130,
+   127
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "muenster",
+  "title": "Münster",
+  "state": "Nordrhein-Westfalen",
+  "text": "Prinzipalmarkt, Promenade und Aasee.",
+  "people": 110860,
+  "at": [
+   138,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "koeln",
+  "title": "Köln",
+  "state": "Nordrhein-Westfalen",
+  "text": "Der Dom am Rhein, Brücken und grüne Ringe.",
+  "people": 100800,
+  "at": [
+   128,
+   124
+  ],
+  "zoom": 0.38
+ },
+ {
+  "key": "mainz",
+  "title": "Mainz",
+  "state": "Rheinland-Pfalz",
+  "text": "Dom, Fastnacht und Gutenberg am Rhein.",
+  "people": 116050,
+  "at": [
+   144,
+   113
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "koblenz",
+  "title": "Koblenz",
+  "state": "Rheinland-Pfalz",
+  "text": "Deutsches Eck: Hier trifft die Mosel den Rhein.",
+  "people": 90410,
+  "at": [
+   145,
+   111
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "trier",
+  "title": "Trier",
+  "state": "Rheinland-Pfalz",
+  "text": "Die älteste Stadt, gebaut von den Römern.",
+  "people": 90110,
+  "at": [
+   129,
+   115
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "saarbruecken",
+  "title": "Saarbrücken",
+  "state": "Saarland",
+  "text": "Saar, Schloss und Ludwigskirche.",
+  "people": 95130,
+  "at": [
+   116,
+   135
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "dresden",
+  "title": "Dresden",
+  "state": "Sachsen",
+  "text": "Frauenkirche, Zwinger und die Elbwiesen.",
+  "people": 140870,
+  "at": [
+   123,
+   134
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "leipzig",
+  "title": "Leipzig",
+  "state": "Sachsen",
+  "text": "Völkerschlachtdenkmal, Zoo und der City-Riese.",
+  "people": 128150,
+  "at": [
+   133,
+   134
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "chemnitz",
+  "title": "Chemnitz",
+  "state": "Sachsen",
+  "text": "Der große Kopf und viel Industriegeschichte.",
+  "people": 120250,
+  "at": [
+   131,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "magdeburg",
+  "title": "Magdeburg",
+  "state": "Sachsen-Anhalt",
+  "text": "Dom und Grüne Zitadelle an der Elbe.",
+  "people": 94360,
+  "at": [
+   137,
+   133
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "halle",
+  "title": "Halle",
+  "state": "Sachsen-Anhalt",
+  "text": "Fünf Türme, Saale und Händel.",
+  "people": 93150,
+  "at": [
+   138,
+   126
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "wernigerode",
+  "title": "Wernigerode",
+  "state": "Sachsen-Anhalt",
+  "text": "Bunte Stadt am Harz mit Schloss auf dem Berg.",
+  "people": 52700,
+  "at": [
+   133,
+   143
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "flensburg",
+  "title": "Flensburg",
+  "state": "Schleswig-Holstein",
+  "text": "Altstadt, Rum und die Förde bis Dänemark.",
+  "people": 132340,
+  "at": [
+   126.0,
+   114.0
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "kiel",
+  "title": "Kiel",
+  "state": "Schleswig-Holstein",
+  "text": "Förde, Fähren und Segel.",
+  "people": 109530,
+  "at": [
+   129.0,
+   122.0
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "luebeck",
+  "title": "Lübeck",
+  "state": "Schleswig-Holstein",
+  "text": "Holstentor, sieben Türme und Marzipan.",
+  "people": 104080,
+  "at": [
+   114,
+   122
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "erfurt",
+  "title": "Erfurt",
+  "state": "Thüringen",
+  "text": "Dom, Krämerbrücke und die Zitadelle.",
+  "people": 103340,
+  "at": [
+   123,
+   136
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "jena",
+  "title": "Jena",
+  "state": "Thüringen",
+  "text": "Der JenTower im Tal der Saale.",
+  "people": 62150,
+  "at": [
+   124,
+   120
+  ],
+  "zoom": 0.42
+ },
+ {
+  "key": "weimar",
+  "title": "Weimar",
+  "state": "Thüringen",
+  "text": "Goethe, Schiller und das Bauhaus.",
+  "people": 48800,
+  "at": [
+   142,
+   126
+  ],
+  "zoom": 0.42
+ }
+]

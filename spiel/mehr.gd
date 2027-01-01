@@ -203,7 +203,7 @@ func back() -> bool: # takes the last stop away
 
 ## tool -> [what also counts, name, inhabitants per building]
 const COVER := {"school": [["school"], "Schule", 8000], "college": [["college"], "Hochschule", 0], "library": [["library"], "Bücherei", 0], "museum": [["museum"], "Museum", 0], "hospital": [["hospital"], "Krankenhaus", 10000], "police": [["police"], "Polizei", 0], "fire": [["fire"], "Feuerwehr", 0],
-	"park": [["park", "bigpark", "zoo", "stadium", "lookout", "museum"], "Park oder Freizeit", 0], "bigpark": [["park", "bigpark", "zoo", "stadium", "lookout", "museum"], "Park oder Freizeit", 0], "zoo": [["park", "bigpark", "zoo", "stadium", "lookout", "museum"], "Park oder Freizeit", 0], "stadium": [["park", "bigpark", "zoo", "stadium", "lookout", "museum"], "Park oder Freizeit", 0],
+	"park": [["park", "bigpark", "zoo", "stadium", "lookout", "museum", "schloss"], "Park oder Freizeit", 0], "bigpark": [["park", "bigpark", "zoo", "stadium", "lookout", "museum", "schloss"], "Park oder Freizeit", 0], "zoo": [["park", "bigpark", "zoo", "stadium", "lookout", "museum", "schloss"], "Park oder Freizeit", 0], "stadium": [["park", "bigpark", "zoo", "stadium", "lookout", "museum", "schloss"], "Park oder Freizeit", 0],
 	"bus": [["bus", "metro", "station"], "Bus oder Bahn", 0], "metro": [["bus", "metro", "station"], "Bus oder Bahn", 0], "station": [["bus", "metro", "station"], "Bus oder Bahn", 0]}
 var cover := PackedByteArray() ## per cell: 1 red, 2 yellow, 3 green, 4 more when a building stands there
 var share := -1 ## per cent of all buildings that are looked after
