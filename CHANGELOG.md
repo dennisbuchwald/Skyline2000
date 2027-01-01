@@ -5,13 +5,16 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
-## 0.30.0 - 01.01.2027: Fertige Städte
+## 0.30.0 - 01.01.2027: Ist deine Stadt dabei?
 
 ### Neu
-- Fünf fertige Städte im Startmenü, alle auf der großen Karte: Traumstadt, Berlin, Hamburg, München und Köln
-- Die Traumstadt hat rund 280.000 Einwohner, eine Bucht mit Skyline, eine Altstadtinsel und alle 15 Wahrzeichen
-- Die deutschen Städte folgen echten Karten: Flüsse, Seen, Parks, Viertel und Wahrzeichen liegen etwa dort, wo sie hingehören
+- 57 echte Städte aus allen 16 Bundesländern, fertig gebaut im Startmenü: von Berlin bis Rothenburg, von Flensburg bis Konstanz
+- Flüsse, Seen, Küsten, Berge, Wälder, Stadtteile und Bahnhöfe folgen echten Karten
+- Bekannte Orte stehen an ihrem Platz und tragen ihren echten Namen
+- Dazu eine erfundene Traumstadt mit Bucht, Skyline und allen 15 Wahrzeichen
+- Suche nach Stadt oder Bundesland. Deine fehlt? Ein Klick, und du kannst sie dir auf GitHub wünschen
 - Alles ist freigeschaltet, in der Kasse liegen 500.000 $. Du spielst mit einer Kopie, das Original bleibt erhalten
+- Neue Gebäude: Kirche, Schloss und Burg unter „Besonderes“, dazu die Villa Gabel, die nur in Heilbronn steht
 - Neues Wahrzeichen: der Kölner Dom. Ziel sind 100 Fachwerkhäuser, danach machen Feste doppelt so viel Freude
 
 ### Besser

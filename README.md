@@ -44,6 +44,31 @@ Die DOS-Fassung bringt Geräusche und Musik, die Windows-Fassung nur Geräusche.
 
 **Fehler gefunden?** Schreib ihn in die [Issues](https://github.com/dennisbuchwald/Skyline2000/issues), am besten mit Bild.
 
+## Ist deine Stadt dabei?
+
+57 echte Städte aus allen 16 Bundesländern liegen fertig im Spiel. Flüsse, Berge, Stadtteile und bekannte Orte folgen echten Karten. Dazu kommt eine erfundene Traumstadt.
+
+| Bundesland | Städte |
+| --- | --- |
+| Baden-Württemberg | Freiburg, Heidelberg, Heilbronn, Karlsruhe, Konstanz, Mannheim, Neckarsulm, Stuttgart, Tübingen, Ulm |
+| Bayern | Augsburg, Bamberg, München, Nürnberg, Passau, Regensburg, Rothenburg, Würzburg |
+| Berlin | Berlin |
+| Brandenburg | Cottbus, Potsdam |
+| Bremen | Bremen, Bremerhaven |
+| Hamburg | Hamburg |
+| Hessen | Frankfurt, Kassel, Wiesbaden |
+| Mecklenburg-Vorpommern | Rostock, Schwerin, Stralsund |
+| Niedersachsen | Braunschweig, Göttingen, Hannover, Oldenburg |
+| Nordrhein-Westfalen | Aachen, Bonn, Dortmund, Düsseldorf, Essen, Köln, Münster |
+| Rheinland-Pfalz | Koblenz, Mainz, Trier |
+| Saarland | Saarbrücken |
+| Sachsen | Chemnitz, Dresden, Leipzig |
+| Sachsen-Anhalt | Halle, Magdeburg, Wernigerode |
+| Schleswig-Holstein | Flensburg, Kiel, Lübeck |
+| Thüringen | Erfurt, Jena, Weimar |
+
+[Alle Städte mit Bild](docs/staedte.md). Deine fehlt? [Wünsch sie dir](https://github.com/dennisbuchwald/Skyline2000/issues/new?template=stadt.yml).
+
 ## Aus dem Quellcode starten
 
 1. [Godot 4.8](https://godotengine.org) installieren.
@@ -69,7 +94,7 @@ Die Pakete baut `werkzeuge/ausliefern.sh`, dafür braucht Godot seine Export-Vor
 - **Lebendige Straßen:** Autos halten Abstand, Leute gehen von Tür zu Tür, die Feuerwehr kommt mit Blaulicht. Klick auf jemanden und geh mit
 - **Stimmung:** Jahreszeiten, Tag und Nacht und Wetter, einzeln einschaltbar
 - **Europäische Skyline:** Türme nach Vorbildern aus London und Frankfurt, mit Dachgärten, Stein und Backstein
-- **Fertige Städte:** Traumstadt, Berlin, Hamburg, München und Köln auf großer Karte, zum Anschauen und Weiterbauen
+- **Fertige Städte:** 57 echte deutsche Städte und eine Traumstadt, zum Anschauen und Weiterbauen
 - **Wahrzeichen:** 15 berühmte Bauwerke aus Europa, vom Kolosseum bis zum Kölner Dom. Jedes hat ein Ziel, und jedes hilft der ganzen Stadt
 - **Stadtviertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
@@ -148,6 +173,8 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 Am Ende muss `ALL PASSED` stehen. Das gilt für jede Datei, die mit `test_` beginnt.
 
 ## Rechte
+
+Kartendaten der fertigen Städte: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL.
 
 Grafiken, Klänge und Code sind selbst gemacht. Alle Rechte bei Dennis Buchwald.
 

@@ -107,7 +107,10 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 
 ## Karte und Bedienung
 
-- **Fertige Städte:** Traumstadt, Berlin, Hamburg, München und Köln liegen fertig im Startmenü. Fluss, Parks, Viertel und Wahrzeichen stehen dort, wo sie hingehören. Du baust an einer Kopie weiter. *(0.30.0)*
+- **Fertige Städte:** 57 echte Städte aus allen Bundesländern und eine Traumstadt liegen fertig im Startmenü, mit Suche. Flüsse, Berge, Parks und Viertel folgen echten Karten. Du baust an einer Kopie weiter. [Alle Städte](staedte.md). *(0.30.0)*
+- **Gebäude mit Namen:** In den fertigen Städten heißen bekannte Orte wie in echt, von der Kilianskirche bis zum Olympiaturm. *(0.30.0)*
+- **Kirche, Schloss und Burg:** Drei neue Gebäude unter „Besonderes“. Sie locken Besucher an. *(0.30.0)*
+- **Villa Gabel:** Ein Haus, das es nur in Heilbronn gibt. *(0.30.0)*
 - **Karten mit Vorschau:** Elf Landschaftsformen, Regler für Berge, Wasser und Bäume. *(0.4.0, 0.26.0)*
 - **Tastatur:** WASD bewegt die Karte, jedes Werkzeug hat eine Taste, F1 zeigt alle. *(0.8.0)*
 - **Moderne Grafik:** Alle Gebäude sind neu gebaut, mit Schatten, Rauch und fließendem Wasser.
