@@ -2,7 +2,7 @@ class_name Life extends RefCounted
 ## What makes the city talk: visitors, tasks for the mayor, parties and the newspaper. Everything reads real numbers of the simulation.
 
 const DRAW := {"statue": 12, "lookout": 45, "hall": 15, "villa": 6, "museum": 18, "zoo": 35, "stadium": 25, "bigpark": 4, "library": 3, "arc1": 15, "arc2": 20, "arc3": 15, "arc4": 15,
-	"windmuehle": 15, "pisa": 25, "brandenburg": 25, "bigben": 30, "kolosseum": 40, "atomium": 30, "neuschwanstein": 105, "fernsehturm": 20, "eye": 35, "elphi": 30, "sagrada": 40, "torso": 15, "arena": 30, "eiffel": 60}
+	"windmuehle": 15, "pisa": 25, "brandenburg": 25, "bigben": 30, "kolosseum": 40, "atomium": 30, "neuschwanstein": 105, "fernsehturm": 20, "eye": 35, "elphi": 30, "sagrada": 40, "torso": 15, "arena": 30, "eiffel": 60, "dom": 50}
 const BEDS := 220 ## guests per hotel
 const PARTIES := {"markt": ["Wochenmarkt", "Auf dem Parkplatz ist Wochenmarkt. Es gibt frisches Gemüse!"], "fest": ["Stadtfest", "Die Stadt feiert ein großes Fest! Heute Abend gibt es Feuerwerk."], "schule": ["Schulbus-Parade", "Die Schule feiert mit einer Schulbus-Parade."], "schiff": ["Kreuzfahrtschiff", "Ein Kreuzfahrtschiff liegt im Hafen. Hunderte Gäste gehen an Land."]}
 const FIRST := ["Erna", "Horst", "Fatma", "Klaus", "Giulia", "Bernd", "Ayse", "Uwe", "Marta", "Jupp", "Helga", "Emre", "Renate", "Lukas", "Olga", "Heinz"]
@@ -107,7 +107,7 @@ static func throw_party(s: Sim, k: String) -> bool:
 		"schule": var p := s.sites("school"); if p: c = p[s.rng.randi_range(0, p.size() - 1)]
 		"schiff": for h in s.sites("harbor"): c = berth(s, h) if c < 0 else c
 	if c < 0: return false
-	s.party = {"kind": k, "cell": c, "left": 1}; s.joy = minf(15, s.joy + 3); s.say("party", PARTIES[k][1], c, 0); return true
+	s.party = {"kind": k, "cell": c, "left": 1}; s.joy = minf(15, s.joy + (6 if s.marks.has("dom") else 3)); s.say("party", PARTIES[k][1], c, 0); return true
 static func berth(s: Sim, h: int) -> int: # open water beside the harbour, big enough for a ship: the back cell of 4 x 4
 	var best := -1; var far := INF; var a := h / Sim.N; var b := h % Sim.N
 	for x in range(-6, 7):

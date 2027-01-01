@@ -182,9 +182,14 @@ func collect(s: Sim) -> void:
 
 # --- lines ------------------------------------------------------------------
 
-## Way between two stops: along the streets, the metro digs straight.
+## Way between two stops: along the streets and never over the motorway, the metro digs straight.
 func leg(s: Sim, kind: String, a: int, b: int) -> PackedInt32Array:
-	if kind != "metro": return way(s, a, b)
+	if kind != "metro":
+		if dirty or s.goals_dirty: build(s)
+		for k in s.ramps: for r in s.ramps[k]: if net.has_point(r): net.set_point_disabled(r, true)
+		var p := way(s, a, b)
+		for k in s.ramps: for r in s.ramps[k]: if net.has_point(r): net.set_point_disabled(r, false)
+		return p if p else PackedInt32Array(Array(way(s, a, b)).filter(func(i): return i < Sim.N * Sim.N)) # no other way: only the streets count
 	var out := PackedInt32Array(); var u := Vector2(a / Sim.N, a % Sim.N); var v := Vector2(b / Sim.N, b % Sim.N); var n := maxi(1, int(maxf(absf(u.x - v.x), absf(u.y - v.y))))
 	for k in n + 1: var q := u.lerp(v, k / float(n)); out.append(Sim.at(roundi(q.x), roundi(q.y)))
 	return out

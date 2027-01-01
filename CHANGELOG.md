@@ -5,6 +5,21 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.30.0 - 01.01.2027: Fertige Städte
+
+### Neu
+- Fünf fertige Städte im Startmenü, alle auf der großen Karte: Traumstadt, Berlin, Hamburg, München und Köln
+- Die Traumstadt hat rund 280.000 Einwohner, eine Bucht mit Skyline, eine Altstadtinsel und alle 15 Wahrzeichen
+- Die deutschen Städte folgen echten Karten: Flüsse, Seen, Parks, Viertel und Wahrzeichen liegen etwa dort, wo sie hingehören
+- Alles ist freigeschaltet, in der Kasse liegen 500.000 $. Du spielst mit einer Kopie, das Original bleibt erhalten
+- Neues Wahrzeichen: der Kölner Dom. Ziel sind 100 Fachwerkhäuser, danach machen Feste doppelt so viel Freude
+
+### Besser
+- Weniger Text auf der Seite „Klang von früher“ und unter Mitwirkende
+
+### Behoben
+- Busse und Straßenbahnen fahren nicht mehr über die Autobahn
+
 ## 0.29.1 - 01.01.2027: Neues App-Symbol
 
 ### Besser
@@ -15,7 +30,7 @@ Alles andere ist wie in 0.29.0: erste Beta für Mac und Windows, Hinweis auf neu
 ## 0.29.0 - 01.01.2027: Die erste Beta zum Herunterladen
 
 ### Neu
-- Fertige Pakete für Mac und Windows: herunterladen, entpacken, spielen. Godot ist nicht mehr nötig
+- Fertige Pakete für Mac und Windows: herunterladen, entpacken, spielen. Du musst nichts extra installieren
 - Das Startmenü sagt, wenn es eine neue Version gibt. Ein Klick öffnet die Seite mit dem Download, deine Städte bleiben erhalten
 - Die Suche nach neuen Versionen lässt sich in den Einstellungen abschalten
 - Die Lizenzen der Spiel-Engine stehen unter Mitwirkende

@@ -21,6 +21,13 @@ const MAPS := [
 	["Zwillingsgipfel", "twins", "Zwei große Berge bewachen ein grünes Tal. Den Fluss dazwischen teilen sie sich.", 2, .6, .5, .5],
 	["Libellenseen", "lakes", "Mehr Seen, als jemand zählen will. Fast jedes Haus bekommt Wasserblick.", 3, .4, .5, .5],
 	["Fährenge", "strait", "Zwei Ufer kommen sich in der Mitte ganz nah. Eine Brücke macht daraus eine Stadt.", 3, .5, .5, .5]]
+## Ready-made cities in res://staedte: file, name, text. Numbers and the first view are in daten/staedte.json.
+const READY := [
+	["traumstadt", "Traumstadt", "Bucht, Skyline und Altstadtinsel. Alles läuft, alles ist frei."],
+	["berlin", "Berlin", "Spree, Tiergarten, Fernsehturm und das Brandenburger Tor."],
+	["hamburg", "Hamburg", "Alster, Elbe, viel Hafen und die Elbphilharmonie."],
+	["muenchen", "München", "Isar, Englischer Garten, Arena und ein Schloss am Rand."],
+	["koeln", "Köln", "Der Dom am Rhein, Brücken und grüne Ringe."]]
 const NAMES := ["Neu-Heilbronn", "Taubenau", "Sonnenfurt", "Lindenbrück", "Rosenhafen", "Goldstetten", "Möwenburg", "Apfelbach", "Kieselheim", "Sternwerder", "Birkenfelde", "Funkelstadt", "Marienau", "Weinhalde", "Wolkenstein", "Blaufurt"]
 
 var ui
@@ -58,6 +65,7 @@ func go(p: String) -> void:
 	_back(load("res://grafik/menue/stadt.jpg"), true); _start()
 	match p:
 		"load": _load()
+		"ready": _ready_made()
 		"options": ui.options(_card("Einstellungen"), false)
 		"credits": _credits()
 		"licence": _licence()
@@ -77,7 +85,7 @@ func _start() -> void:
 	var bold := SystemFont.new(); bold.font_names = ui.root.theme.default_font.font_names; bold.font_weight = 700
 	var a: Label = ui._label(stage, "Skyline", 52, Color.WHITE); a.add_theme_font_override("font", bold); a.position = Vector2(205, 80); var b: Label = ui._label(stage, "2000", 26, YELLOW); b.add_theme_font_override("font", bold); b.position = Vector2(206, 143)
 	var list: Array = main.cities(); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); _box(Rect2(84, 224, 340, 0), 8).add_child(v); var on: bool = main.playing or not list.is_empty()
-	for q in [["b243", "Weiterspielen", resume, on, ""], ["i_raster", "Neue Stadt", go.bind("new"), true, "new"], ["b140", "Stadt laden", go.bind("load"), not list.is_empty(), "load"], ["b200", "Einstellungen", go.bind("options"), true, "options"], ["b213", "Mitwirkende", go.bind("credits"), true, "credits"], ["s3", "Beenden", main.quit, true, ""]]:
+	for q in [["b243", "Weiterspielen", resume, on, ""], ["i_raster", "Neue Stadt", go.bind("new"), true, "new"], ["b140", "Stadt laden", go.bind("load"), not list.is_empty(), "load"], ["b269", "Fertige Städte", go.bind("ready"), true, "ready"], ["b200", "Einstellungen", go.bind("options"), true, "options"], ["b213", "Mitwirkende", go.bind("credits"), true, "credits"], ["s3", "Beenden", main.quit, true, ""]]:
 		if not q[3]: continue
 		var k: Button = ui._button(v, q[1], q[2]); k.icon = ui.thumb(q[0], true); k.expand_icon = true; k.add_theme_constant_override("icon_max_width", 44); k.add_theme_constant_override("h_separation", 14); k.custom_minimum_size.y = 56; k.alignment = HORIZONTAL_ALIGNMENT_LEFT; k.add_theme_font_size_override("font_size", 19); k.add_theme_font_override("font", ui.strong)
 		var here: bool = q[4] != "" and q[4] == page
@@ -111,6 +119,20 @@ func open(o: Dictionary) -> void:
 	if main.load_city(o): ui.guide_off = main.sim.residents() >= 200; ui._old_speed = 1; ui.leave_menu(); ui.toast("Willkommen zurück in %s" % main.sim.title, true)
 	else: ui.toast("Dieser Spielstand lässt sich nicht öffnen")
 
+## Big cities to look at and to play on. Saving makes a city of your own, the original stays.
+func _ready_made() -> void:
+	var v := _card("Fertige Städte"); var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://daten/staedte.json"))
+	ui._label(v, "Große Karte, alles freigeschaltet. Du spielst mit einer Kopie.", 13, ui.SOFT)
+	var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var l := VBoxContainer.new(); l.add_theme_constant_override("separation", 9); sc.add_child(l); sc.custom_minimum_size.y = clampf(get_viewport_rect().size.y - 340, 200, READY.size() * 101 - 9)
+	for q in READY:
+		var o: Dictionary = info[q[0]].duplicate(); o.path = "res://staedte/%s.stadt" % q[0]; o.title = q[1]; var b: Button = ui._button(l, "", _take.bind(o)); b.custom_minimum_size = Vector2(540, 92); b.set_meta("city", o)
+		var pic := TextureRect.new(); pic.texture = load("res://staedte/%s.jpg" % q[0]); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(pic); pic.position = Vector2(6, 6); pic.size = Vector2(128, 80)
+		var x := VBoxContainer.new(); x.add_theme_constant_override("separation", 0); x.mouse_filter = MOUSE_FILTER_IGNORE; b.add_child(x); x.position = Vector2(148, 10)
+		ui._label(x, q[1], 18); ui._label(x, "%s Einwohner" % ui.num(int(o.people)), 13, YELLOW); ui._label(x, q[2], 13, ui.SOFT)
+func _take(o: Dictionary) -> void:
+	if main.load_city(o): main.cam.position = main.pos(o.at[0], o.at[1]); main.redraw_all(); ui.guide_off = true; ui._old_speed = 1; ui.leave_menu(); ui.toast("Willkommen in %s" % main.sim.title, true)
+	else: ui.toast("Diese Stadt lässt sich nicht öffnen")
+
 func _load() -> void:
 	var v := _card("Stadt laden"); var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc); var l := VBoxContainer.new(); l.size_flags_horizontal = SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 6); sc.add_child(l); var list: Array = main.cities()
 	for o: Dictionary in list:
@@ -130,7 +152,7 @@ func _drop(o: Dictionary) -> void:
 
 func _credits() -> void:
 	var v := _card("Mitwirkende")
-	for q in [["Idee und Leitung", "Dennis Buchwald, dbw media"], ["Vorbild", "Die Städtebau-Klassiker der 90er"], ["Gebäude und Symbole", "Eigene 3D-Modelle, gerendert in Blender"], ["Spiel-Engine", "Godot Engine, MIT-Lizenz, godotengine.org"]]: ui._label(v, q[0], 13, ui.SOFT); ui._label(v, q[1], 16)
+	for q in [["Vorbild", "Die Städtebau-Klassiker der 90er"], ["Gebäude und Symbole", "Eigene 3D-Modelle, gerendert in Blender"], ["Spiel-Engine", "Godot Engine, MIT-Lizenz, godotengine.org"]]: ui._label(v, q[0], 13, ui.SOFT); ui._label(v, q[1], 16)
 	ui._button(v, "Lizenzen der Spiel-Engine", func(): go("licence"))
 	ui._label(v, "Danke fürs Bauen!", 16, YELLOW)
 func _licence() -> void: # the engine asks for this text to come along

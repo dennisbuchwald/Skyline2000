@@ -1,11 +1,11 @@
-"""European landmarks, b260 to b273 in the shared set: BILD=1 (or DATEN=1) blender -b --python wahrzeichen.py -- OUT all SAMPLES SHARD SHARDS"""
+"""European landmarks, b260 to b274 in the shared set: BILD=1 (or DATEN=1) blender -b --python wahrzeichen.py -- OUT all SAMPLES SHARD SHARDS"""
 import sys, os; sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from neu import *
 import neu, tuerme
 from tuerme import skin, grid
 C, S, T, P = math.cos, math.sin, math.tau, math.pi
 def mats():
-    F = fine; F('eiffel', (.3,.17,.085), r=.6, var=.06, bev=0, ao=.5); F('chrom', (.72,.75,.78), r=.16, m=.85, var=.02, bev=0, ao=.3); F('travert', (.68,.54,.36), 'pave', .9, var=.16, scale=10); F('marmor', (.84,.81,.73), r=.6, var=.05, ao=.6)
+    F = fine; F('domstein', (.2,.185,.165), r=.92, var=.3, scale=14); F('blei', (.25,.3,.29), r=.55, var=.16, scale=12); F('eiffel', (.3,.17,.085), r=.6, var=.06, bev=0, ao=.5); F('chrom', (.72,.75,.78), r=.16, m=.85, var=.02, bev=0, ao=.3); F('travert', (.68,.54,.36), 'pave', .9, var=.16, scale=10); F('marmor', (.84,.81,.73), r=.6, var=.05, ao=.6)
     F('sandhell', (.72,.6,.42), 'pave', .85, var=.1, scale=16); F('fels', (.36,.34,.3), r=.95, var=.35, scale=6); F('schloss', (.82,.8,.74), r=.8, var=.06); F('blauschiefer', (.12,.17,.26), r=.7, var=.2, scale=18); F('patina', (.2,.46,.38), r=.6, var=.15); F('folie', (.86,.88,.9), r=.35, var=.03, bev=0, ao=.4); F('tief', (.05,.045,.04), r=.9)
 def warp(f, t): # build something, then move its points
     old = {m: len(v) for m, (v, _) in B.items()}; f()
@@ -258,11 +258,55 @@ def arena():
     tube('gras', x, y, [(.75,.1),(0,.1)], K, 0, T, ry); [box('laub2', x-.5+i*.2, y-.36, .101, .1, .72, .003) for i in range(5)]; [box('weiss', *q, .106, *s, .002) for q, s in (((x-.5,y-.36),(1.0,.012)),((x-.5,y+.35),(1.0,.012)),((x-.5,y-.36),(.012,.72)),((x+.49,y-.36),(.012,.72)),((x-.006,y-.36),(.012,.72)))]; ring = [(x+.1*C(T*i/20), y+.1*S(T*i/20), .108) for i in range(21)]; [beam('weiss', p, q, .008) for p, q in zip(ring, ring[1:])]
     [ball('hblau' if i % 2 else 'rot', x+u(-.45,.45), y+u(-.3,.3), .118, .013, 1.3, 6, 4) for i in range(20)]; leute(n, 50, .2, .12, 3.8, .42); [baum(.18, .5+i*.42, .9, 'oak') for i in range(9)]; [baum(.5+i*.42, 3.86, .9, 'oak') for i in range(8)]; [fahne(.5+i*.3, .2, A('rot','weiss'), .4) for i in range(4)]; neu.bus(2.6, .14, 0, 'rot'); neu.bus(3.2, .14, 0, 'weiss'); [baum(3.85, .4+i*.5, .8, 'slim') for i in range(7)]
 def stand(x, y, c): box('holz2', x, y, .02, .22, .12, .09); add(c, [(x-.02,y-.05,.2),(x+.24,y-.05,.2),(x+.24,y+.14,.25),(x-.02,y+.14,.25)], [[0,1,2,3]]); [beam('holz2', (x+a,y+b,.02), (x+a,y+b,.22), .01) for a in (0,.22) for b in (-.04,.12)]
-J = [('windmuehle',2,windmuehle),('brandenburg',3,brandenburg),('bigben',2,bigben),('eiffel',4,eiffel),('neuschwanstein',4,neuschwanstein),('kolosseum',4,kolosseum),('pisa',2,pisa),('sagrada',3,sagrada),('atomium',3,atomium),('elphi',3,elphi),('eye',3,eye),('fernsehturm',2,fernsehturm),('torso',2,torso),('arena',4,arena)]
+def dom():
+    n = 4; grund(n, 'pfl'); m = 'domstein'; d = 'blei'; R.seed(11); X = 1.72; Y = .78; W = .62 # middle of the front, the front, width of a tower
+    def pin(x, y, z, r=.03, h=.2): box(m, x-r*.7, y-r*.7, z-.1, r*1.4, r*1.4, .1); spitz(m, x, y, z, r, h, 8) # a little pointed turret
+    def lanz(q, a, w, z, h, o=.006): # pointed window with a light frame and a post
+        f = lambda b, zz, o=o, q=q: pt(q, b, o, zz); k = h-w*.9; add('tief', [f(a-w/2,z), f(a+w/2,z), f(a+w/2,z+k), f(a+w*.3,z+k+w*.5), f(a,z+h), f(a-w*.3,z+k+w*.5), f(a-w/2,z+k)], [list(range(7))]); wb(m, q, a-.006, z, .012, h*.92, 0, .012)
+        beam('sandst', f(a-w/2,z+k,.012), f(a,z+h+.02,.012), .01); beam('sandst', f(a+w/2,z+k,.012), f(a,z+h+.02,.012), .01)
+    def gabel(q, a, w, z, h): add(m, [pt(q,a-w/2,.03,z), pt(q,a+w/2,.03,z), pt(q,a,.03,z+h)], [[0,1,2]]); beam('sandst', pt(q,a-w/2,.035,z), pt(q,a,.035,z+h), .014); beam('sandst', pt(q,a+w/2,.035,z), pt(q,a,.035,z+h), .014); spitz(m, *pt(q,a,.03,z+h-.02), .014, .09, 6)
+    def turm(x):
+        y = Y+W/2
+        for z, h, w in ((.01,.62,W),(.63,.55,W*.95),(1.18,.5,W*.89)):
+            box(m, x-w/2, y-w/2, z, w, w, h); box('sandst', x-w/2-.012, y-w/2-.012, z+h-.02, w+.024, w+.024, .022)
+            for q, c in ((L1(y-w/2), x), (R1(x+w/2), y)):
+                for a in (-.25, .25): lanz(q, c+a*w*.86, w*.25, z+.08, h*.74); gabel(q, c+a*w*.86, w*.36, z+h*.84, .17)
+                for a in (-.5, 0, .5): wb(m, q, c+a*w-.028, z, .056, h, 0, .05); pin(*pt(q, c+a*w, .028, z+h), .03, .17)
+        w = W*.89; z = 1.68; r = .225; cyl(m, x, y, z, r, .55, r*.97, 8)
+        for i in range(8):
+            a = T*i/8; b = a+T/16; q = lambda s, zz, k=1.0, b=b: (x+r*.93*k*C(b)-s*S(b), y+r*.93*k*S(b)+s*C(b), zz); add('tief', [q(-.045,z+.08,1.02), q(.045,z+.08,1.02), q(.045,z+.36,1.02), q(0,z+.46,1.02), q(-.045,z+.36,1.02)], [[0,1,2,3,4]])
+            beam(m, (x+r*C(a),y+r*S(a),z), (x+r*C(a),y+r*S(a),z+.58), .03); spitz(m, x+r*1.02*C(a), y+r*1.02*S(a), z+.55, .028, .2, 6); add(m, [q(-.085,z+.5,1.05), q(.085,z+.5,1.05), q(0,z+.72,1.05)], [[0,1,2]])
+        for a in (-1, 1):
+            for b in (-1, 1): box(m, x+a*w*.43-.045, y+b*w*.43-.045, z, .09, .09, .3); spitz(m, x+a*w*.43, y+b*w*.43, z+.3, .068, .42, 8); beam(m, (x+a*w*.43,y+b*w*.43,z+.32), (x+a*r*.6,y+b*r*.6,z+.5), .022)
+        z = 2.23; h = 1.22; cyl('tief', x, y, z, r*.8, h*.93, .012, 8) # the open helm: a dark core behind ribs of stone
+        for i in range(8):
+            a = T*i/8; c = T*(i+1)/8; f = lambda a, k: (x+r*.95*(1-k)*C(a), y+r*.95*(1-k)*S(a), z+h*k); beam(m, f(a,0), f(a,.985), .034)
+            for k in range(9): s = k/9.5; beam(m, f(a,s), f(c,s), .024); ball(m, *f(a,s+.05), .021, 1, 6, 4); s < .7 and beam(m, tuple((u_+v_)/2 for u_, v_ in zip(f(a,s),f(c,s))), tuple((u_+v_)/2 for u_, v_ in zip(f(a,s+.1),f(c,s+.1))), .016)
+        cyl(m, x, y, z+h-.03, .018, .12, .012, 8); ball(m, x, y, z+h+.05, .045, .55, 10, 6); ball(m, x, y, z+h+.1, .03, .6, 10, 6)
+    dx = .37; turm(X-dx); turm(X+dx)
+    F = L1(Y+.05); box(m, X-.13, Y+.05, .01, .26, .5, 1.3); roof(d, X-.13, Y+.06, 1.3, .26, .5, .2, 1, .0, m, gut=False); lanz(F, X, .16, .62, .55); gabel(F, X, .25, 1.3, .24); lanz(F, X, .14, .03, .32, .03); gabel(F, X, .24, .33, .28)
+    for a in (-dx, dx): lanz(L1(Y), X+a, .12, .03, .26, .055); gabel(L1(Y-.03), X+a, .2, .28, .2)
+    y0, y1 = Y+W, 3.28; b = .27; s = .56; H = 1.02; h = .46 # nave and aisles
+    box(m, X-b, y0-.1, .01, b*2, y1-y0+.1, H); roof(d, X-b, y0-.12, H+.01, b*2, y1-y0+.12, .4, 1, .025, m, gut=False); box(m, X-s, y0, .01, s*2, y1-y0, h); add(d, [(X+s+.01,y0,h),(X+s+.01,y1,h),(X+b,y1,h+.12),(X+b,y0,h+.12)], [[0,1,2,3]])
+    def strebe(x, y, sx=1, sy=0): # flying buttress with its pillar
+        box(m, x+sx*(s+.03)-.03, y+sy*(s+.03)-.03, .01, .06, .06, .78); pin(x+sx*(s+.03), y+sy*(s+.03), .8, .04, .24); beam(m, (x+sx*(s+.03),y+sy*(s+.03),.72), (x+sx*b,y+sy*b,.93), .028); beam(m, (x+sx*(s+.03),y+sy*(s+.03),.56), (x+sx*b,y+sy*b,.76), .024)
+    Q = (2.02, 2.58); k = 9; step = (y1-y0)/k
+    for i in range(k):
+        y = y0+step*(i+.5)
+        if not Q[0]-.08 < y < Q[1]+.08: lanz(R1(X+s), y, .11, .1, .3); lanz(R1(X+b), y, .11, .6, .36); gabel(R1(X+b), y, .15, H-.01, .13)
+        if not Q[0]-.1 < y-step/2 < Q[1]+.1: strebe(X, y-step/2); pin(X+b, y-step/2, H+.05, .022, .13)
+    l = .88; box(m, X-l, Q[0], .01, l*2, Q[1]-Q[0], H); roof(d, X-l, Q[0], H+.01, l*2, Q[1]-Q[0], .4, 0, .02, m, gut=False); c = sum(Q)/2; E_ = R1(X+l) # the arm across
+    lanz(E_, c, .24, .5, .5); gabel(E_, c, .52, H-.02, .5); [(lanz(E_, c+a, .1, .04, .3), gabel(E_, c+a, .15, .34, .16)) for a in (-.16,0,.16)]; [(wb(m, E_, c+a-.035, 0, .07, H+.05, 0, .05), pin(X+l+.025, c+a, H+.14, .045, .36)) for a in (-.27,.27)]
+    [(lanz(L1(Q[0]), X+a, .11, .56, .36), lanz(L1(Q[0]), X+a, .1, .1, .26), gabel(L1(Q[0]), X+a, .15, H-.01, .13)) for a in (.42,.6,.77)]; [pin(X+a, Q[0]-.01, H+.05, .022, .13) for a in (.34,.51,.69)]
+    cyl(d, X, c, H+.3, .075, .42, .07, 8); [spitz(d, X+.08*C(T*i/8), c+.08*S(T*i/8), H+.68, .016, .12, 5) for i in range(8)]; spitz(d, X, c, H+.72, .075, .62, 8); ball('gold', X, c, H+1.36, .022); [beam('gold', (X,c,H+1.36), (X+.05*C(T*i/5),c+.02*S(T*i/5),H+1.36+.05*S(T*i/5)), .008) for i in range(5)]
+    tube(m, X, y1, [(s,0),(s,h),(b,h+.1)], 12, 0, P); tube(m, X, y1, [(b,0),(b,H)], 12, 0, P); tube(d, X, y1, [(b+.02,H),(0,H+.38)], 12, 0, P); [strebe(X, y1, C(a), S(a)) for a in (.25,.75,1.25,1.9,2.5)] # the choir
+    [box('platte', .35+i*.03, .44+i*.03, .012+i*.012, 3.0-i*.06, 3.4-i*.06, .012) for i in range(2)]; leute(n, 46, .2, .1, 3.8, .62); leute(n, 14, 2.9, .7, 3.8, 3.5)
+    [baum(3.72, .55+i*.44, .95, A('oak','herbst')) for i in range(8)]; [baum(.22, .6+i*.45, .95, 'oak') for i in range(8)]; [baum(.5+i*.46, 3.84, .95, 'oak') for i in range(7)]; [lampe(.5+i*.6, .3) for i in range(6)]; neu.bus(.7, .14, 0, 'rot'); stand(3.0, .3, 'rot'); stand(3.3, .42, 'weiss'); [fahne(2.75+i*.1, .18, A('rot','weiss'), .4) for i in range(2)]
+J = [('windmuehle',2,windmuehle),('brandenburg',3,brandenburg),('bigben',2,bigben),('eiffel',4,eiffel),('neuschwanstein',4,neuschwanstein),('kolosseum',4,kolosseum),('pisa',2,pisa),('sagrada',3,sagrada),('atomium',3,atomium),('elphi',3,elphi),('eye',3,eye),('fernsehturm',2,fernsehturm),('torso',2,torso),('arena',4,arena),('dom',4,dom)]
 old = tuerme.tower_materials; tuerme.tower_materials = lambda: (old(), mats())
 import licht
 GLOW = dict(windmuehle='korn dachs weiss', brandenburg='sandhell patina dachs', bigben='sandhell sandst gold dachs', eiffel='eiffel gold', neuschwanstein='schloss blauschiefer klinker gold', kolosseum='travert marmor tief', pisa='marmor', sagrada='sandhell sandst dachs weiss gold rot',
-    atomium='chrom alu weiss', elphi='klinker weiss', eye='weiss alu', fernsehturm='conc chrom weiss rot', torso='weiss', arena='folie rot') # what the floodlights reach
+    atomium='chrom alu weiss', elphi='klinker weiss', eye='weiss alu', fernsehturm='conc chrom weiss rot', torso='weiss', arena='folie rot', dom='domstein blei sandst') # what the floodlights reach
 def lit(n, f):
     def g(): licht.FLOOD = set(GLOW[n].split()); f()
     return g

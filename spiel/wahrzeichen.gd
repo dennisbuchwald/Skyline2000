@@ -16,7 +16,8 @@ const ALL := {
 	"sagrada": ["Spanien", "alt", "50.000 $ in der Kasse, keine Kredite", "Land weit herum wird wertvoller"],
 	"torso": ["Schweden", "modern", "10.000 Leute in Hochhäusern", "Mehr Leute wollen bei dir wohnen"],
 	"arena": ["Deutschland", "modern", "25.000 Einwohner", "Freizeit für 24.000 Leute, Läden wachsen schneller"],
-	"eiffel": ["Frankreich", "alt", "50.000 Einwohner", "Besucher geben doppelt so viel aus"]}
+	"eiffel": ["Frankreich", "alt", "50.000 Einwohner", "Besucher geben doppelt so viel aus"],
+	"dom": ["Deutschland", "alt", "100 Fachwerkhäuser", "Feste machen doppelt so viel Freude"]}
 const PRIZES := {5: [2, 5000], 10: [4, 20000], 14: [6, 50000]} ## landmarks standing -> [points, money]
 
 static func has(s: Sim, k: String) -> bool: return s.marks.has(k) ## stands in the city
@@ -36,6 +37,7 @@ static func score(s: Sim, k: String) -> Array: # how far the city is: [now, need
 		"torso": return [s.homes[2] * 10, 10000]
 		"arena": return [s.residents(), 25000]
 		"eiffel": return [s.residents(), 50000]
+		"dom": return [s.old_town, 100]
 	return [0, 1]
 
 static func month(s: Sim) -> void:

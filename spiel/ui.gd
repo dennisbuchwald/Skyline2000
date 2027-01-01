@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "pr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.29.1"
+const VERSION := "0.30.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -26,7 +26,7 @@ const GROUPS := {
 	"care": [["school"], ["hospital"], ["college"], ["library"], ["museum"]],
 	"green": [["park", "Kleiner Park, 20 $", {}], ["park", "Parks in Reihe", {"row": 1}], ["bigpark"], ["zoo"], ["stadium"], ["promenade"], ["hotel"]],
 	"gifts": [["villa"], ["hall"], ["statue"], ["lookout"], ["arc1"], ["arc2"], ["arc3"], ["arc4"]],
-	"marks": [["windmuehle"], ["pisa"], ["brandenburg"], ["bigben"], ["kolosseum"], ["atomium"], ["neuschwanstein"], ["fernsehturm"], ["eye"], ["elphi"], ["sagrada"], ["torso"], ["arena"], ["eiffel"]],
+	"marks": [["windmuehle"], ["pisa"], ["brandenburg"], ["bigben"], ["kolosseum"], ["atomium"], ["neuschwanstein"], ["fernsehturm"], ["eye"], ["elphi"], ["sagrada"], ["torso"], ["arena"], ["eiffel"], ["dom"]],
 }
 const NOTES := {"road": "Bringt Strom und Wasser mit", "avenue": "Weniger Schmutz, schöner", "quiet": "Leise und langsam, schöner wohnen. Durchfahrer bleiben weg", "main": "Vier Spuren: schluckt doppelt so viele Autos, ist aber laut", "highway": "Schnell, Straßen laufen darunter durch", "ramp": "Zwischen Straße und Autobahn setzen", "rail": "Verbindet Bahnhöfe", "line": "Strom ohne Straße", "raise": "Fläche ziehen, eine Stufe hoch", "lower": "Fläche ziehen, eine Stufe tiefer", "level": "Auf die Höhe vom Startfeld", "water": "Legt See, Fluss oder Kanal an", "dry": "Macht Wasser zu Land", "grid": "Rechteck ziehen, Straßen entstehen", "round": "Auf Kreuzung klicken, weniger Stau", "tunnel": "Von einer Seite des Berges zur anderen ziehen", "oneway": "In Fahrtrichtung über die Straße ziehen, weniger Stau. Nochmal ziehen nimmt sie weg", "buslane": "Über die Straße ziehen. Buslinien werden schneller und beliebter"}
 const ZONE_KEYS := ["homes", "shops", "work", "office"]
@@ -373,7 +373,7 @@ func old_sounds(in_city: bool) -> void:
 	var so: Sound = main.sound; var back := ColorRect.new(); back.color = Color(.02, .07, .1, .6); root.add_child(back); back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); back.name = "old_sounds"
 	var mid := CenterContainer.new(); back.add_child(mid); mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", box(Color(DARK, 1), 14, 22)); mid.add_child(card)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); v.custom_minimum_size.x = 460; card.add_child(v); _label(v, "Klang von früher", 20)
-	_wrap(_label(v, "Hast du SimCity 2000 auf diesem Rechner? Dann holt sich das Spiel die alten Töne aus deinem eigenen Exemplar. Alles bleibt auf deinem Rechner, es wird nichts hochgeladen."))
+	_wrap(_label(v, "Hast du SimCity 2000 auf diesem Rechner? Dann holt sich das Spiel die alten Töne aus deinem eigenen Exemplar."))
 	_wrap(_label(v, "1. Drücke auf Automatisch suchen.\n2. Nichts gefunden? Wähle den Ordner selbst oder zieh ihn in dieses Fenster. Auch ein Zip geht.\n3. Der richtige Ordner enthält SC2000.DAT (DOS) oder SOUNDS (Windows)."))
 	_wrap(_label(v, "DOS-Fassung: Geräusche und Musik. Windows-Fassung: nur Geräusche.", 13, SOFT))
 	var tell := _label(v, "Schon eingerichtet." if so.own() else "", 14, Color("f2c230")); _wrap(tell); var reader := AlteToene.new(); var row := HBoxContainer.new(); v.add_child(row); var tick := Timer.new(); back.add_child(tick); var work := []
@@ -400,7 +400,6 @@ func old_sounds(in_city: bool) -> void:
 			"broken": tell.text = "Diese Fassung kann ich leider nicht lesen."
 			"done": so.cache.clear(); so.find_classic(); so.set_classic(true); tell.text = "Fertig. Der Klang von früher ist an."
 		if not reader.busy(): tick.stop())
-	_wrap(_label(v, "SimCity ist eine Marke von Electronic Arts. Skyline 2000 hat mit Electronic Arts nichts zu tun.", 12, SOFT))
 
 func _ask(title: String, text: String) -> VBoxContainer: # a question in the middle, the city waits
 	open = ""; _side(); _old_speed = main.speed; set_speed(0)

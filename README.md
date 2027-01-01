@@ -12,7 +12,7 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.20.0.jpg)
 
-**Stand:** Beta 0.29.1, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Beta 0.30.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
 ## Herunterladen und spielen
 
@@ -69,7 +69,8 @@ Die Pakete baut `werkzeuge/ausliefern.sh`, dafür braucht Godot seine Export-Vor
 - **Lebendige Straßen:** Autos halten Abstand, Leute gehen von Tür zu Tür, die Feuerwehr kommt mit Blaulicht. Klick auf jemanden und geh mit
 - **Stimmung:** Jahreszeiten, Tag und Nacht und Wetter, einzeln einschaltbar
 - **Europäische Skyline:** Türme nach Vorbildern aus London und Frankfurt, mit Dachgärten, Stein und Backstein
-- **Wahrzeichen:** 14 berühmte Bauwerke aus Europa, vom Kolosseum bis zur Elbphilharmonie. Jedes hat ein Ziel, und jedes hilft der ganzen Stadt
+- **Fertige Städte:** Traumstadt, Berlin, Hamburg, München und Köln auf großer Karte, zum Anschauen und Weiterbauen
+- **Wahrzeichen:** 15 berühmte Bauwerke aus Europa, vom Kolosseum bis zum Kölner Dom. Jedes hat ein Ziel, und jedes hilft der ganzen Stadt
 - **Stadtviertel:** Altstadt, Öko-Viertel, High-Tech oder Fahrradstadt
 - **Bürger:** Bedürfnisse je Haus, Lebensläufe, Bildung, Gesundheit
 - **Nachbarstädte:** beliebig viele Straßen zum Kartenrand, jede mit eigenem Vertrag
@@ -80,11 +81,15 @@ Die Pakete baut `werkzeuge/ausliefern.sh`, dafür braucht Godot seine Export-Vor
 
 **Was ist neu gegenüber dem Klassiker?** Alle Unterschiede stehen in der [Funktionsliste](docs/funktionen.md).
 
-![Das Sammelalbum mit den Wahrzeichen](docs/wahrzeichen-0.20.0.jpg)
+![Die Traumstadt, eine der fertigen Städte](docs/traumstadt-0.30.0.jpg)
+
+![Köln mit dem Dom am Rhein](docs/koeln-0.30.0.jpg)
+
+![Das Sammelalbum mit den Wahrzeichen](docs/wahrzeichen-0.30.0.jpg)
 
 ![Die Zeitung mit Titelbild, Stadtgespräch, Satire und Leserbrief](docs/zeitung-0.25.0.jpg)
 
-![Das Startmenü](docs/start-0.20.0.jpg)
+![Das Startmenü mit den fertigen Städten](docs/start-0.30.0.jpg)
 
 ![Eine neue Stadt gründen, mit Karte und Namen](docs/neue-stadt-0.26.0.jpg)
 
@@ -144,6 +149,6 @@ Am Ende muss `ALL PASSED` stehen. Das gilt für jede Datei, die mit `test_` begi
 
 ## Rechte
 
-Grafiken, Klänge und Code sind selbst gemacht. Alle Rechte bei Dennis Buchwald, dbw media.
+Grafiken, Klänge und Code sind selbst gemacht. Alle Rechte bei Dennis Buchwald.
 
 Skyline 2000 ist ein unabhängiges Projekt. Es steht in keiner Verbindung zu den Machern von SimCity oder Cities: Skylines. Die Namen gehören ihren jeweiligen Inhabern und dienen hier nur dem Vergleich.

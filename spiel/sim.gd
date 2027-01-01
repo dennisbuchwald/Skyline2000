@@ -66,6 +66,7 @@ const THINGS := {
 	"eye": {"name": "London Eye", "tile": 270, "size": 3, "price": 25000, "mark": true, "note": "Bus und Bahn kosten ein Drittel weniger"},
 	"fernsehturm": {"name": "Fernsehturm", "tile": 271, "size": 2, "price": 22000, "mark": true, "note": "Büros wachsen schneller, Platz für 15.000 mehr Büro-Jobs"},
 	"torso": {"name": "Turning Torso", "tile": 272, "size": 2, "price": 40000, "mark": true, "note": "Mehr Leute wollen bei dir wohnen"},
+	"dom": {"name": "Kölner Dom", "tile": 274, "size": 4, "price": 60000, "mark": true, "note": "Feste machen doppelt so viel Freude"},
 	"arena": {"name": "Arena München", "tile": 273, "size": 4, "price": 50000, "mark": true, "cap": 2400, "note": "Freizeit für 24.000 Leute, Läden wachsen schneller"},
 	"villa": {"name": "Bürgermeister-Villa", "tile": 243, "size": 2, "price": 0, "gift": 2000, "note": "Dein Zuhause"},
 	"hall": {"name": "Rathaus", "tile": 208, "size": 3, "price": 0, "gift": 10000, "note": "Zeigt, dass du es ernst meinst"},
@@ -96,7 +97,7 @@ const MOOD := {
 	"police": [20, 10], "fire": [20, 8], "hospital": [20, 14], "school": [16, 12], "college": [18, 8], "library": [14, 10], "museum": [14, 10],
 	"bus": [9, 6], "station": [12, 8], "metro": [6, 8], "park": [4, 4], "bigpark": [10, 10], "zoo": [14, 10], "stadium": [14, 6], "villa": [8, 8], "hall": [14, 10], "statue": [8, 8], "lookout": [16, 12],
 	"coal": [16, -24], "oil": [14, -18], "gas": [10, -10], "atom": [18, -20], "micro": [12, -10], "fusion": [12, -8], "wind": [3, -4], "prison": [14, -20], "clean": [8, -10], "dump": [16, -20], "burn": [12, -10], "hotel": [8, 4], "promenade": [6, 8], "airport": [16, -14], "harbor": [8, -6],
-	"windmuehle": [18, 12], "brandenburg": [18, 12], "bigben": [18, 12], "eiffel": [18, 12], "neuschwanstein": [18, 12], "kolosseum": [18, 12], "pisa": [18, 12], "sagrada": [34, 22], "atomium": [18, 12], "elphi": [18, 12], "eye": [18, 12], "fernsehturm": [18, 12], "torso": [18, 12], "arena": [16, 6],
+	"windmuehle": [18, 12], "brandenburg": [18, 12], "bigben": [18, 12], "eiffel": [18, 12], "neuschwanstein": [18, 12], "kolosseum": [18, 12], "pisa": [18, 12], "sagrada": [34, 22], "atomium": [18, 12], "elphi": [18, 12], "eye": [18, 12], "fernsehturm": [18, 12], "torso": [18, 12], "dom": [18, 12], "arena": [16, 6],
 }
 const FILLS := ["zone", "park", "tree", "district"] ## tools that can fill a whole block
 const TREATIES := {"goods": ["Waren", "Bringt Geld, mehr mit Industrie und Gewerbe"], "people": ["Pendler", "Mehr Leute wollen bei dir wohnen"], "guests": ["Besucher", "Dein Gewerbe wächst schneller"]}
@@ -2222,7 +2223,7 @@ func save(path: String) -> bool:
 	for k in SAVED: d[k] = get(k)
 	f.store_var(d); return true
 func restore(path: String) -> bool:
-	var f := FileAccess.open(path, FileAccess.READ)
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD) if path.ends_with(".stadt") else FileAccess.open(path, FileAccess.READ) # ready-made cities are packed
 	if not f: return false
 	var d = f.get_var()
 	if not d is Dictionary or d.get("version") != 1: return false

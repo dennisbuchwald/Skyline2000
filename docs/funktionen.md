@@ -93,7 +93,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Neustart nach der Pleite:** Du kannst Schulden streichen und weiterspielen. *(0.6.0)*
 - **Müllabfuhr:** Ab 1.500 Einwohnern braucht die Stadt eine Deponie oder eine Müllverbrennung. Die Ansicht Müll zeigt in Rot und Grün, wo er liegen bleibt. *(0.14.0)*
 - **Verwaltung:** Ab 10.000 Einwohnern kostet jedes weitere Tausend 200 $ im Jahr. *(0.14.0)*
-- **Wahrzeichen:** 14 berühmte Bauwerke aus Europa. Ein Ziel schaltet jedes frei, Geld baut es, und die ganze Stadt hat etwas davon. *(0.20.0)*
+- **Wahrzeichen:** 15 berühmte Bauwerke aus Europa. Ein Ziel schaltet jedes frei, Geld baut es, und die ganze Stadt hat etwas davon. *(0.20.0, Kölner Dom seit 0.30.0)*
 - **Satire in der Zeitung:** Über 600 Meldungen über echte Ereignisse, Jahrestage, Alltag und Zukunft, mit echtem Bezug, aber frei vom Spieljahr. Dazu kommen laufend neu erfundene, ohne Ende. Jedes Spiel liest eine andere Zeitung. *(0.21.0 bis 0.21.2)*
 - **Zeitung nach Spielzeit:** Alle drei Minuten eine Ausgabe, auf jeder Stufe. Ungelesene bleiben liegen. *(0.25.0)*
 - **Seltsame Zukunft:** Nach einigen Stunden berichtet die Zeitung trocken über Sterne, Abos und eigensinnige Geräte. *(0.23.0)*
@@ -107,6 +107,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 
 ## Karte und Bedienung
 
+- **Fertige Städte:** Traumstadt, Berlin, Hamburg, München und Köln liegen fertig im Startmenü. Fluss, Parks, Viertel und Wahrzeichen stehen dort, wo sie hingehören. Du baust an einer Kopie weiter. *(0.30.0)*
 - **Karten mit Vorschau:** Elf Landschaftsformen, Regler für Berge, Wasser und Bäume. *(0.4.0, 0.26.0)*
 - **Tastatur:** WASD bewegt die Karte, jedes Werkzeug hat eine Taste, F1 zeigt alle. *(0.8.0)*
 - **Moderne Grafik:** Alle Gebäude sind neu gebaut, mit Schatten, Rauch und fließendem Wasser.

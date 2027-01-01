@@ -14,7 +14,7 @@ func run() -> void:
 	s.money = 9999999; s.all_unlocked = true; var mid := Vector2.ZERO; var c := 0.0
 	for i in N * N: if s.stage[i] > 1: mid += Vector2(i / N, i % N); c += 1
 	mid /= maxf(c, 1); var at := {}
-	for k in ["eiffel", "arena", "kolosseum", "neuschwanstein", "elphi", "sagrada", "eye", "brandenburg", "atomium", "bigben", "torso", "fernsehturm", "pisa", "windmuehle"]:
+	for k in ["eiffel", "dom", "arena", "kolosseum", "neuschwanstein", "elphi", "sagrada", "eye", "brandenburg", "atomium", "bigben", "torso", "fernsehturm", "pisa", "windmuehle"]:
 		var w: int = Sim.THINGS[k].size; var best := -1; var low := 1e9
 		for x in range(4, N - 8): for y in range(4, N - 8):
 			var i := Sim.at(x, y); var cost := Vector2(x, y).distance_to(mid); var ok := cost < 40; var road := false
