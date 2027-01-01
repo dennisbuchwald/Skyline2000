@@ -1,5 +1,5 @@
 class_name Sound extends Node
-## Music, effects and ambience. Classic mode plays the owner's private originals from outside the project; they are never part of the game.
+## Music, effects and ambience. Classic mode plays the owner's private originals from outside the project; the repository never holds them.
 
 const FILE := "user://klang.cfg"
 const MODERN_SONGS := ["musik_morgen", "musik_stadt", "musik_abend"]
@@ -29,7 +29,10 @@ var last_play := {}
 var mix := {}
 
 func _ready() -> void:
-	folder = ProjectSettings.globalize_path("res://").path_join("../Original-Assets/klang").simplify_path()
+	var here := OS.get_executable_path().get_base_dir() # a built game may carry them beside itself
+	for p in [ProjectSettings.globalize_path("res://").path_join("../Original-Assets/klang"), here.path_join("klang_frueher"), here.path_join("../Resources/klang_frueher")]:
+		folder = p.simplify_path()
+		if p.is_absolute_path() and has_classic(): break
 	for b in volume:
 		if AudioServer.get_bus_index(b) < 0: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
 	var c := ConfigFile.new()

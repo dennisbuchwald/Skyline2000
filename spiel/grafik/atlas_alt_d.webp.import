@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clh1bpocac8o6"
 path.bptc="res://.godot/imported/atlas_alt_d.webp-2e34e79a63296c7161817bb36c40447a.bptc.ctex"
+path.astc="res://.godot/imported/atlas_alt_d.webp-2e34e79a63296c7161817bb36c40447a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://grafik/atlas_alt_d.webp"
-dest_files=["res://.godot/imported/atlas_alt_d.webp-2e34e79a63296c7161817bb36c40447a.bptc.ctex"]
+dest_files=["res://.godot/imported/atlas_alt_d.webp-2e34e79a63296c7161817bb36c40447a.bptc.ctex", "res://.godot/imported/atlas_alt_d.webp-2e34e79a63296c7161817bb36c40447a.astc.ctex"]
 
 [params]
 

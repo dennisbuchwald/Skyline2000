@@ -12,9 +12,32 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 
 ![Eine Stadt in Skyline 2000](docs/stadt-0.20.0.jpg)
 
-**Stand:** Version 0.28.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
+**Stand:** Beta 0.29.0, spielbar, in Entwicklung. Was sich wann geändert hat, steht im [Changelog](CHANGELOG.md).
 
-## Starten
+## Herunterladen und spielen
+
+Die Beta gibt es kostenlos unter [Releases](https://github.com/dennisbuchwald/Skyline2000/releases/latest).
+
+**Mac** (ab macOS 11, Apple Silicon und Intel)
+
+1. `Skyline-2000-Mac.zip` laden und doppelt klicken.
+2. „Skyline 2000“ in den Ordner „Programme“ ziehen und öffnen.
+3. Der Mac blockiert den ersten Start, weil das Spiel nicht bei Apple angemeldet ist. Klicke auf „Fertig“.
+4. Öffne Systemeinstellungen, dann „Datenschutz & Sicherheit“. Klicke ganz unten auf „Dennoch öffnen“.
+
+Das ist nur beim ersten Mal nötig.
+
+**Windows** (ab Windows 10, 64 Bit)
+
+1. `Skyline-2000-Windows.zip` laden, mit Rechtsklick auf „Alle extrahieren“ entpacken.
+2. `Skyline 2000.exe` doppelt klicken.
+3. Erscheint „Der Computer wurde durch Windows geschützt“, klicke auf „Weitere Informationen“ und „Trotzdem ausführen“.
+
+**Neue Versionen:** Das Startmenü sagt Bescheid. Lade das neue Paket und ersetze das alte, deine Städte bleiben erhalten. Dafür fragt das Spiel beim Start einmal bei GitHub nach. Das lässt sich in den Einstellungen abschalten.
+
+**Fehler gefunden?** Schreib ihn in die [Issues](https://github.com/dennisbuchwald/Skyline2000/issues), am besten mit Bild.
+
+## Aus dem Quellcode starten
 
 1. [Godot 4.8](https://godotengine.org) installieren.
 2. Im Projektordner starten:
@@ -23,7 +46,9 @@ Kein Handbuch, kein Studium der Verkehrsplanung. Nur du, eine leere Karte und di
 ~/Applications/Godot.app/Contents/MacOS/Godot --path spiel
 ```
 
-Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Minuten.
+Beim allerersten Start liest Godot die Grafiken ein. Das dauert einige Minuten.
+
+Die Pakete baut `werkzeuge/ausliefern.sh`, dafür braucht Godot seine Export-Vorlagen.
 
 ## Was das Spiel kann
 
@@ -73,7 +98,7 @@ Beim allerersten Start liest Godot die Grafiken ein. Das dauert ein bis zwei Min
 | L | Übersichtskarte |
 | Leertaste, 1 bis 3 | Pause und Tempo |
 | Shift + 1 bis 9 | Ansichten wie Strom, Wasser, Verkehr |
-| ⌘Z, ⇧⌘Z, ⌘S | Zurück, vor, speichern |
+| ⌘Z, ⇧⌘Z, ⌘S | Zurück, vor, speichern. Auf Windows Strg statt ⌘ |
 | F1 | Alle Tasten im Spiel zeigen |
 
 Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
@@ -96,6 +121,7 @@ Die Taste für jedes Werkzeug erscheint, wenn du mit der Maus darauf zeigst.
 | `spiel/mehr.gd` | Zeichnet Brücken, Linien, Effekte und Versorgung |
 | `spiel/karten.gd` | Erzeugt neue Karten |
 | `spiel/boden.gd`, `boden.gdshader` | Gelände und Wasser |
+| `spiel/neues.gd` | Fragt bei GitHub nach neuen Versionen |
 | `spiel/sound.gd` | Musik und Geräusche |
 | `spiel/mac/` | Kleiner Helfer für schnelle Klicks auf dem Mac |
 | `spiel/tests/` | Prüfungen und Test-Spieler |

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cpckryp6ga8mn"
 path.bptc="res://.godot/imported/atlas_leben_d.webp-46efcb97cb2f2e0721fc38ac20772c63.bptc.ctex"
+path.astc="res://.godot/imported/atlas_leben_d.webp-46efcb97cb2f2e0721fc38ac20772c63.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://grafik/atlas_leben_d.webp"
-dest_files=["res://.godot/imported/atlas_leben_d.webp-46efcb97cb2f2e0721fc38ac20772c63.bptc.ctex"]
+dest_files=["res://.godot/imported/atlas_leben_d.webp-46efcb97cb2f2e0721fc38ac20772c63.bptc.ctex", "res://.godot/imported/atlas_leben_d.webp-46efcb97cb2f2e0721fc38ac20772c63.astc.ctex"]
 
 [params]
 

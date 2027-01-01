@@ -5,6 +5,21 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.29.0 - 01.01.2027: Die erste Beta zum Herunterladen
+
+### Neu
+- Fertige Pakete für Mac und Windows: herunterladen, entpacken, spielen. Godot ist nicht mehr nötig
+- Das Startmenü sagt, wenn es eine neue Version gibt. Ein Klick öffnet die Seite mit dem Download, deine Städte bleiben erhalten
+- Die Suche nach neuen Versionen lässt sich in den Einstellungen abschalten
+- Die Lizenzen der Spiel-Engine stehen unter Mitwirkende
+
+### Besser
+- Auf Windows zeigt das Spiel die dortigen Tasten, etwa Strg+S statt ⌘S
+
+### Gut zu wissen
+- Das Spiel ist eine Beta. Der erste Start braucht auf beiden Systemen eine Bestätigung, die Anleitung steht in der README
+- Beim Start fragt das Spiel einmal bei GitHub nach der neuesten Version. Über dich oder deine Stadt schickt es nichts mit
+
 ## 0.28.0 - 26.12.2026: Der Aufstieg braucht seine Zeit
 
 ### Neu

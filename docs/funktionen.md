@@ -121,6 +121,7 @@ Diese Seite zeigt, was Skyline 2000 anders macht oder dazugibt. Sie wächst mit 
 - **Ansichten mit einem Klick:** Strom, Wasser, Verkehr und acht weitere liegen unten in der Leiste. *(0.10.0)*
 - **Zeitung und Meldungen:** Alles zum Nachlesen, ein Klick springt zum Ort. *(0.10.0)*
 - **Nur die Stadt:** Ein Klick blendet die ganze Oberfläche aus. *(0.10.0)*
+- **Neue Versionen:** Das Startmenü sagt Bescheid, wenn es ein Update gibt. *(0.29.0)*
 
 ## Was klassisch bleibt
 

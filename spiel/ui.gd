@@ -11,7 +11,7 @@ const EVENTS := ["year", "aid", "debt", "deal", "cut", "m", "gift_", "mark", "pr
 const MONTHS := ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
 const TOOLS := [["doze", "Abriss", "doze"], ["terrain", "Gelände", "land"], ["roads", "Straßen", "road"], ["transit", "Bahn, Bus, Hafen", "rail"], ["energy", "Strom", "bolt"], ["waters", "Wasser", "tap"], ["waste", "Müll", "trash"], ["homes", "Gebiete", "zones"], ["district", "Viertel", "dist"], ["safety", "Sicherheit", "badge"], ["care", "Bildung, Arzt", "book"], ["green", "Freizeit", "park"], ["tree", "Bäume", "tree"], ["gifts", "Besonderes", "star"], ["marks", "Wahrzeichen", "marks"], ["look", "Ansehen", "look"], ["move", "Verschieben", "move"], ["pick", "Pipette", "pick"], ["undo", "Zurück", "undo"], ["redo", "Vor", "redo"]]
 const HINTS := {"doze": "Fläche ziehen und abreißen.", "move": "Gebäude festhalten und an den neuen Platz ziehen.", "pick": "Ein Klick nimmt das passende Werkzeug."}
-const VERSION := "0.28.0"
+const VERSION := "0.29.0"
 const KEYS := {"look": "Esc", "doze": "X", "move": "V", "pick": "P", "terrain": "T", "tree": "B", "roads": "R", "transit": "U", "homes": "H", "shops": "G", "work": "I", "office": "Z", "energy": "K", "waters": "N", "waste": ".", "safety": "F", "care": "C", "green": "J", "gifts": "O", "marks": ",", "district": "Y", "undo": "⌘Z", "redo": "⇧⌘Z"}
 const HELP := [["W A S D", "Karte bewegen"], ["Q  E", "Raus und rein zoomen"], ["Shift + Klick", "Ganzen Block füllen"], ["Shift bei Straßen", "Am letzten Ende weiterbauen"], ["H  G  I  Z", "Wohnen, Gewerbe, Industrie, Büro"], ["Tab", "Nächste Auswahl im Werkzeug"], ["Esc, Rechtsklick", "Werkzeug und Auswahl loslassen"], ["Leertaste", "Pause"], ["Enter", "Linie fertig stellen"], ["1  2  3", "Tempo"], ["Shift + 1 bis 9", "Ansichten"], ["⌘Z  ⇧⌘Z", "Zurück und vor"], ["⌘S", "Speichern"], ["M", "Musik an und aus"], ["L", "Übersichtskarte"], ["F1", "Diese Hilfe"]]
 const GROUPS := {
@@ -39,7 +39,7 @@ var hud: Control ## everything that belongs to the running city
 var menu: Control
 var photo := false
 var strong: SystemFont ## for titles and numbers
-var settings := {"size": 1, "map": false, "full": false, "fine": true, "night": false, "seasons": false, "weather": false} ## the moods are off until somebody wants them
+var settings := {"size": 1, "map": false, "full": false, "fine": true, "night": false, "seasons": false, "weather": false, "news": true} ## the moods are off until somebody wants them
 var date_label: Label
 var pop_label: Label
 var power_label: Label
@@ -92,6 +92,8 @@ func box(c: Color, r := 10, pad := 10) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.set_content_margin_all(pad); return s
 func glass(r := 8, pad := 10) -> StyleBoxFlat: # what every panel is made of
 	var s := box(DARK, r, pad); s.set_border_width_all(1); s.border_color = EDGE; s.shadow_color = Color(0, 0, 0, .22); s.shadow_size = 7; s.shadow_offset = Vector2(0, 2); return s
+static func key(t: String, mac := OS.get_name() == "macOS") -> String: # the same keys as they are called on Windows
+	return t if mac else t.replace("⇧⌘", "Strg+Shift+").replace("⌘Q", "Alt+F4").replace("⌘", "Strg+")
 func sym(n: String) -> Texture2D: return load("res://grafik/symbole/%s.png" % n)
 
 func _ready() -> void:
@@ -195,7 +197,7 @@ func _top_bar() -> void:
 func _pull_items(n: int) -> Array: # [text, what stands on the right, job]
 	var s: Sim = main.sim; var so: Sound = main.sound; var on := func(x: bool) -> String: return "an" if x else "aus"
 	match n:
-		0: return [["Neue Stadt …", "", found], ["Speichern", "⌘S", save_city], ["Als neuen Stand speichern", "", func(): s.slot = ""; save_city()], ["Stadt laden …", "", open_menu.bind("load")], ["Hauptmenü", "", open_menu.bind("start")], ["Beenden", "⌘Q", main.quit]]
+		0: return [["Neue Stadt …", "", found], ["Speichern", key("⌘S"), save_city], ["Als neuen Stand speichern", "", func(): s.slot = ""; save_city()], ["Stadt laden …", "", open_menu.bind("load")], ["Hauptmenü", "", open_menu.bind("start")], ["Beenden", key("⌘Q"), main.quit]]
 		1: return [["Pause" if main.speed else "Weiter", "Leertaste", pause], ["Normal", "1", set_speed.bind(1)], ["Schnell", "2", set_speed.bind(2)], ["Sehr schnell", "3", set_speed.bind(3)]]
 		2: return [["Musik", on.call(so.volume.music > 0), func(): so.set_volume("music", 0.0 if so.volume.music > 0 else .6)], ["Geräusche", on.call(so.volume.effects > 0), func(): so.set_volume("effects", 0.0 if so.volume.effects > 0 else .8)], ["Auto-Abriss", on.call(s.tidy), func(): s.tidy = not s.tidy], ["Katastrophen", on.call(s.disasters), func(): s.disasters = not s.disasters], ["Alle Einstellungen …", "", toggle.bind("options", true)]]
 		3:
@@ -224,7 +226,7 @@ func _toolbox() -> void:
 	var skin := {}
 	for q in [["normal", "knopf"], ["hover", "knopf_hell"], ["pressed", "knopf_an"], ["hover_pressed", "knopf_an"]]: var x := StyleBoxTexture.new(); x.texture = load("res://grafik/zeichen/%s.svg" % q[1]); x.set_content_margin_all(5); skin[q[0]] = x
 	for t in TOOLS:
-		var b := _pic(g, sym(t[2]), "%s, Taste %s" % [t[1], KEYS[t[0]] if t[0] != "homes" else "H, G, I, Z"], choose.bind(t[0]), 46, 36, true); b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS; tool_buttons[t[0]] = b
+		var b := _pic(g, sym(t[2]), "%s, Taste %s" % [t[1], key(KEYS[t[0]]) if t[0] != "homes" else "H, G, I, Z"], choose.bind(t[0]), 46, 36, true); b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS; tool_buttons[t[0]] = b
 		for k in skin: b.add_theme_stylebox_override(k, skin[k])
 	sub = PanelContainer.new(); _dock(sub, Control.PRESET_BOTTOM_LEFT, Vector2(140, -120)); sub.custom_minimum_size.x = 372; sub.hide()
 	var st := PanelContainer.new(); _dock(st, Control.PRESET_TOP_LEFT, Vector2(140, 58)); st.custom_minimum_size = Vector2(230, 0); st.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 18); st.add_child(h); var w := VBoxContainer.new(); w.size_flags_horizontal = Control.SIZE_EXPAND_FILL; w.add_theme_constant_override("separation", 0); h.add_child(w)
@@ -353,12 +355,13 @@ func fresh() -> void: # another city is on the table
 func options(v: Node, in_city: bool) -> void:
 	var so: Sound = main.sound; var s: Sim = main.sim
 	for b in Sound.NAMES: _slide(v, Sound.NAMES[b], so.volume[b], .05, func(x): so.set_volume(b, x))
-	if so.has_classic(): _switch(v, "Klang von früher", so.classic, func(x): so.set_classic(x)).tooltip_text = "Die alten Töne von deinem Mac"
+	if so.has_classic(): _switch(v, "Klang von früher", so.classic, func(x): so.set_classic(x)).tooltip_text = "Die alten Töne aus den 90ern"
 	_label(v, "Größe der Anzeige", 13, SOFT); _pickone(v, [[0, "Klein"], [1, "Normal"], [2, "Groß"]], settings.size, func(x): keep("size", x); main.fit())
 	if ResourceLoader.exists("res://grafik/atlas_neu_d.webp"): _label(v, "Grafik", 13, SOFT); _pickone(v, [[true, "Neu"], [false, "Klassisch"]], main.fine, set_art)
 	_switch(v, "Vollbild", DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, func(x): keep("full", x); DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if x else DisplayServer.WINDOW_MODE_WINDOWED))
 	_label(v, "Stimmung", 13, SOFT)
 	for e in [["night", "Tag und Nacht", "Abends gehen Laternen und Fenster an"], ["seasons", "Jahreszeiten", "Schnee, Blüten und buntes Laub"], ["weather", "Wetter", "Regen, Nebel und Wolken. Nur fürs Auge."]]: _switch(v, e[1], settings[e[0]], func(x): keep(e[0], x)).tooltip_text = e[2]
+	_switch(v, "Nach neuen Versionen suchen", settings.news, func(x): keep("news", x)).tooltip_text = "Fragt beim Start einmal bei GitHub nach"
 	if not in_city: return
 	_label(v, "Diese Stadt", 13, SOFT); _switch(v, "Zufällige Katastrophen", s.disasters, func(x): s.disasters = x); _switch(v, "Auto-Abriss", s.tidy, func(x): s.tidy = x).tooltip_text = "Räumt Ruinen nach einem halben Jahr und Schutt weg, kostenlos"
 	_switch(v, "Bautrupp", s.mend, func(x): s.mend = x).tooltip_text = "Repariert zerstörte Straßen einmal im Monat, zum normalen Preis"
@@ -789,7 +792,7 @@ func _side() -> void:
 				else: toast("Zu teuer"))
 		"keys":
 			_title(v, "Tasten")
-			for q in HELP: _row(v, q[1], q[0])
+			for q in HELP: _row(v, q[1], key(q[0]))
 			_label(v, "Zeig mit der Maus auf ein Werkzeug, dann siehst du seine Taste.", 12, SOFT)
 		"towns":
 			_title(v, "Nachbarstädte")

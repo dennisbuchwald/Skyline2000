@@ -22,3 +22,6 @@ __pycache__/
 
 # Works on private templates only
 /werkzeuge/packen.py
+
+# Finished packages, uploaded as releases
+/ausgabe/

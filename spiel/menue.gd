@@ -33,6 +33,7 @@ var back_pic: TextureRect
 var shade: TextureRect
 var stage: Control ## what belongs to the current page
 var frames := 0
+var news := Neues.new()
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_STOP; var dark := ColorRect.new(); dark.color = Color("17313d"); add_child(dark); dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -41,7 +42,9 @@ func _ready() -> void:
 	shade = TextureRect.new(); shade.texture = gt; shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(shade); shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	stage = Control.new(); stage.mouse_filter = MOUSE_FILTER_IGNORE; add_child(stage); stage.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for q in [dark, back_pic, shade]: q.mouse_filter = MOUSE_FILTER_IGNORE
-	var ver: Label = ui._label(self, "Version " + ui.VERSION, 13, Color.WHITE); ver.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .8)); ver.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT); ver.grow_vertical = GROW_DIRECTION_BEGIN; ver.offset_left = 14; ver.offset_bottom = -7; ver.offset_top = -7
+	var ver: Label = ui._label(self, "Beta " + ui.VERSION, 13, Color.WHITE); ver.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .8)); ver.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT); ver.grow_vertical = GROW_DIRECTION_BEGIN; ver.offset_left = 14; ver.offset_bottom = -7; ver.offset_top = -7
+	add_child(news); news.found.connect(func(): if page == "start": go("start"))
+	if main.autosave and ui.settings.news: news.ask(ui.VERSION)
 
 func _process(_dt: float) -> void: # the city below is not drawn, but its picture for the list has to be finished first
 	if not visible: frames = 0; return
@@ -57,6 +60,7 @@ func go(p: String) -> void:
 		"load": _load()
 		"options": ui.options(_card("Einstellungen"), false)
 		"credits": _credits()
+		"licence": _licence()
 
 func back() -> void: # Esc
 	if page != "start": go("start")
@@ -78,9 +82,16 @@ func _start() -> void:
 		var k: Button = ui._button(v, q[1], q[2]); k.icon = ui.thumb(q[0], true); k.expand_icon = true; k.add_theme_constant_override("icon_max_width", 44); k.add_theme_constant_override("h_separation", 14); k.custom_minimum_size.y = 56; k.alignment = HORIZONTAL_ALIGNMENT_LEFT; k.add_theme_font_size_override("font_size", 19); k.add_theme_font_override("font", ui.strong)
 		var here: bool = q[4] != "" and q[4] == page
 		k.add_theme_stylebox_override("normal", ui.box(Color(1, 1, 1, .14) if here else Color.TRANSPARENT, 5, 6)); k.add_theme_stylebox_override("hover", ui.box(Color("d9efe3"), 5, 6)); k.add_theme_color_override("font_hover_color", Color("12232d"))
+	if news.version and ui.settings.news: _newer()
 	if not on: return
 	var o: Dictionary = {"title": main.sim.title, "people": main.sim.residents(), "rank": main.sim.rank()} if main.playing else list[0]
 	_sign(o)
+func _newer() -> void: # top right, a click opens the page with the downloads
+	var b: Button = ui._button(stage, "Version %s ist da. Jetzt laden" % news.version, news.open); b.name = "Neu"; b.tooltip_text = "Öffnet die Seite bei GitHub. Deine Städte bleiben erhalten."
+	b.add_theme_font_size_override("font_size", 18); b.add_theme_font_override("font", ui.strong)
+	for k in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(k, ui.box(YELLOW if k == "normal" else Color("ffe05c"), 7, 14))
+	for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, INK)
+	b.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT); b.grow_horizontal = GROW_DIRECTION_BEGIN; b.offset_right = -36; b.offset_left = -36; b.offset_top = 36
 func _sign(o: Dictionary) -> void: # the yellow town sign at the bottom right
 	var w := Control.new(); w.mouse_filter = MOUSE_FILTER_IGNORE; stage.add_child(w); w.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
 	var b: Button = ui._button(w, "", resume); b.tooltip_text = "Weiterspielen"
@@ -120,7 +131,10 @@ func _drop(o: Dictionary) -> void:
 func _credits() -> void:
 	var v := _card("Mitwirkende")
 	for q in [["Idee und Leitung", "Dennis Buchwald, dbw media"], ["Vorbild", "Die Städtebau-Klassiker der 90er"], ["Gebäude und Symbole", "Eigene 3D-Modelle, gerendert in Blender"], ["Spiel-Engine", "Godot Engine, MIT-Lizenz, godotengine.org"]]: ui._label(v, q[0], 13, ui.SOFT); ui._label(v, q[1], 16)
+	ui._button(v, "Lizenzen der Spiel-Engine", func(): go("licence"))
 	ui._label(v, "Danke fürs Bauen!", 16, YELLOW)
+func _licence() -> void: # the engine asks for this text to come along
+	var v := _card("Lizenzen der Spiel-Engine"); var t := TextEdit.new(); t.text = Neues.licences(); t.editable = false; t.add_theme_color_override("font_readonly_color", Color("d6e3e8")); t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY; t.add_theme_font_size_override("font_size", 12); t.custom_minimum_size = Vector2(560, 440); v.add_child(t); ui._button(v, "Zurück", go.bind("credits"))
 
 # --- new city -----------------------------------------------------------
 
