@@ -10,12 +10,12 @@ permissions:
 env:
   GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
   TEMPLATES_SUM: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
-  MAC_SUM: 3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5
+  MAC_SUM: 17bfb243272f764d2b29e3748f102ea9a4115b8f2dd40d88b951415b996d158b70dd79f9df3236bab06084ae06123e5374b098a4f84e6b070904f17c9e9eb5f8
   WIN_SUM: 77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a
 
 jobs:
   bauen:
-    runs-on: macos-15
+    runs-on: macos-15-intel # the Apple chip machines are often all taken
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -25,11 +25,11 @@ jobs:
       - name: Godot and export templates
         run: |
           mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
-          curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_macos.arm64.zip"
+          curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_macos.x86_64.zip"
           curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_export_templates.tpz"
-          echo "$MAC_SUM  Godot_v4.8-stable_macos.arm64.zip" | shasum -a 512 -c
+          echo "$MAC_SUM  Godot_v4.8-stable_macos.x86_64.zip" | shasum -a 512 -c
           echo "$TEMPLATES_SUM  Godot_v4.8-stable_export_templates.tpz" | shasum -a 512 -c
-          unzip -q Godot_v4.8-stable_macos.arm64.zip
+          unzip -q Godot_v4.8-stable_macos.x86_64.zip
           T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"; mkdir -p "$T"
           unzip -qj Godot_v4.8-stable_export_templates.tpz templates/macos.zip templates/version.txt 'templates/windows_*_x86_64*' -d "$T"
           echo "GODOT=$(ls -d "$PWD"/*.app)/Contents/MacOS/Godot" >> "$GITHUB_ENV"
