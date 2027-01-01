@@ -78,7 +78,8 @@ jobs:
         run: |
           curl -fsSLO "$GODOT_URL/Godot_v4.8-stable_win64.exe.zip"
           echo "$WIN_SUM *Godot_v4.8-stable_win64.exe.zip" | sha512sum -c
-          unzip -q Godot_v4.8-stable_win64.exe.zip -d godot
+          7z x -y -ogodot Godot_v4.8-stable_win64.exe.zip > /dev/null
+          ls godot
           "$(ls godot/*console.exe)" --headless --main-pack "spielordner/Skyline 2000/Skyline 2000.pck" --script "$PWD/werkzeuge/probe_paket.gd" -- x 2>&1 | tee probe.txt
           echo "::notice title=Windows::$(grep PROBE probe.txt | tr -d '\r')"
           grep -q 'PROBE ok' probe.txt
