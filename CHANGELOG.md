@@ -5,6 +5,13 @@ Vor 1.0 ist das Spiel in Entwicklung: Die mittlere Zahl steigt mit jedem großen
 
 Die Entwicklung begann am 24.12.2026. Der Code ist ab Version 0.3.0 im Repository, die Schritte davor sind hier nur beschrieben.
 
+## 0.29.1 - 01.01.2027: Neues App-Symbol
+
+### Besser
+- Das App-Symbol zeigt jetzt echte Häuser aus dem Spiel
+
+Alles andere ist wie in 0.29.0: erste Beta für Mac und Windows, Hinweis auf neue Versionen, Klang von früher aus dem eigenen SimCity 2000.
+
 ## 0.29.0 - 01.01.2027: Die erste Beta zum Herunterladen
 
 ### Neu
